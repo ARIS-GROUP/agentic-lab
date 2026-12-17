@@ -94,7 +94,7 @@ export function Lane({
       </ul>
       {!shown.length && (
         <p className="empty">
-          {all.length ? "Aucun agent ne correspond au filtre." : "Aucun agent dans ce studio pour l'instant."}
+          {all.length ? "Aucun agent ne correspond au filtre." : "Aucun agent dans ce lab pour l'instant."}
         </p>
       )}
     </section>

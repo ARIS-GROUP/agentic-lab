@@ -51,7 +51,7 @@ export function Topology({
   const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
   return (
     <div className="topo" ref={box}>
-      <svg width={W} height={H} role="img" aria-label="Graphe des studios et de leurs agents">
+      <svg width={W} height={H} role="img" aria-label="Graphe des labs et de leurs agents">
         {blocks.map((b) => (
           <path key={b.def.id} className="wire" d={curve(X_ROOT + W_ROOT, rootY, X_ST, b.mid)} />
         ))}

@@ -26,7 +26,6 @@ const YARD = 2; // yard between the sidewalk and the building
 const IW = 10; // inner width of a building
 const LW = 9; // width of the leisure column
 const WALL_H = 74;
-const SPLIT = 60; // above this height, towers are drawn in front of pedestrians
 const COLS = 3;
 const COL_DX = 3.1;
 const FIRST_ROW = 4.2;
@@ -45,6 +44,8 @@ const STUDIO_LOTS: [number, number][] = [
 type Leisure = "park" | "cafe" | "court" | "hotel";
 
 // ── Agent life
+/** Where Aris, the relay between the director and the agents, stands: next to the director. */
+const ARIS = { x: 6.9, y: 11.4 };
 const ROAM = false; // true: agents idle for 10 minutes leave their desk and go to sleep at the hotel
 const LEAVE_AFTER_MS = 10 * 60_000; // after its last piece of work, an agent stays at its desk for 10 more minutes before leaving
 const WALK = 2.4; // tiles per second
@@ -441,6 +442,7 @@ export class OfficeScene {
   private fx = new Graphics();
   private labels = new Container();
   private hqTag: Container | null = null;
+  private arisTag: Container | null = null;
   private zones = new Map<string, Zone>();
   private desks = new Map<string, DeskView>();
   private spots: Spot[] = [];
@@ -687,6 +689,7 @@ export class OfficeScene {
   private buildCity(defs: StudioDef[]) {
     for (const c of [this.city, this.skyline]) c.removeChildren().forEach((ch) => ch.destroy({ children: true }));
     this.hqTag?.destroy({ children: true });
+    this.arisTag?.destroy({ children: true });
     this.zones.clear();
     this.spots = [];
     this.beds = [];
@@ -971,44 +974,70 @@ export class OfficeScene {
     for (const n of this.npcs) n.g.destroy();
     this.cars = [];
     this.npcs = [];
+    // Vehicle models: [length, width, body height, kind]. Compact cars, sedans, vans, pickups and small trucks.
+    const MODELS: [number, number, number, "compact" | "sedan" | "van" | "pickup" | "truck"][] = [
+      [1.35, 0.72, 6, "compact"],
+      [1.8, 0.78, 6, "sedan"],
+      [1.95, 0.82, 11, "van"],
+      [2.0, 0.8, 7, "pickup"],
+      [2.7, 0.9, 14, "truck"],
+    ];
     const car = (axis: "x" | "y", lane: number, dir: 1 | -1, len: number, i: number) => {
       const g = new Graphics(),
         col = CAR_COLORS[Math.floor(rnd(i * 7.3 + lane) * CAR_COLORS.length)];
-      // Body, cabin, headlights at the front, red lights at the back
-      const L = 1.7,
-        Wd = 0.78;
-      const bx = axis === "x" ? -L / 2 : -Wd / 2,
-        by = axis === "x" ? -Wd / 2 : -L / 2,
-        bw = axis === "x" ? L : Wd,
-        bd = axis === "x" ? Wd : L;
+      const pick = rnd(i * 4.1 + 3);
+      const [L, Wd, Hb, kind] = MODELS[pick < 0.3 ? 0 : pick < 0.62 ? 1 : pick < 0.78 ? 2 : pick < 0.9 ? 3 : 4];
+      /** One part of the vehicle, from a0 to a1 along its length (front = +), w0 to w1 across, h high, from z. */
+      const part = (a0: number, a1: number, w0: number, w1: number, h: number, c: number, z: number, alpha = 1) => {
+        const f0 = dir > 0 ? a0 : -a1,
+          f1 = dir > 0 ? a1 : -a0;
+        if (axis === "x") box(g, f0, w0, f1 - f0, w1 - w0, h, c, z, alpha);
+        else box(g, w0, f0, w1 - w0, f1 - f0, h, c, z, alpha);
+      };
+      const h = L / 2,
+        w = Wd / 2,
+        glass = 0x9fc4dc,
+        dark = 0x14181f;
       const p = iso(0, 0);
-      g.ellipse(p.x, p.y + 2, 34, 15).fill({ color: 0x000000, alpha: 0.22 });
-      box(g, bx, by, bw, bd, 7, col, 3);
-      box(
-        g,
-        bx + (axis === "x" ? 0.35 : 0.08),
-        by + (axis === "x" ? 0.08 : 0.35),
-        bw - (axis === "x" ? 0.8 : 0.16),
-        bd - (axis === "x" ? 0.16 : 0.8),
-        6,
-        shade(col, 0.55),
-        10,
-      );
-      const front = dir > 0 ? L / 2 - 0.06 : -L / 2,
-        back = dir > 0 ? -L / 2 : L / 2 - 0.06;
-      for (const side of [-0.28, 0.2]) {
-        if (axis === "x") {
-          box(g, front, side, 0.06, 0.12, 3, C.lamp, 5);
-          box(g, back, side, 0.06, 0.12, 3, 0xff4d4d, 5);
-        } else {
-          box(g, side, front, 0.12, 0.06, 3, C.lamp, 5);
-          box(g, side, back, 0.12, 0.06, 3, 0xff4d4d, 5);
-        }
+      g.ellipse(p.x, p.y + 2, 18 + L * 10, 7 + L * 4.5).fill({ color: 0x000000, alpha: 0.24 });
+      // Wheels at the four corners
+      for (const a of [-h + 0.32, h - 0.38])
+        for (const s of [-w - 0.02, w - 0.1]) part(a, a + 0.06 + 0.24, s, s + 0.12, 4, dark, 0);
+      if (kind === "truck") {
+        // Cabin at the front, cargo box behind, a stripe of the body colour
+        part(h - 0.75, h, -w, w, 12, col, 2);
+        part(h - 0.7, h - 0.05, -w + 0.06, w - 0.06, 5, glass, 8, 0.85);
+        part(-h, h - 0.82, -w - 0.02, w + 0.02, Hb + 4, 0xe6edf5, 2);
+        part(-h, h - 0.82, -w - 0.03, w + 0.03, 2, col, 10);
+      } else if (kind === "van") {
+        part(-h, h, -w, w, Hb, col, 2);
+        part(h - 0.42, h - 0.02, -w + 0.05, w - 0.05, 4, glass, 8, 0.85);
+        part(-h + 0.2, h - 0.45, -w - 0.01, w + 0.01, 3, glass, 8, 0.45);
+      } else if (kind === "pickup") {
+        part(-h, h, -w, w, Hb - 2, col, 2);
+        part(-0.05, h - 0.35, -w + 0.05, w - 0.05, 6, shade(col, 0.9), Hb);
+        part(0.05, h - 0.4, -w + 0.04, w - 0.04, 4, glass, Hb + 1, 0.7);
+        part(-h + 0.08, -0.12, -w + 0.08, w - 0.08, 1.5, shade(col, 0.5), Hb - 1);
+      } else {
+        // Rounded look: a lower body, a narrower upper body, a cabin with its windows, rounded ends
+        const cab0 = kind === "compact" ? -h + 0.3 : -h + 0.45,
+          cab1 = kind === "compact" ? h - 0.35 : h - 0.55;
+        part(-h + 0.08, h - 0.08, -w, w, 4, col, 2);
+        part(-h, h, -w + 0.08, w - 0.08, 4, col, 2);
+        part(-h + 0.05, h - 0.05, -w + 0.04, w - 0.04, 2, shade(col, 1.12), 6);
+        part(cab0, cab1, -w + 0.1, w - 0.1, 5, glass, 8, 0.8);
+        part(cab0 + 0.08, cab1 - 0.08, -w + 0.14, w - 0.14, 1.5, shade(col, 0.95), 13);
+      }
+      // Headlights at the front, red lights at the back
+      for (const s of [-w + 0.1, w - 0.22]) {
+        part(h - 0.05, h + 0.01, s, s + 0.12, 2.5, C.lamp, 4);
+        part(-h - 0.01, -h + 0.05, s, s + 0.12, 2.5, 0xff4d4d, 4);
       }
       this.traffic.addChild(g);
-      const lo = -12,
-        hi = len + 12,
-        vmax = 3.2 + rnd(i * 3.1) * 2.2;
+      // Cars drive to the very edge of the land (the map can be scrolled that far) before coming back.
+      const lo = -EXT + 2,
+        hi = len + EXT - 2,
+        vmax = (kind === "truck" ? 2.4 : 3.2) + rnd(i * 3.1) * 2.2;
       this.cars.push({ g, axis, lane, dir, pos: lo + rnd(i * 5.7 + 1) * (hi - lo), v: vmax, vmax, lo, hi });
     };
     let n = 0;
@@ -1017,13 +1046,13 @@ export class OfficeScene {
         [0.82, 1],
         [2.18, -1],
       ] as [number, 1 | -1][])
-        for (let k = 0; k < 2; k++) car("y", x + off, dir, H, n++);
+        for (let k = 0; k < 4; k++) car("y", x + off, dir, H, n++);
     for (const y of this.roadsY())
       for (const [off, dir] of [
         [2.18, 1],
         [0.82, -1],
       ] as [number, 1 | -1][])
-        for (let k = 0; k < 2; k++) car("x", y + off, dir, W, n++);
+        for (let k = 0; k < 4; k++) car("x", y + off, dir, W, n++);
     // Pedestrians: each one walks around a block, on the sidewalk
     for (let c = 0; c < this.cols; c++)
       for (let r = 0; r < this.rows; r++) {
@@ -1301,6 +1330,42 @@ export class OfficeScene {
     tag.position.set(kp.x, kp.y - 16 * HZ - 96);
     this.labels.addChild(tag);
     this.hqTag = tag;
+
+    // Aris, the relay: a pedestal next to the director; the floating core is drawn every frame.
+    const A = ARIS;
+    disc(g, A.x, A.y, 1.6).fill({ color: 0x5fd4ff, alpha: 0.06 });
+    disc(g, A.x, A.y, 1.6).stroke({ width: 1, color: 0x5fd4ff, alpha: 0.35 });
+    cyl(g, A.x, A.y, 0.95, 7, 0x1d2a3a);
+    disc(g, A.x, A.y, 0.95, 7).stroke({ width: 1.5, color: 0x5fd4ff, alpha: 0.85 });
+    disc(g, A.x, A.y, 0.55, 7).fill({ color: 0x6fe3c4, alpha: 0.18 });
+    const ap = iso(A.x, A.y);
+    const arisTag = new Container();
+    const aName = new Text({
+      text: "ARIS",
+      style: { fontFamily: FONT, fontSize: 12, fontWeight: "800", fill: 0x0b1620, letterSpacing: 2 },
+      resolution: 2,
+    });
+    const aRole = new Text({
+      text: "RELAIS",
+      style: { fontFamily: FONT, fontSize: 8.5, fontWeight: "700", fill: 0x5fd4ff, letterSpacing: 2.5 },
+      resolution: 2,
+    });
+    aName.anchor.set(0.5);
+    aRole.anchor.set(0.5);
+    aRole.y = 18;
+    const aw = aName.width + 24;
+    arisTag.addChild(
+      new Graphics()
+        .roundRect(-aw / 2, -10, aw, 20, 4)
+        .fill(0x5fd4ff)
+        .roundRect(-30, 11, 60, 14, 3)
+        .fill({ color: 0x0d1116, alpha: 0.92 }),
+      aName,
+      aRole,
+    );
+    arisTag.position.set(ap.x, ap.y - 86);
+    this.labels.addChild(arisTag);
+    this.arisTag = arisTag;
   }
 
   /** Leisure place: park, café or sports court. Idle agents come here for a walk. */
@@ -1537,37 +1602,14 @@ export class OfficeScene {
       fy = o.y + YARD,
       ID = B - 2 * YARD;
     const a = def.accent;
-    const towerH = def.decor === "lab" ? 156 : def.decor === "arcade" ? 140 : def.decor === "bunker" ? 122 : 104;
+    // No corner tower any more (it hid the lab's name): its activity lights sit on the rooftop sign.
+    const towerH = WALL_H + 60;
     const root = new Container();
     root.sortableChildren = true;
     const g = new Graphics();
     g.zIndex = -1e7;
-
-    // Corner tower: the bottom behind the walls, the top above the pedestrians
-    const tx = o.x + 0.25,
-      ty = o.y + 0.25,
-      tw = 1.9;
-    const tc = shade(def.wall, 0.8);
-    box(g, tx, ty, tw, tw, SPLIT, tc);
-    const u = new Graphics();
-    box(u, tx, ty, tw, tw, towerH - SPLIT, tc, SPLIT);
-    box(u, tx - 0.1, ty - 0.1, tw + 0.2, tw + 0.2, 4, a, towerH);
-    if (def.decor === "arcade") {
-      [0xff5fa2, a, 0x5fd4ff].forEach((col, i) =>
-        box(u, tx - 0.12, ty - 0.12, tw + 0.24, tw + 0.24, 3, col, WALL_H + 14 + i * 16),
-      );
-      box(u, tx + 0.5, ty + 0.5, 0.9, 0.9, 16, 0xff5fa2, towerH + 4);
-      box(u, tx + 0.7, ty + 0.7, 0.5, 0.5, 12, a, towerH + 20);
-    } else if (def.decor === "bunker") {
-      box(u, tx - 0.25, ty - 0.25, tw + 0.5, tw + 0.5, 10, 0x3c4a41, towerH + 4); // lookout post
-      box(u, tx + 0.85, ty + 0.85, 0.2, 0.2, 18, 0x1f2529, towerH + 14);
-    } else if (def.decor === "lab") {
-      box(u, tx + 0.25, ty + 0.25, tw - 0.5, tw - 0.5, 26, 0x9fdcff, towerH + 4, 0.35); // glass roof
-      box(u, tx + 0.7, ty + 0.7, 0.5, 0.5, 26, a, towerH + 4, 0.8);
-      box(u, tx + 0.9, ty + 0.9, 0.1, 0.1, 30, 0xdfe5ee, towerH + 30);
-    }
     const lights = new Graphics();
-    this.skyline.addChild(u, lights);
+    lights.zIndex = -1e7 + 2;
 
     // Floor
     tile(g, fx - 0.3, fy - 0.3, IW + 0.5, ID + 0.5, shade(def.floor[0], 0.7));
@@ -1653,7 +1695,7 @@ export class OfficeScene {
       root.addChild(w);
     }
 
-    root.addChild(g, title, sub, f);
+    root.addChild(g, title, sub, lights, f);
     this.city.addChild(root);
     this.zones.set(def.id, {
       def,
@@ -1674,27 +1716,21 @@ export class OfficeScene {
   }
 
   /** Tower windows: one lit window per busy agent (orange if it is waiting). */
+  /** Activity lights on the rooftop sign: one per agent, lit for a busy one, orange for one waiting. */
   private drawLights(z: Zone) {
     const g = z.lights.clear();
-    const tx = z.bx + 0.25,
-      ty = z.by + 0.25,
-      tw = 1.9;
-    const n = Math.floor((z.towerH - WALL_H - 14) / 11) * 2;
+    const n = Math.min(14, Math.max(8, z.total));
     for (let i = 0; i < n; i++) {
-      const row = Math.floor(i / 2),
-        col = i % 2;
-      const zz = WALL_H + 10 + row * 11;
+      const x0 = z.fx + 1.3 + i * 0.55;
       const lit = i < z.busy ? z.def.accent : i < z.busy + z.wait ? STATUS_HEX.waiting : null;
-      const fill = lit ? { color: lit, alpha: 0.95 } : { color: 0xffffff, alpha: 0.07 };
-      faceX(g, tx + 0.25 + col * 0.8, tx + 0.85 + col * 0.8, ty + tw + 0.01, zz, zz + 6, fill);
-      faceY(
+      faceX(
         g,
-        tx + tw + 0.01,
-        ty + 0.25 + col * 0.8,
-        ty + 0.85 + col * 0.8,
-        zz,
-        zz + 6,
-        lit ? { color: lit, alpha: 0.6 } : fill,
+        x0,
+        x0 + 0.32,
+        z.fy - 0.08,
+        WALL_H + 17,
+        WALL_H + 21,
+        lit ? { color: lit, alpha: 0.95 } : { color: 0xffffff, alpha: 0.1 },
       );
     }
   }
@@ -1757,8 +1793,14 @@ export class OfficeScene {
   setAgents(agents: AgentView[]) {
     if (!this.ready) return;
     const byKey = new Map(agents.map((a) => [a.key, a]));
+    // An agent sent to another lab walks there, from the door of the lab it leaves.
+    const moving = new Map<string, Anchor>();
     for (const [k, d] of [...this.desks]) {
       const a = byKey.get(k);
+      if (a && a.studio !== d.agent.studio) {
+        const from = this.zones.get(d.agent.studio);
+        if (from) moving.set(k, this.doorOf(from));
+      }
       if (!a || a.studio !== d.agent.studio || a.job !== d.agent.job) this.dropDesk(k, true);
     }
     let maxRows = 2;
@@ -1784,7 +1826,18 @@ export class OfficeScene {
         if (changed) this.refreshDesk(d);
       } else {
         const z = this.zones.get(a.studio);
-        if (z) this.desks.set(a.key, this.createDesk(a, z));
+        if (!z) continue;
+        const d = this.createDesk(a, z);
+        this.desks.set(a.key, d);
+        const from = moving.get(a.key);
+        if (from) {
+          const door = this.doorOf(z);
+          d.mode = "back";
+          d.char.visible = false;
+          d.ring.visible = false;
+          d.walker.visible = true;
+          this.walkTo(d, from, this.routeBetween(from, door));
+        }
       }
     }
     for (const z of this.zones.values()) {
@@ -2289,6 +2342,17 @@ export class OfficeScene {
       color: C.gold,
       alpha: 0.5 - 0.35 * pulse,
     });
+    // Aris: a floating core above its pedestal, with an orbit ring.
+    const ap = iso(ARIS.x, ARIS.y),
+      ay = ap.y - 40 * HZ - Math.sin(t * 1.6) * 3;
+    fx.circle(ap.x, ay, 18 + pulse * 5).fill({ color: 0x5fd4ff, alpha: 0.07 });
+    fx.circle(ap.x, ay, 10).stroke({ width: 1.2, color: 0x5fd4ff, alpha: 0.55 });
+    fx.circle(ap.x, ay, 6).fill({ color: 0x6fe3c4, alpha: 0.9 });
+    fx.ellipse(ap.x, ay, 17, 17 * K).stroke({ width: 1, color: 0x5fd4ff, alpha: 0.35 + 0.3 * pulse });
+    fx.poly([ap.x - 3, ay + 6, ap.x + 3, ay + 6, ap.x + 14, ap.y - 7 * HZ, ap.x - 14, ap.y - 7 * HZ]).fill({
+      color: 0x5fd4ff,
+      alpha: 0.05,
+    });
     const hp = iso(11.45, 9.95);
     fx.ellipse(hp.x, hp.y - 34 * HZ, 16 + pulse * 5, (16 + pulse * 5) * K).stroke({
       width: 1,
@@ -2297,24 +2361,14 @@ export class OfficeScene {
     });
 
     for (const z of this.zones.values()) {
-      // Studio beacon: steady, blinking orange if an agent is waiting for an answer
-      const tp = iso(z.bx + 1.2, z.by + 1.2);
-      const extra = z.def.decor === "lab" ? 62 : z.def.decor === "arcade" ? 34 : z.def.decor === "bunker" ? 34 : 6;
-      const ty = tp.y - (z.towerH + extra) * HZ;
+      // Lab beacon, on the right post of the rooftop sign: steady, blinking orange if an agent is waiting for an answer
+      const tp = iso(z.fx + 8.66, z.fy - 0.2);
+      const ty = tp.y - (WALL_H + 58) * HZ;
       const waiting = z.wait > 0;
       const col = waiting ? STATUS_HEX.waiting : z.def.accent;
       const al = waiting ? (Math.sin(t * 6) > 0 ? 1 : 0.15) : 0.55 + 0.25 * Math.sin(t * 1.7 + z.bx);
-      fx.circle(tp.x, ty, waiting ? 12 : 8).fill({ color: col, alpha: al * 0.18 });
-      fx.circle(tp.x, ty, 2.5).fill({ color: col, alpha: al });
-      if (z.def.decor === "bunker") {
-        // Radar tournant
-        const cy = tp.y - (z.towerH + 26) * HZ,
-          a = t * 1.4;
-        fx.ellipse(tp.x, cy, 16, 16 * K).stroke({ width: 1, color: z.def.accent, alpha: 0.5 });
-        fx.moveTo(tp.x, cy)
-          .lineTo(tp.x + Math.cos(a) * 16, cy + Math.sin(a) * 16 * K)
-          .stroke({ width: 1.5, color: z.def.accent, alpha: 0.9 });
-      }
+      fx.circle(tp.x, ty, waiting ? 10 : 6).fill({ color: col, alpha: al * 0.18 });
+      fx.circle(tp.x, ty, 2.2).fill({ color: col, alpha: al });
       // Data packets: one stream per busy agent (3 at most), along the roads
       const n = Math.min(3, z.busy);
       if (n > 0) {

@@ -50,7 +50,7 @@ export function ConsoleView({
       <section className="panel">
         <header className="panel-h">
           <h2 className="cap">Réseau des agents</h2>
-          <span className="dim">Direction → studios → sessions</span>
+          <span className="dim">Direction → labs → sessions</span>
         </header>
         <Topology groups={visible} selected={selected} onSelect={setSelected} />
       </section>
@@ -81,7 +81,7 @@ export function ConsoleView({
       )}
       <p className="foot">
         Source : registre local Claude Code ({snap?.health.registryDir ?? "…"}), lecture seule. Glisse une carte vers un
-        autre studio pour réaffecter un agent.
+        autre lab pour réaffecter un agent.
       </p>
     </main>
   );

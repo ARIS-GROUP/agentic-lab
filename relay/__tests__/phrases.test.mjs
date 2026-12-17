@@ -6,6 +6,7 @@ import {
   parseRememberCommand,
   YES,
   parseFeedback,
+  parseMoveOrder,
   parseUiCommand,
 } from "../phrases.mjs";
 
@@ -201,4 +202,18 @@ describe("parseUiCommand", () => {
     expect(parseUiCommand("Qui est occupé ?")).toBeNull();
     expect(parseUiCommand("Ouvre ton cœur")).toBeNull();
   });
+});
+
+describe("parseMoveOrder", () => {
+  it.each([
+    ["Mets Rd 1 dans le lab Sentinel", "sentinel"],
+    ["J'aimerais que Rd 1 aille dans le labo Sentinel Project.", "sentinel project."],
+    ["Déplace Leader au laboratoire NorvalGames", "norvalgames"],
+    ["Envoie Artist dans les locaux de Norval", "norval"],
+  ])("%s", (said, lab) => expect(parseMoveOrder(said)).toEqual({ lab }));
+
+  it.each(["Dis au lab Sentinel de faire une pause", "Envoie un message au lab Norval", "Ouvre le navigateur"])(
+    "not a move: %s",
+    (said) => expect(parseMoveOrder(said)).toBeNull(),
+  );
 });

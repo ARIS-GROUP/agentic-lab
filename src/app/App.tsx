@@ -329,6 +329,19 @@ export function App() {
         chatHost={chatHost}
         floating={!isBeta}
         micMuted={micMuted}
+        onMove={(m) => {
+          // The move is shown on the map: the agent walks from its lab to the new one.
+          const apply = () =>
+            m.agents.forEach((name) => {
+              const a = agentsRef.current.find((x) => x.codeName === name);
+              if (a) moveTo(a, m.studio);
+            });
+          if (view === "city") apply();
+          else {
+            switchView("city");
+            setTimeout(apply, 1800);
+          }
+        }}
         onUi={(ui) => {
           // Panels live on the home view: go there first.
           if (view !== "home") switchView("home");

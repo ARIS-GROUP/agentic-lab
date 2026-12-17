@@ -176,8 +176,8 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
           ))}
         </div>
         <div className="act-filters">
-          <select value={studio} onChange={(e) => setStudio(e.target.value)} aria-label="Studio">
-            <option value="">Tous les studios</option>
+          <select value={studio} onChange={(e) => setStudio(e.target.value)} aria-label="Lab">
+            <option value="">Tous les labs</option>
             {ALL_STUDIOS.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}

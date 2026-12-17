@@ -94,7 +94,7 @@ export function Inspector({
         </select>
       </label>
       <label className="field">
-        <span>Studio</span>
+        <span>Lab</span>
         <select
           value={a.studio === a.studioAuto ? "" : a.studio}
           onChange={(e) => onAssign(a.identity, "studio", e.target.value)}
@@ -108,14 +108,14 @@ export function Inspector({
         </select>
       </label>
       <label className="field check">
-        <span>Autres studios</span>
+        <span>Autres labs</span>
         <span>
           <input
             type="checkbox"
             checked={a.shared}
             onChange={(e) => onAssign(a.identity, "shared", e.target.checked ? "1" : "")}
           />
-          {a.shared ? "Peut être utilisé par d'autres studios" : `Réservé à ${st.label}`}
+          {a.shared ? "Peut être utilisé par d'autres labs" : `Réservé à ${st.label}`}
         </span>
       </label>
 

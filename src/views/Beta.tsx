@@ -48,7 +48,7 @@ export function BetaView({
         <input
           className="search"
           type="search"
-          placeholder="Filtrer : agent, studio, métier, projet"
+          placeholder="Filtrer : agent, lab, métier, projet"
           aria-label="Filtrer les agents"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

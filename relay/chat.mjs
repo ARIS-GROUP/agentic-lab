@@ -4,7 +4,7 @@
 import { recordFeedback, recordTurn } from "./journal.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { CHAT_MODEL, CONVERSATIONS_DIR, DIRECTOR, KEEP, OLLAMA, today } from "./config.mjs";
+import { CFG_STUDIOS, CHAT_MODEL, CONVERSATIONS_DIR, DIRECTOR, KEEP, OLLAMA, today } from "./config.mjs";
 import { searchDocs, STUDIO_WORDS } from "./docs.mjs";
 import { feed } from "./feed.mjs";
 import { shortSpoken } from "./llm.mjs";
@@ -23,7 +23,7 @@ import {
 } from "./media.mjs";
 import { arisSettings, memoryForAris, rememberCommand, saveArisSettings, voicePref } from "./memory.mjs";
 import { namedIn, resolveAgents } from "./names.mjs";
-import { composeMessage, NO, YES, parseFeedback, parseUiCommand } from "./phrases.mjs";
+import { composeMessage, NO, YES, parseFeedback, parseMoveOrder, parseUiCommand } from "./phrases.mjs";
 import { siteOf, systemPrompt } from "./prompt.mjs";
 import { addTaskFor, dispatchTasks, saveTasks } from "./tasks.mjs";
 import { flat, norm, oneLine, tokens } from "./text.mjs";
@@ -296,6 +296,27 @@ function deliver({ said, tr, dry, tk, prevUser, reply }, found) {
     ms: 0,
     loadMs: 0,
   };
+}
+
+/** "Mets Rd 1 dans le lab Sentinel": the agent moves to that lab, and walks there on the map. */
+function moveAgent({ said, tr, roster, named, focus, reply }) {
+  const m = parseMoveOrder(said);
+  if (!m) return null;
+  const words = ` ${m.lab.replace(/[^a-z0-9]+/g, " ")} `;
+  const label = STUDIO_WORDS.find(([w]) => words.includes(` ${w} `))?.[1];
+  const lab = CFG_STUDIOS.find((s) => s.label === label);
+  if (!lab) return reply(tr("Dans quel lab ?", "Which lab?"), {}, "curieux");
+  const names = named.size ? [...named.keys()] : [...focus.keys()];
+  const agents = names.map((n) => roster.find((x) => x.name === n)).filter(Boolean);
+  if (!agents.length) return reply(tr("Quel agent ?", "Which agent?"), {}, "curieux");
+  const who = agents.map((x) => x.pseudo).join(tr(" et ", " and "));
+  if (agents.every((x) => x.studioId === lab.id))
+    return reply(tr(`${who} est déjà au lab ${lab.label}.`, `${who} is already in the ${lab.label} lab.`));
+  return reply(
+    tr(`${who} part au lab ${lab.label}.`, `${who} is heading to the ${lab.label} lab.`),
+    { move: { agents: agents.map((x) => x.name), studio: lab.id } },
+    "enjoue",
+  );
 }
 
 /** A send order recognized directly in the sentence: no need for the model to decide. */
@@ -682,6 +703,7 @@ async function answer(turn) {
   const direct = [
     ["repeat", () => repeatLast(turn)],
     ["last-reply", () => lastReplyOf(turn)],
+    ["move", () => moveAgent(turn)],
     ["order", () => directOrder(turn)],
   ];
   for (const [step, run] of direct) {

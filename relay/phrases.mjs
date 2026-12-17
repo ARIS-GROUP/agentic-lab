@@ -122,3 +122,17 @@ export function parseUiCommand(said) {
   const found = PANELS.find(([, rx]) => rx.test(t));
   return found ? { panel: found[0], open } : null;
 }
+
+/**
+ * "Mets Rd 1 dans le lab Sentinel", "que Rd 1 aille au labo Sentinel Project": an agent moves to another lab.
+ * Returns { lab } (the words naming the lab) or null. A message for a lab ("dis au lab …") is not a move.
+ */
+export function parseMoveOrder(said) {
+  const n = ` ${norm(said).replace(/['’-]/g, " ")} `;
+  if (/ (message|dis|dire|demande|demander|previens|transmets|ecris) /.test(n)) return null;
+  const m =
+    / (deplace|deplacer|mets|mettre|met|place|placer|transfere|transferer|envoie|envoyer|fais aller|fait aller|amene|emmene|bouge|aille|aller|va|ira|rejoint|rejoindre|rejoigne|passe|move|send|put)(?: .*?)? (dans|au|aux|a|vers|chez|en|to|into) (le |la |l |les |the )?(lab|labo|laboratoire|studio|locaux) (de |du |d |des )?(.+)$/.exec(
+      n,
+    );
+  return m ? { lab: m[6].trim() } : null;
+}

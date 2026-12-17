@@ -134,7 +134,7 @@ function HomePage({
   return (
     <>
       <Group title="Widgets">
-        <Row title="Campus" subtitle="Agents ouverts, studios et tâches, en haut à gauche">
+        <Row title="Campus" subtitle="Agents ouverts, labs et tâches, en haut à gauche">
           <Switch on={widgets.campus} onChange={() => onToggleWidget("campus")} label="Widgets du campus" />
         </Row>
         <Row title="Machine" subtitle="Heure, processeur et mémoire, en haut à droite">

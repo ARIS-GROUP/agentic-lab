@@ -35,7 +35,7 @@ export function CampusWidgets({
   };
   const tabs: { id: CampusTab; label: string; n: number }[] = [
     { id: "overview", label: "Campus", n: agents.length },
-    { id: "studios", label: "Studios", n: groups.length },
+    { id: "studios", label: "Labs", n: groups.length },
     { id: "tasks", label: "Tâches", n: openTasks.length },
   ];
   return (
@@ -134,7 +134,7 @@ function Overview({ agents, busy, waiting }: { agents: AgentView[]; busy: number
 
 /** Each studio: its agents, split by state in one bar. */
 function Studios({ groups }: { groups: Group[] }) {
-  if (!groups.length) return <p className="widget-empty">Aucun studio.</p>;
+  if (!groups.length) return <p className="widget-empty">Aucun lab.</p>;
   return (
     <ul className="studio-list">
       {groups.map(({ def, all }) => {

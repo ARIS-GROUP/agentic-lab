@@ -103,11 +103,14 @@ export function ArisOrb({
   floating = false,
   micMuted = false,
   onUi,
+  onMove,
 }: {
   /** Microphone kill switch: Aris cannot hear, but keeps answering and working. */
   micMuted?: boolean;
   /** Orders for the window ("open the browser"): carried out by the shell. */
   onUi?: (ui: UiCommand) => void;
+  /** "Mets Rd 1 dans le lab Sentinel": agents (code names) sent to another lab. */
+  onMove?: (move: { agents: string[]; studio: string }) => void;
   /** "core": the Aris core (home view); "ring": the circular equalizer (city view). */
   orbKind?: "core" | "ring";
   /** Chat floating over the view (home, city): no scrollbar, width follows the content. */
@@ -355,6 +358,7 @@ export function ArisOrb({
         showImages(d2.images as ImageSet);
       }
       if (d2.imageCmd) sendImageCommand(d2.imageCmd as ImageCommand);
+      if (d2.move) onMove?.(d2.move as { agents: string[]; studio: string });
       if (d2.play) {
         onUi?.({ panel: "video", open: true });
         playVideos(d2.play as PlayOrder);

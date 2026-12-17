@@ -30,8 +30,8 @@ export function StudiosRail({
   memPct: number;
 }) {
   return (
-    <nav className="rail" aria-label="Studios">
-      <h2 className="cap">Studios</h2>
+    <nav className="rail" aria-label="Labs">
+      <h2 className="cap">Labs</h2>
       <button className={`nav ${focus === null ? "cur" : ""}`} onClick={() => focusOn(null)}>
         <span className="swatch" style={{ background: "var(--text-2)" }} />
         <span className="nav-name">Vue d'ensemble</span>
