@@ -21,6 +21,10 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    files: ["public/*-worklet.js"],
+    languageOptions: { globals: globals.audioWorklet },
+  },
+  {
     rules: {
       // Empty catch blocks are used on purpose for best-effort I/O; they always carry a comment.
       "no-empty": ["error", { allowEmptyCatch: true }],

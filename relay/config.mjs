@@ -33,6 +33,10 @@ export const WHISPER_EXE = path.join(WHISPER_DIR, "whisper-server.exe");
 export const WHISPER_MODEL = path.join(VOICE_DIR, "models/whisper/ggml-large-v3-turbo-q5_0.bin");
 export const WHISPER_PORT = 8917;
 export const PIPER_EXE = path.join(VOICE_DIR, "bin/piper/piper.exe");
+/** Models of the listening engine that runs in the window: voice activity and wake word. */
+export const LISTEN_MODELS_DIR = path.join(VOICE_DIR, "models");
+/** WebAssembly runtime of the listening engine, served from the installed package. */
+export const ORT_DIST = path.join(ROOT, "node_modules/onnxruntime-web/dist");
 export const VOICE_DIRS = [
   path.join(VOICE_DIR, "models/piper"),
   ...(Array.isArray(CONFIG.extraVoiceDirs) ? CONFIG.extraVoiceDirs.map(fromRoot) : []),

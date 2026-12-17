@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { offlineAgents, pseudos, setPseudo } from "./agents.mjs";
 import { chat } from "./chat.mjs";
+import { contentType, listeningStatus, servedFile } from "./listening.mjs";
 import { readJournal, recordFeedback } from "./journal.mjs";
 import { relaySend } from "./claude.mjs";
 import { CFG_STUDIOS, CONFIG, DIRECTOR, FEED_DIR, MEM, TASKS_MD, VOICE_DIR, PORT } from "./config.mjs";
@@ -60,6 +61,7 @@ async function status() {
     ollama,
     elevenlabs: { key: !!elevenKey() },
     search: { key: !!searchKey(), provider: searchKey()?.provider ?? null },
+    listening: listeningStatus(),
   };
 }
 
@@ -238,6 +240,16 @@ export async function handleRequest(req, res) {
   if (isForeignOrigin(req.headers, PORT)) return send(res, 403, { error: "Origine refusée" });
   const url = new URL(req.url, "http://localhost");
   try {
+    // Models and WebAssembly runtime of the listening engine: /model/<name> and /ort/<file>.
+    const asset = /^\/(model|ort)\/(.+)$/.exec(url.pathname);
+    if (asset) {
+      const file = servedFile(asset[1], asset[2]);
+      if (!file) return send(res, 404, { error: "Inconnu" });
+      res.statusCode = 200;
+      res.setHeader("Content-Type", contentType(file));
+      res.setHeader("Cache-Control", "max-age=3600");
+      return fs.createReadStream(file).pipe(res);
+    }
     const route = ROUTES.find(([p, method]) => p === url.pathname && (!method || method === req.method));
     if (!route) return send(res, 404, { error: "Inconnu" });
     const body = await route[2]({ req, res, url });

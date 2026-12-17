@@ -28,6 +28,10 @@ voice-bin/
   models/whisper/ggml-large-v3-turbo-q5_0.bin
   bin/piper/piper.exe                   optional, local speech
   models/piper/<voice>.onnx (+ .onnx.json)
+  models/vad/silero_vad.onnx            optional: takes end on their own when you stop speaking
+  models/wakeword/melspectrogram.onnx   optional: wake word (openWakeWord pipeline)
+  models/wakeword/embedding_model.onnx
+  models/wakeword/hey_jarvis_v0.1.onnx  stock wake word; a trained hey_aris.onnx is preferred when present
 ```
 
 - whisper.cpp releases: <https://github.com/ggml-org/whisper.cpp/releases>
@@ -35,6 +39,15 @@ voice-bin/
 - Piper releases and voices: <https://github.com/rhasspy/piper>
 
 The Beta → Voice page shows which engine was found, lets you pick a microphone, record a five-second test and choose the voice.
+
+### Wake word and automatic end of speech
+
+With `silero_vad.onnx` installed, a take ends by itself about 0.8 s after you stop speaking. With the wake-word models installed as well, Aris listens for the wake word as soon as the window opens — the button then reads "Dis « Hey Aris » ou clique". Both run in the window through ONNX Runtime Web; no audio leaves the machine.
+
+- Silero VAD: <https://github.com/snakers4/silero-vad>
+- openWakeWord models: <https://github.com/dscripka/openWakeWord>
+
+Without these models, recording stays manual: one click to start, one click to send. The wake word is ignored while Aris is thinking or speaking, and the microphone button in the title bar turns everything off.
 
 ## 3. Online services (optional)
 

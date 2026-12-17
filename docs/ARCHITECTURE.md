@@ -64,6 +64,7 @@ ArisOrb.tsx       the assistant: core / voice button, chat, speech
 Tasks.tsx         task list
 Activity.tsx      activity feed
 VoicePanel.tsx    voice settings and diagnostics
+voice/            in-window listening: wake word, voice activity, end of speech (ONNX Runtime Web)
 office/scene.ts   the isometric campus (PixiJS, drawn procedurally — no image assets)
 App.css           the stylesheet
 ```
@@ -86,26 +87,27 @@ Pure modules — no file system, no network, no configuration at import time. Th
 
 Stateful modules.
 
-| Module        | Responsibility                                                    |
-| ------------- | ----------------------------------------------------------------- |
-| `config.mjs`  | configuration file, environment variables, every path             |
-| `agents.mjs`  | live sessions, display names, offline agents                      |
-| `tasks.mjs`   | task state machine and dispatch                                   |
-| `feed.mjs`    | activity feed and hand-over journals                              |
-| `hooks.mjs`   | Claude Code hook events and the session-start briefing            |
-| `context.mjs` | context-window fill per session                                   |
-| `docs.mjs`    | walks the document roots and feeds the index                      |
-| `memory.mjs`  | assistant rules, memory and settings                              |
-| `journal.mjs` | structured journal of the conversations, and the feedback on them |
-| `speech.mjs`  | Whisper server, Piper, ElevenLabs                                 |
-| `llm.mjs`     | Ollama helpers                                                    |
-| `tools.mjs`   | machine state and web search                                      |
-| `claude.mjs`  | delivering a message through a headless Claude Code run           |
-| `prompt.mjs`  | the assistant's system prompt                                     |
-| `chat.mjs`    | one assistant turn, as ordered steps                              |
-| `routes.mjs`  | HTTP route table                                                  |
-| `events.mjs`  | live events pushed to the window                                  |
-| `index.mjs`   | Vite plugin wiring                                                |
+| Module          | Responsibility                                                    |
+| --------------- | ----------------------------------------------------------------- |
+| `config.mjs`    | configuration file, environment variables, every path             |
+| `agents.mjs`    | live sessions, display names, offline agents                      |
+| `tasks.mjs`     | task state machine and dispatch                                   |
+| `feed.mjs`      | activity feed and hand-over journals                              |
+| `hooks.mjs`     | Claude Code hook events and the session-start briefing            |
+| `context.mjs`   | context-window fill per session                                   |
+| `docs.mjs`      | walks the document roots and feeds the index                      |
+| `memory.mjs`    | assistant rules, memory and settings                              |
+| `journal.mjs`   | structured journal of the conversations, and the feedback on them |
+| `speech.mjs`    | Whisper server, Piper, ElevenLabs                                 |
+| `listening.mjs` | serves the models and runtime of the in-window listening engine   |
+| `llm.mjs`       | Ollama helpers                                                    |
+| `tools.mjs`     | machine state and web search                                      |
+| `claude.mjs`    | delivering a message through a headless Claude Code run           |
+| `prompt.mjs`    | the assistant's system prompt                                     |
+| `chat.mjs`      | one assistant turn, as ordered steps                              |
+| `routes.mjs`    | HTTP route table                                                  |
+| `events.mjs`    | live events pushed to the window                                  |
+| `index.mjs`     | Vite plugin wiring                                                |
 
 ### One assistant turn
 

@@ -2,6 +2,7 @@
 // One click on the button (or the space bar) to talk, a second one to send. With no agent selected, you talk to Aris
 // (campus state, documentation, memory). With an agent selected in the city, the request becomes a task for it, after confirmation.
 // The "Voix" tab holds the settings (microphone, voice, rules) and the test tools.
+import { VoiceListener } from "./voice/listener";
 import { faThumbsDown, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,8 @@ import { TASK_LABEL, addTask, type Task } from "./Tasks";
 
 const API = "/__agenticlab/voice";
 const TURNS_KEY = "agenticlab.aris.turns.v1";
+/** "0" turns the wake word off; any other value (or none) leaves it on. */
+const WAKE_KEY = "agenticlab.wake.v1";
 const SPEAK_KEY = "agenticlab.speakwhen.v1";
 const TOLD_KEY = "agenticlab.told.v1";
 
@@ -174,6 +177,10 @@ export default function ArisOrb({
       ]),
   );
   const core = useRef<HTMLDivElement>(null);
+  const listener = useRef<VoiceListener | null>(null);
+  const listenerFailed = useRef(false);
+  /** True while the wake word is being listened for: the button says so. */
+  const [wakeArmed, setWakeArmed] = useState(false);
   const seq = useRef(turns.length); // new turns continue after the ones that were kept
   const live = useRef({ agents, now, tasks, ctx, target, phase, micMuted });
   live.current = { agents, now, tasks, ctx, target, phase, micMuted };
@@ -218,19 +225,59 @@ export default function ArisOrb({
     await a.play();
   };
 
+  /** The microphone feeds an analyser: it animates the button while the user speaks. */
+  const attachMic = (s: MediaStream) => {
+    stream.current = s;
+    const c = ensureAudio(),
+      an = c.createAnalyser();
+    an.fftSize = 512;
+    c.createMediaStreamSource(s).connect(an);
+    micAn.current = an;
+    setMicErr(null);
+  };
+
+  /**
+   * The listening engine (wake word, automatic end of speech). Created once, on first use; null when its
+   * models are not installed, in which case recording stays manual (click to start, click to send).
+   */
+  const ensureListener = async (): Promise<VoiceListener | null> => {
+    if (listener.current || listenerFailed.current) return listener.current;
+    try {
+      const l = await VoiceListener.create(API, {
+        onWake: () => {
+          if (live.current.phase !== "idle") return l?.cancel();
+          void fetch(`${API}/warm`, { method: "POST" }).catch(() => {});
+          setPhase("listening");
+        },
+        onUtterance: (wav) => void answerRecording(wav),
+        onEmpty: () => setPhase("idle"),
+      });
+      if (!l) listenerFailed.current = true;
+      else if (live.current.micMuted) l.stop();
+      else {
+        listener.current = l;
+        l.armed = l.hasWakeWord && localStorage.getItem(WAKE_KEY) !== "0";
+        setWakeArmed(l.armed);
+        attachMic(l.stream);
+      }
+    } catch (e) {
+      listenerFailed.current = true;
+      setMicErr(
+        e instanceof DOMException && e.name === "NotAllowedError"
+          ? "Accès au micro refusé : autorise-le puis réessaie."
+          : "Écoute automatique indisponible : enregistrement manuel.",
+      );
+    }
+    return listener.current;
+  };
+
   const startMic = async () => {
     if (stream.current) return true;
     try {
       const s = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
       });
-      stream.current = s;
-      const c = ensureAudio(),
-        an = c.createAnalyser();
-      an.fftSize = 512;
-      c.createMediaStreamSource(s).connect(an);
-      micAn.current = an;
-      setMicErr(null);
+      attachMic(s);
       return true;
     } catch (e) {
       setMicErr(
@@ -248,6 +295,12 @@ export default function ArisOrb({
     void fetch(`${API}/warm`, { method: "POST" }).catch(() => {});
     if (live.current.phase !== "idle" && live.current.phase !== "speaking") return;
     player.current?.pause();
+    // With the listening engine, the take ends on its own when the user stops speaking.
+    const l = await ensureListener();
+    if (l) {
+      l.capture();
+      return setPhase("listening");
+    }
     if (!(await startMic()) || !stream.current) return;
     const r = new MediaRecorder(stream.current);
     const chunks: Blob[] = [];
@@ -259,16 +312,22 @@ export default function ArisOrb({
     setPhase("listening");
   };
   const talkStop = () => {
+    if (listener.current) return listener.current.finish();
     if (rec.current?.state === "recording") rec.current.stop();
     rec.current = null;
   };
 
   const talkEnd = async (raw: Blob, held: number) => {
     if (held < 350) return setPhase("idle");
+    await answerRecording(await toWav16k(raw));
+  };
+
+  /** Transcribes one take, then answers it (or drafts a task when an agent is selected). */
+  const answerRecording = async (wav: Blob) => {
     const id = ++seq.current;
     try {
       setPhase("transcribing");
-      const r1 = await fetch(`${API}/transcribe`, { method: "POST", body: await toWav16k(raw) });
+      const r1 = await fetch(`${API}/transcribe`, { method: "POST", body: wav });
       const d1 = await r1.json();
       if (!r1.ok) throw new Error(d1.error ?? "transcription impossible");
       const you = String(d1.text ?? "").trim();
@@ -344,10 +403,25 @@ export default function ArisOrb({
       rec.current = null;
       if (live.current.phase === "listening") setPhase("idle");
     }
+    listener.current?.stop();
+    listener.current = null;
+    setWakeArmed(false);
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
     micAn.current = null;
   }, [micMuted]);
+
+  // Wake word: the engine starts with the window (unless the microphone is muted) and listens for "Hey Aris".
+  useEffect(() => {
+    if (micMuted || localStorage.getItem(WAKE_KEY) === "0") return;
+    void ensureListener();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- created once; the factory reads live state through refs
+  }, [micMuted]);
+
+  // While Aris transcribes, thinks or speaks, the wake word is ignored (it would hear itself).
+  useEffect(() => {
+    if (listener.current) listener.current.paused = phase !== "idle" && phase !== "listening";
+  }, [phase]);
 
   /** Verdict on an answer: kept by the relay so that weak answers can be reviewed later. */
   const rate = (t: Turn, verdict: "good" | "bad") => {
@@ -592,7 +666,9 @@ export default function ArisOrb({
     : phase === "idle"
       ? target
         ? "Cliquer pour lui parler"
-        : "Cliquer pour parler à Aris"
+        : wakeArmed
+          ? "Dis « Hey Aris » ou clique"
+          : "Cliquer pour parler à Aris"
       : LABEL[phase];
   const orb =
     orbKind === "core" ? (
