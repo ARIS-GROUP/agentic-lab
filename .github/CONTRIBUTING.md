@@ -13,6 +13,13 @@ pnpm tauri dev
 
 The voice assistant is optional: the campus, console and activity views work without it.
 
+## Using AI tools
+
+You may use AI coding agents and assistants, under a strict process: say so in the pull request, read and
+understand every line, keep the change small, run the checks and the app, never share secrets with the tool.
+Read the full rules in [AI_POLICY.md](AI_POLICY.md); agents should also be pointed at [AGENTS.md](../AGENTS.md).
+Pull requests that do not follow the policy are closed without review.
+
 ## Before you open a pull request
 
 Run the same checks as CI:

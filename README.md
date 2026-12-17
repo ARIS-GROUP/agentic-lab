@@ -96,7 +96,8 @@ Full instructions: [Getting started](docs/getting-started.md).
 
 ## 🤝 Contributing
 
-Contributions are welcome — see [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
+Contributions are welcome: see [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
+Using an AI coding agent? Follow the [AI policy](.github/AI_POLICY.md) and point your agent at [AGENTS.md](AGENTS.md).
 
 ## 📄 License
 
