@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeMessage, isGhostPhrase, NO, parseRememberCommand, YES } from "../phrases.mjs";
+import { composeMessage, isGhostPhrase, NO, parseRememberCommand, YES, parseFeedback } from "../phrases.mjs";
 
 describe("parseRememberCommand", () => {
   it("recognizes something to remember", () => {
@@ -142,5 +142,25 @@ describe("composeMessage", () => {
   it("keeps a long order that merely mentions a restart", () => {
     const said = "Relance le build complet du projet et dis-moi ce qui casse";
     expect(composeMessage(said, prev)).toEqual({ text: said, said });
+  });
+});
+
+describe("parseFeedback", () => {
+  it("recognises a bad verdict, with or without a note", () => {
+    expect(parseFeedback("Mauvaise réponse")).toEqual({ verdict: "bad", note: "" });
+    expect(parseFeedback("Aris, c'est faux : il fallait citer la tâche 9")).toEqual({
+      verdict: "bad",
+      note: "il fallait citer la tâche 9",
+    });
+    expect(parseFeedback("That's wrong, he is not exporting")).toEqual({ verdict: "bad", note: "he is not exporting" });
+  });
+  it("recognises a good verdict", () => {
+    expect(parseFeedback("Bonne réponse.")).toEqual({ verdict: "good", note: "" });
+    expect(parseFeedback("good answer")).toEqual({ verdict: "good", note: "" });
+  });
+  it("ignores ordinary sentences", () => {
+    expect(parseFeedback("Qui est occupé ?")).toBeNull();
+    expect(parseFeedback("Demande-lui une bonne réponse")).toBeNull();
+    expect(parseFeedback("")).toBeNull();
   });
 });

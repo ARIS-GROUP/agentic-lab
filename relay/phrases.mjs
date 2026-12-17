@@ -64,3 +64,21 @@ export function composeMessage(said, prevUser) {
     };
   return { text: flat(said), said: flat(said) };
 }
+
+const BAD_ANSWER =
+  /^(?:mauvaise r[ée]ponse|c['’ ]est faux|c['’ ]est pas [çc]a|ce n['’ ]est pas [çc]a|tu te trompes|tu t['’ ]es tromp[ée]|wrong answer|bad answer|that['’ ]s wrong|that is wrong)\b[\s,.:;!-]*(.*)$/i;
+const GOOD_ANSWER = /^(?:bonne r[ée]ponse|tr[èe]s bonne r[ée]ponse|good answer|great answer)\b[\s,.:;!-]*(.*)$/i;
+
+/**
+ * "Mauvaise réponse : il fallait citer la tâche 9": a verdict on the previous answer, with an optional note.
+ * Returns { verdict: "good" | "bad", note }, or null for any other sentence.
+ */
+export function parseFeedback(said) {
+  const t = String(said)
+    .trim()
+    .replace(/^(aris|harris|harry)\s*[,:!]?\s*/i, "");
+  const bad = BAD_ANSWER.exec(t);
+  const found = bad ?? GOOD_ANSWER.exec(t);
+  if (!found) return null;
+  return { verdict: bad ? "bad" : "good", note: found[1].trim() };
+}

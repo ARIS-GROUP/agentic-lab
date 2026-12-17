@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { offlineAgents, pseudos, setPseudo } from "./agents.mjs";
 import { chat } from "./chat.mjs";
+import { readJournal, recordFeedback } from "./journal.mjs";
 import { relaySend } from "./claude.mjs";
 import { CFG_STUDIOS, CONFIG, DIRECTOR, FEED_DIR, MEM, TASKS_MD, VOICE_DIR, PORT } from "./config.mjs";
 import { ctx } from "./context.mjs";
@@ -210,6 +211,8 @@ const ROUTES = [
   ["/speak", "GET", speakStream],
   ["/speak", "POST", speak],
   ["/chat", "POST", async ({ req }) => chat(await readJson(req, 200_000))],
+  ["/feedback", "POST", async ({ req }) => ({ turn: recordFeedback(await readJson(req, 4000)) })],
+  ["/journal", "GET", ({ url }) => ({ turns: readJournal(Number(url.searchParams.get("n")) || 50) })],
   [
     "/config",
     null,

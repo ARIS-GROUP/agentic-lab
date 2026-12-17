@@ -1,6 +1,7 @@
 // Aris: one turn of conversation (POST /chat).
 // Most requests are answered or carried out on the spot, by rules; the local model only answers what is left,
 // from the real state of the agents provided by the window and from the documentation found on this machine.
+import { recordFeedback, recordTurn } from "./journal.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { CHAT_MODEL, CONVERSATIONS_DIR, DIRECTOR, KEEP, OLLAMA, today } from "./config.mjs";
@@ -9,7 +10,7 @@ import { feed } from "./feed.mjs";
 import { shortSpoken } from "./llm.mjs";
 import { arisSettings, rememberCommand, saveArisSettings, voicePref } from "./memory.mjs";
 import { namedIn, resolveAgents } from "./names.mjs";
-import { composeMessage, NO, YES } from "./phrases.mjs";
+import { composeMessage, NO, YES, parseFeedback } from "./phrases.mjs";
 import { siteOf, systemPrompt } from "./prompt.mjs";
 import { addTaskFor, dispatchTasks, saveTasks } from "./tasks.mjs";
 import { flat, norm, oneLine, tokens } from "./text.mjs";
@@ -477,13 +478,45 @@ async function askModel(turn, web) {
  * Answers one turn. `payload` is the body of POST /chat: { messages, context, agents, model, dry, lang }.
  * Returns the response body: at least { text, speech, ms, loadMs }.
  */
+/** "Mauvaise réponse" / "bonne réponse": a verdict on the previous answer, kept for later review. */
+function feedback({ said, tr, reply, dry }) {
+  const f = parseFeedback(said);
+  if (!f) return null;
+  if (!dry) recordFeedback(f);
+  return reply(tr("C'est noté.", "Noted."));
+}
+
+/** One turn: the first step that applies answers. The step name is kept in the journal. */
+async function answer(turn) {
+  const early = [
+    ["confirm", () => confirmPendingSend(turn)],
+    ["feedback", () => feedback(turn)],
+    ["tools", () => personalAssistant(turn)],
+    ["remember", () => remember(turn)],
+  ];
+  for (const [step, run] of early) {
+    const body = await run();
+    if (body) return { step, body };
+  }
+  findFocus(turn);
+  const direct = [
+    ["repeat", () => repeatLast(turn)],
+    ["last-reply", () => lastReplyOf(turn)],
+    ["order", () => directOrder(turn)],
+  ];
+  for (const [step, run] of direct) {
+    const body = await run();
+    if (body) return { step, body };
+  }
+  const { web, response } = await webLookup(turn);
+  if (response) return { step: "web", body: response };
+  return { step: web ? "web" : "model", body: await askModel(turn, web) };
+}
+
 export async function chat(payload) {
   const turn = openTurn(payload);
-  const early = confirmPendingSend(turn) ?? (await personalAssistant(turn)) ?? remember(turn);
-  if (early) return early;
-  findFocus(turn);
-  const direct = repeatLast(turn) ?? (await lastReplyOf(turn)) ?? directOrder(turn);
-  if (direct) return direct;
-  const { web, response } = await webLookup(turn);
-  return response ?? askModel(turn, web);
+  const { step, body } = await answer(turn);
+  // Test runs leave no trace; real turns get an id the window can attach a verdict to.
+  if (turn.dry || !turn.said) return body;
+  return { ...body, turnId: recordTurn({ said: turn.said, lang: turn.en ? "en" : "fr", step, body }) };
 }

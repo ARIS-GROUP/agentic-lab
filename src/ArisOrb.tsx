@@ -2,6 +2,8 @@
 // One click on the button (or the space bar) to talk, a second one to send. With no agent selected, you talk to Aris
 // (campus state, documentation, memory). With an agent selected in the city, the request becomes a task for it, after confirmation.
 // The "Voix" tab holds the settings (microphone, voice, rules) and the test tools.
+import { faThumbsDown, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Rich } from "./Activity";
@@ -30,6 +32,9 @@ interface Turn {
   aris: string | null;
   error: string | null;
   sources?: { studio: string; name: string }[];
+  /** Id of the turn in the relay's journal: a verdict can be attached to it. */
+  serverId?: string;
+  verdict?: "good" | "bad";
 }
 
 async function toWav16k(blob: Blob): Promise<Blob> {
@@ -298,7 +303,7 @@ export default function ArisOrb({
         ...history.current,
         { role: "assistant" as const, content: String(d2.text).slice(0, 600) },
       ].slice(-20);
-      patch(id, { aris: d2.text, sources: d2.sources });
+      patch(id, { aris: d2.text, sources: d2.sources, serverId: d2.turnId });
       await sayAloud(d2.speech ?? d2.text); // the spoken version carries the intonation; the chat keeps the plain text
     } catch (e) {
       setTurns((t) => (t.some((x) => x.id === id) ? t : [...t, { id, you: "…", aris: null, error: null }]));
@@ -343,6 +348,14 @@ export default function ArisOrb({
     stream.current = null;
     micAn.current = null;
   }, [micMuted]);
+
+  /** Verdict on an answer: kept by the relay so that weak answers can be reviewed later. */
+  const rate = (t: Turn, verdict: "good" | "bad") => {
+    patch(t.id, { verdict });
+    void fetch(`${API}/feedback`, { method: "POST", body: JSON.stringify({ id: t.serverId, verdict }) }).catch(
+      () => {},
+    );
+  };
 
   const toggleTalk = () => {
     if (live.current.phase === "listening") talkStop();
@@ -686,6 +699,26 @@ export default function ArisOrb({
                   {[...new Set(t.sources.map((s) => s.name))].map((n) => (
                     <span key={n}>{n}</span>
                   ))}
+                </div>
+              )}
+              {t.serverId && (
+                <div className="msg-verdict" data-set={t.verdict}>
+                  <button
+                    aria-pressed={t.verdict === "good"}
+                    title="Bonne réponse"
+                    aria-label="Bonne réponse"
+                    onClick={() => rate(t, "good")}
+                  >
+                    <FontAwesomeIcon icon={faThumbsUp} />
+                  </button>
+                  <button
+                    aria-pressed={t.verdict === "bad"}
+                    title="Mauvaise réponse"
+                    aria-label="Mauvaise réponse"
+                    onClick={() => rate(t, "bad")}
+                  >
+                    <FontAwesomeIcon icon={faThumbsDown} />
+                  </button>
                 </div>
               )}
             </div>

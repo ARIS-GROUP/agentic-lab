@@ -55,6 +55,19 @@ Copy `tools/voice.env.example` to `tools/voice.env` and add the keys you want. S
 | "What's the weather in Paris?"         | Open-Meteo, no key needed                                     |
 | "Search the web for …"                 | Tavily or Brave, if a key is set                              |
 
+## Improving Aris
+
+Every exchange is kept in a structured journal (`aris/journal/<date>.jsonl` in the memory folder), with the part of the assistant that answered. Tell Aris when an answer was wrong — say "mauvaise réponse" (optionally followed by why) or use the thumbs under the answer in the chat. Then list the flagged turns with their context:
+
+```sh
+node scripts/aris-review.mjs          # turns flagged as wrong today
+node scripts/aris-review.mjs --all    # every turn of the day
+```
+
+## Muting the microphone
+
+The microphone button in the title bar is a kill switch: Aris stops hearing you at once and the microphone is released, but it keeps answering, reporting agent replies and running its tasks.
+
 ## How a request reaches an agent
 
 Aris turns your sentence into a task and delivers it with a short headless `claude -p` run that uses Claude Code's own messaging. Delivery takes ten to fifteen seconds and counts against your Claude usage. The agent answers in its own session; AgenticLab picks the answer up through the `Stop` hook, shows it in full in the chat and has Aris say the gist.
