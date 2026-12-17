@@ -1,38 +1,431 @@
-/* ── Home widgets ── */
+/* ── Home widgets ──
+   Rounded cards with corner brackets ("équerres"), as on the NorvalGames sites: four short L strokes
+   drawn on the corners, a little brighter on hover. */
 
 .widgets {
   position: absolute;
   top: 16px;
   right: 16px;
-  width: 232px;
+  width: 280px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   z-index: 0;
 }
 
 .widget {
-  padding: 10px 12px;
+  --bk: rgb(var(--a-ink) / 0.32);
+  --bk-len: 12px;
+  --bk-w: 1.5px;
+  position: relative;
+  padding: 14px 16px 16px;
   border-radius: var(--a-radius);
-  background: var(--a-surface);
-  backdrop-filter: blur(6px);
-  font-size: 12px;
+  background: linear-gradient(180deg, rgb(var(--a-ink) / 0.035), transparent 60%), var(--a-surface);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--a-ink) / 0.05),
+    var(--a-shadow);
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+  color: var(--a-text);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+
+.widget::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--bk), var(--bk)) top left / var(--bk-len) var(--bk-w) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) top left / var(--bk-w) var(--bk-len) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) top right / var(--bk-len) var(--bk-w) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) top right / var(--bk-w) var(--bk-len) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) bottom left / var(--bk-len) var(--bk-w) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) bottom left / var(--bk-w) var(--bk-len) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) bottom right / var(--bk-len) var(--bk-w) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) bottom right / var(--bk-w) var(--bk-len) no-repeat;
+  transition: inset 0.2s;
+}
+
+.widget:hover {
+  --bk: rgb(var(--a-ink) / 0.6);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--a-ink) / 0.08),
+    var(--a-shadow);
+}
+
+.widget:hover::before {
+  inset: -5px;
+}
+
+.widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .widget-title {
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--a-muted);
 }
 
-.widget-sub {
+.widget-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(var(--a-ink) / 0.07);
+  font-size: 11px;
+  text-align: center;
+  color: var(--a-text);
+}
+
+.widget-live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--a-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-ok) 22%, transparent);
+  animation: widget-live 2.4s ease-in-out infinite;
+}
+
+@keyframes widget-live {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.widget-big {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 44px;
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-big small {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--a-muted);
+}
+
+/* Agents by state: one segmented bar, then the figures. */
+.widget-bar {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(var(--a-ink) / 0.06);
+}
+
+.widget-bar i {
+  flex-basis: 0;
+  min-width: 6px;
+  border-radius: 3px;
+}
+
+.widget-legend {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.widget-legend span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   font-size: 11px;
   color: var(--a-muted);
-  white-space: nowrap;
+}
+
+.widget-legend b {
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Studios: name, count and a thin meter. */
+.widget-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.widget-rows li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 5px;
+  align-items: center;
+}
+
+.row-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-name i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.widget-rows b {
+  font-weight: 500;
+  color: var(--a-muted);
+}
+
+.row-meter {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(var(--a-ink) / 0.06);
+  overflow: hidden;
+}
+
+.row-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+
+/* Tasks: the agent, then what it was asked. */
+.widget-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.widget-tasks li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--a-accent) 55%, transparent);
+}
+
+.task-who {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--a-accent);
+}
+
+.task-text {
+  font-size: 12.5px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.widget-empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--a-muted);
+}
+
+/* Machine: big value, load bar, history. */
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meter-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.meter-label {
+  font-size: 12.5px;
+  color: var(--a-muted);
+}
+
+.meter-value {
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.meter-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--a-ink) / 0.07);
+  overflow: hidden;
+}
+
+.meter-track i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.6s ease;
+}
+
+.meter-spark {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0.9;
+}
+
+.meter-spark span {
+  font-size: 10.5px;
+  color: var(--a-faint);
+  text-align: right;
+}
+
+.widget-foot {
+  margin: 2px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgb(var(--a-ink) / 0.06);
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--a-muted);
+}
+
+/* ── Clock: large and clean, Apple widget style ── */
+.widget-clock {
+  --bk: rgb(var(--a-ink) / 0.4);
+  padding: 18px 20px 20px;
+  gap: 2px;
+}
+
+.clock-day {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--a-danger);
+}
+
+.clock-day::first-letter {
+  text-transform: uppercase;
+}
+
+.clock-time {
+  display: flex;
+  align-items: flex-start;
+  font-size: 76px;
+  font-weight: 200;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-brand);
+}
+
+.clock-colon {
+  margin: 0 0.02em;
+  opacity: 0.55;
+}
+
+.clock-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0 8px;
+  letter-spacing: 0;
+}
+
+.clock-side small {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--a-muted);
+}
+
+.clock-date-line {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--a-muted);
+}
+
+.clock-analog {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.clock-face {
+  width: 128px;
+  height: 128px;
+  flex: none;
+}
+
+.face-bg {
+  fill: rgb(var(--a-ink) / 0.04);
+  stroke: rgb(var(--a-ink) / 0.1);
+  stroke-width: 1;
+}
+
+.face-mark {
+  stroke: rgb(var(--a-ink) / 0.55);
+}
+
+.face-hour,
+.face-min {
+  stroke: var(--a-brand);
+}
+
+.face-sec {
+  stroke: var(--a-danger);
+}
+
+.face-pin {
+  fill: var(--a-brand);
+}
+
+.face-pin.sec {
+  fill: var(--a-danger);
+}
+
+.clock-date {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  color: var(--a-muted);
+}
+
+.clock-digits {
+  margin-top: 8px;
+  font-size: 22px;
+  color: var(--a-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget,
+  .widget::before,
+  .meter-track i {
+    transition: none;
+  }
+  .widget-live {
+    animation: none;
+  }
 }

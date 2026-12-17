@@ -11,20 +11,3 @@
   right: 16px;
   left: auto;
 }
-
-.clock-time {
-  font-size: 30px;
-  font-weight: 300;
-  line-height: 1.05;
-  letter-spacing: 0.02em;
-  color: var(--a-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.widget-clock .widget-sub::first-letter {
-  text-transform: uppercase;
-}
-
-.widget .gauge {
-  padding: 0;
-}

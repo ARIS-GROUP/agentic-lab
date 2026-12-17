@@ -13,6 +13,7 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import type { Widget } from "../home/prefs";
+import { saveClockPrefs, useClockPrefs, type ClockPrefs } from "../home/clockPrefs";
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
 
@@ -140,6 +141,7 @@ function HomePage({
           <Switch on={widgets.system} onChange={() => onToggleWidget("system")} label="Widgets de la machine" />
         </Row>
       </Group>
+      <ClockGroup />
       <Group title="Panneaux">
         <Row title="Position des panneaux" subtitle="Remet chaque panneau déplacé à sa place d'origine">
           <button className="pref-button" onClick={resetPanels}>
@@ -148,6 +150,45 @@ function HomePage({
         </Row>
       </Group>
     </>
+  );
+}
+
+/** The home clock: digital or analog, 24 or 12 hours, seconds, date. Applied at once. */
+function ClockGroup() {
+  const prefs = useClockPrefs();
+  const set = (p: Partial<ClockPrefs>) => saveClockPrefs({ ...prefs, ...p });
+  return (
+    <Group title="Horloge">
+      <Row title="Style" subtitle="Grands chiffres, ou cadran à aiguilles">
+        <span className="pref-segment" role="radiogroup" aria-label="Style de l'horloge">
+          {(
+            [
+              ["digital", "Numérique"],
+              ["analog", "Analogique"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={prefs.style === id}
+              className={prefs.style === id ? "on" : ""}
+              onClick={() => set({ style: id })}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
+      </Row>
+      <Row title="Format 12 heures" subtitle="AM et PM au lieu de 0 à 23 h">
+        <Switch on={prefs.hour12} onChange={() => set({ hour12: !prefs.hour12 })} label="Format 12 heures" />
+      </Row>
+      <Row title="Secondes">
+        <Switch on={prefs.seconds} onChange={() => set({ seconds: !prefs.seconds })} label="Secondes" />
+      </Row>
+      <Row title="Date">
+        <Switch on={prefs.date} onChange={() => set({ date: !prefs.date })} label="Date" />
+      </Row>
+    </Group>
   );
 }
 

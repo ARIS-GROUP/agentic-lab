@@ -294,3 +294,35 @@
   gap: 6px;
   flex-shrink: 0;
 }
+
+.pref-segment {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgb(var(--a-ink) / 0.07);
+  flex-shrink: 0;
+}
+
+.pref-segment button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--a-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.pref-segment button.on {
+  background: rgb(var(--a-ink) / 0.14);
+  color: var(--a-text);
+}
+
+.pref-segment button:focus-visible {
+  outline: 2px solid var(--a-accent);
+  outline-offset: 1px;
+}

@@ -5,8 +5,10 @@ import { countStatus } from "../../core/status";
 import type { Group } from "../../core/groups";
 import type { History } from "../../core/history";
 import type { Task } from "../tasks/Tasks";
-import { clock } from "../../lib/format";
-import { Gauge } from "../../components/Gauge";
+import { Spark } from "../../components/Spark";
+import { useClockPrefs, type ClockPrefs } from "./clockPrefs";
+
+const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
 /** Left column of the home view: agents, studios, open tasks. */
 export function CampusWidgets({
@@ -22,58 +24,80 @@ export function CampusWidgets({
   groups: Group[];
   openTasks: Task[];
 }) {
+  const idle = countStatus(agents, "idle");
+  const total = Math.max(1, agents.length);
+  const states = [
+    { n: busyCount, label: plural(busyCount, "occupé"), color: STATUS_COLOR.busy },
+    { n: waitCount, label: "en attente", color: STATUS_COLOR.waiting },
+    { n: idle, label: plural(idle, "disponible"), color: STATUS_COLOR.idle },
+  ];
+  const most = Math.max(1, ...groups.map((g) => g.all.length));
   return (
     <div className="widgets" data-side="left">
       <section className="widget">
-        <div className="widget-title">Campus</div>
+        <header className="widget-head">
+          <span className="widget-title">Campus</span>
+          <span className="widget-live" aria-label="En direct" />
+        </header>
         <div className="widget-big">
           {agents.length}
           <small>
-            agent{agents.length > 1 ? "s" : ""} ouvert{agents.length > 1 ? "s" : ""}
+            {plural(agents.length, "agent")} {plural(agents.length, "ouvert")}
           </small>
         </div>
-        <div className="widget-sub">
-          <span>
-            <i style={{ background: STATUS_COLOR.busy }} />
-            {busyCount} occupé{busyCount > 1 ? "s" : ""}
-          </span>
-          <span>
-            <i style={{ background: STATUS_COLOR.waiting }} />
-            {waitCount} en attente
-          </span>
-          <span>
-            <i style={{ background: STATUS_COLOR.idle }} />
-            {countStatus(agents, "idle")} disponible{countStatus(agents, "idle") > 1 ? "s" : ""}
-          </span>
+        <div className="widget-bar" role="img" aria-label="Répartition des agents par état">
+          {states.map(
+            (s) =>
+              s.n > 0 && <i key={s.label} style={{ flexGrow: s.n / total, background: s.color }} title={s.label} />,
+          )}
+        </div>
+        <div className="widget-legend">
+          {states.map((s) => (
+            <span key={s.label}>
+              <b style={{ color: s.color }}>{s.n}</b>
+              {s.label}
+            </span>
+          ))}
         </div>
       </section>
+
       <section className="widget">
-        <div className="widget-title">Studios</div>
-        <ul className="widget-list">
+        <header className="widget-head">
+          <span className="widget-title">Studios</span>
+          <span className="widget-count mono">{groups.length}</span>
+        </header>
+        <ul className="widget-rows">
           {groups.map(({ def, all }) => (
             <li key={def.id}>
-              <i style={{ background: hexCss(def.accent) }} />
-              {def.label}
-              <b>{all.length}</b>
+              <span className="row-name">
+                <i style={{ background: hexCss(def.accent) }} />
+                {def.label}
+              </span>
+              <b className="mono">{all.length}</b>
+              <span className="row-meter">
+                <i style={{ width: `${(all.length / most) * 100}%`, background: hexCss(def.accent) }} />
+              </span>
             </li>
           ))}
         </ul>
       </section>
+
       <section className="widget">
-        <div className="widget-title">Tâches</div>
+        <header className="widget-head">
+          <span className="widget-title">Tâches</span>
+          <span className="widget-count mono">{openTasks.length}</span>
+        </header>
         {openTasks.length ? (
-          <ul className="widget-list">
+          <ul className="widget-tasks">
             {openTasks.slice(-4).map((t) => (
               <li key={t.id} title={t.text}>
-                <i style={{ background: "var(--a-accent)" }} />
-                <span className="clip">
-                  {t.alias} — {t.text}
-                </span>
+                <span className="task-who mono">{t.alias}</span>
+                <span className="task-text">{t.text}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <div className="widget-sub">Aucune tâche en cours.</div>
+          <p className="widget-empty">Aucune tâche en cours.</p>
         )}
       </section>
     </div>
@@ -92,27 +116,149 @@ export function SystemWidgets({
   hist: History;
   memPct: number;
 }) {
+  const prefs = useClockPrefs();
+  const cpu = sys?.cpuPct ?? 0;
   return (
     <div className="widgets" data-side="right">
-      <section className="widget widget-clock">
-        <div className="clock-time">{clock(now).slice(0, 5)}</div>
-        <div className="widget-sub">
-          {new Date(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
-        </div>
-      </section>
+      <ClockWidget now={now} prefs={prefs} />
       <section className="widget">
-        <div className="widget-title">Machine</div>
-        <Gauge label="CPU" value={sys ? `${sys.cpuPct.toFixed(0)} %` : "—"} pct={sys?.cpuPct ?? 0} data={h.sysCpu} />
-        <Gauge
-          label="RAM"
-          value={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : "—"}
+        <header className="widget-head">
+          <span className="widget-title">Machine</span>
+          <span className="widget-live" aria-label="En direct" />
+        </header>
+        <Meter label="Processeur" pct={cpu} value={sys ? `${cpu.toFixed(0)} %` : "—"} data={h.sysCpu} />
+        <Meter
+          label="Mémoire"
           pct={memPct}
+          value={sys ? `${memPct.toFixed(0)} %` : "—"}
+          detail={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : ""}
           data={h.sysMem}
         />
-        <div className="widget-sub">
-          AgenticLab : {sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "—"}
-        </div>
+        <p className="widget-foot">
+          AgenticLab
+          <span className="mono">{sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "—"}</span>
+        </p>
       </section>
     </div>
+  );
+}
+
+/** One machine reading: big value, a thin load bar, the recent history. */
+function Meter({
+  label,
+  pct,
+  value,
+  detail,
+  data,
+}: {
+  label: string;
+  pct: number;
+  value: string;
+  detail?: string;
+  data: number[];
+}) {
+  const color = pct > 90 ? "var(--a-danger)" : pct > 80 ? "var(--a-warn)" : "var(--a-accent)";
+  return (
+    <div className="meter">
+      <div className="meter-h">
+        <span className="meter-label">{label}</span>
+        <span className="meter-value mono">{value}</span>
+      </div>
+      <div className="meter-track">
+        <i style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: color }} />
+      </div>
+      <div className="meter-spark">
+        <Spark data={data} max={100} color={color} w={248} h={28} />
+        {detail && <span className="mono">{detail}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** The home clock, digital or analog, as chosen in the settings. */
+function ClockWidget({ now, prefs }: { now: number; prefs: ClockPrefs }) {
+  const d = new Date(now);
+  const h24 = d.getHours();
+  const hh = prefs.hour12 ? ((h24 + 11) % 12) + 1 : h24;
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  const day = d.toLocaleDateString("fr-FR", { weekday: "long" });
+  const date = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  return (
+    <section className="widget widget-clock" data-style={prefs.style} aria-label={`Il est ${h24} h ${mm}`}>
+      {prefs.style === "analog" ? (
+        <div className="clock-analog">
+          <AnalogFace d={d} seconds={prefs.seconds} />
+          {prefs.date && (
+            <div className="clock-date">
+              <span className="clock-day">{day}</span>
+              <span>{date}</span>
+              <span className="clock-digits mono">
+                {String(hh).padStart(2, "0")}:{mm}
+              </span>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {prefs.date && <div className="clock-day">{day}</div>}
+          <div className="clock-time">
+            <span>{prefs.hour12 ? hh : String(hh).padStart(2, "0")}</span>
+            <span className="clock-colon">:</span>
+            <span>{mm}</span>
+            {(prefs.seconds || prefs.hour12) && (
+              <span className="clock-side">
+                {prefs.hour12 && <small>{h24 < 12 ? "AM" : "PM"}</small>}
+                {prefs.seconds && <small className="mono">{ss}</small>}
+              </span>
+            )}
+          </div>
+          {prefs.date && <div className="clock-date-line">{date}</div>}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** An Apple-like clock face: twelve marks, slim hands, an accent seconds hand. */
+function AnalogFace({ d, seconds }: { d: Date; seconds: boolean }) {
+  const s = d.getSeconds(),
+    m = d.getMinutes() + s / 60,
+    hr = (d.getHours() % 12) + m / 60;
+  const hand = (deg: number, len: number, w: number, cls: string) => (
+    <line
+      className={cls}
+      x1="50"
+      y1="50"
+      x2={50 + len * Math.sin((deg * Math.PI) / 180)}
+      y2={50 - len * Math.cos((deg * Math.PI) / 180)}
+      strokeWidth={w}
+      strokeLinecap="round"
+    />
+  );
+  return (
+    <svg className="clock-face" viewBox="0 0 100 100" aria-hidden>
+      <circle cx="50" cy="50" r="48" className="face-bg" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i * 30 * Math.PI) / 180,
+          r1 = i % 3 === 0 ? 37 : 40;
+        return (
+          <line
+            key={i}
+            className="face-mark"
+            x1={50 + r1 * Math.sin(a)}
+            y1={50 - r1 * Math.cos(a)}
+            x2={50 + 44 * Math.sin(a)}
+            y2={50 - 44 * Math.cos(a)}
+            strokeWidth={i % 3 === 0 ? 2.4 : 1.2}
+            strokeLinecap="round"
+          />
+        );
+      })}
+      {hand(hr * 30, 24, 3.6, "face-hour")}
+      {hand(m * 6, 35, 2.4, "face-min")}
+      {seconds && hand(s * 6, 39, 1, "face-sec")}
+      <circle cx="50" cy="50" r="2.6" className={seconds ? "face-pin sec" : "face-pin"} />
+    </svg>
   );
 }
