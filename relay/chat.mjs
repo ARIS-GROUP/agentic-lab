@@ -17,6 +17,7 @@ import {
   parseMediaCommand,
   parseYoutubeRequest,
   rankVideos,
+  subjectOf,
   searchImages,
   searchVideos,
 } from "./media.mjs";
@@ -636,7 +637,7 @@ async function images(turn) {
   if (!req) return null;
   // "Et les images ?": the subject is the one just talked about.
   const before = (Array.isArray(messages) ? messages.slice(0, -1) : []).filter((m) => m.role === "user").pop();
-  const subject = req.subject || flat(String(before?.content ?? "")).slice(0, 120);
+  const subject = req.subject || subjectOf(flat(String(before?.content ?? ""))).slice(0, 120);
   if (!subject) return reply(tr("Des images de quoi ?", "Images of what?"), {}, "curieux");
   return showImages(turn, subject, req.count, req.noun);
 }

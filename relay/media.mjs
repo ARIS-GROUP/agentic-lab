@@ -288,6 +288,20 @@ export function parseImageRequest(said) {
 }
 
 /**
+ * The subject of a sentence, for "et les images ?" right after it: "Parle-moi de Lyon" → "Lyon".
+ * Without a known opening, the sentence itself.
+ */
+export function subjectOf(sentence) {
+  return clean(sentence)
+    .replace(
+      /^(?:parle[- ]moi|dis[- ]moi tout|raconte[- ]moi|explique[- ]moi|pr[ée]sente[- ]moi|c['’]est quoi|qu['’]est[- ]ce que c['’]est|que sais[- ]tu|tu connais|tell me about|what is|what's)\s+(?:(?:de |du |des |d['’]|sur |à propos de |about )\s*)?/i,
+      "",
+    )
+    .replace(/\s*\?+$/, "")
+    .trim();
+}
+
+/**
  * "Ferme les images", "ferme l'image 2", "agrandis la 1", "ferme tout sauf la 3": an order for the images panel,
  * only taken when images are shown. Returns { action: "close" | "zoom", which: "all" | number[], except? } or null.
  */

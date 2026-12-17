@@ -8,6 +8,7 @@ import {
   parseMediaCommand,
   parseYoutubeRequest,
   rankVideos,
+  subjectOf,
   youtubeId,
 } from "../media.mjs";
 import { parseUiCommand } from "../phrases.mjs";
@@ -97,6 +98,15 @@ describe("parseImageRequest", () => {
     "not a request: %s",
     (said) => expect(parseImageRequest(said)).toBeNull(),
   );
+});
+
+describe("subjectOf", () => {
+  it.each([
+    ["Parle-moi de Lyon", "Lyon"],
+    ["C'est quoi le Mont-Saint-Michel ?", "le Mont-Saint-Michel"],
+    ["Tu connais la tour Eiffel ?", "la tour Eiffel"],
+    ["Les volcans d'Auvergne", "Les volcans d'Auvergne"],
+  ])("%s", (said, want) => expect(subjectOf(said)).toBe(want));
 });
 
 describe("parseImageCommand", () => {
