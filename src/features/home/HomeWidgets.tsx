@@ -4,13 +4,17 @@ import { hexCss } from "../../core/studios";
 import { countStatus } from "../../core/status";
 import type { Group } from "../../core/groups";
 import type { History } from "../../core/history";
-import type { Task } from "../tasks/Tasks";
+import { TASK_LABEL, type Task } from "../tasks/Tasks";
+import { useState } from "react";
 import { Spark } from "../../components/Spark";
 import { useClockPrefs, type ClockPrefs } from "./clockPrefs";
 
 const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
-/** Left column of the home view: agents, studios, open tasks. */
+type CampusTab = "overview" | "studios" | "tasks";
+const TAB_KEY = "agenticlab.home.campus-tab.v1";
+
+/** Left column of the home view: one card with tabs (overview, studios, open tasks). */
 export function CampusWidgets({
   agents,
   busyCount,
@@ -24,83 +28,160 @@ export function CampusWidgets({
   groups: Group[];
   openTasks: Task[];
 }) {
-  const idle = countStatus(agents, "idle");
-  const total = Math.max(1, agents.length);
-  const states = [
-    { n: busyCount, label: plural(busyCount, "occupé"), color: STATUS_COLOR.busy },
-    { n: waitCount, label: "en attente", color: STATUS_COLOR.waiting },
-    { n: idle, label: plural(idle, "disponible"), color: STATUS_COLOR.idle },
+  const [tab, setTab] = useState<CampusTab>(() => (localStorage.getItem(TAB_KEY) as CampusTab) || "overview");
+  const pick = (t: CampusTab) => {
+    localStorage.setItem(TAB_KEY, t);
+    setTab(t);
+  };
+  const tabs: { id: CampusTab; label: string; n: number }[] = [
+    { id: "overview", label: "Campus", n: agents.length },
+    { id: "studios", label: "Studios", n: groups.length },
+    { id: "tasks", label: "Tâches", n: openTasks.length },
   ];
-  const most = Math.max(1, ...groups.map((g) => g.all.length));
   return (
     <div className="widgets" data-side="left">
-      <section className="widget">
+      <section className="widget widget-campus">
         <header className="widget-head">
           <span className="widget-title">Campus</span>
           <span className="widget-live" aria-label="En direct" />
         </header>
-        <div className="widget-big">
-          {agents.length}
-          <small>
-            {plural(agents.length, "agent")} {plural(agents.length, "ouvert")}
-          </small>
-        </div>
-        <div className="widget-bar" role="img" aria-label="Répartition des agents par état">
-          {states.map(
-            (s) =>
-              s.n > 0 && <i key={s.label} style={{ flexGrow: s.n / total, background: s.color }} title={s.label} />,
+        <nav className="widget-tabs" role="tablist" aria-label="Campus">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              className={tab === t.id ? "on" : ""}
+              onClick={() => pick(t.id)}
+            >
+              {t.label}
+              <span className="mono">{t.n}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="widget-pane" role="tabpanel">
+          {tab === "overview" ? (
+            <Overview agents={agents} busy={busyCount} waiting={waitCount} />
+          ) : tab === "studios" ? (
+            <Studios groups={groups} />
+          ) : (
+            <Tasks tasks={openTasks} />
           )}
         </div>
-        <div className="widget-legend">
-          {states.map((s) => (
-            <span key={s.label}>
-              <b style={{ color: s.color }}>{s.n}</b>
-              {s.label}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      <section className="widget">
-        <header className="widget-head">
-          <span className="widget-title">Studios</span>
-          <span className="widget-count mono">{groups.length}</span>
-        </header>
-        <ul className="widget-rows">
-          {groups.map(({ def, all }) => (
-            <li key={def.id}>
-              <span className="row-name">
-                <i style={{ background: hexCss(def.accent) }} />
-                {def.label}
-              </span>
-              <b className="mono">{all.length}</b>
-              <span className="row-meter">
-                <i style={{ width: `${(all.length / most) * 100}%`, background: hexCss(def.accent) }} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="widget">
-        <header className="widget-head">
-          <span className="widget-title">Tâches</span>
-          <span className="widget-count mono">{openTasks.length}</span>
-        </header>
-        {openTasks.length ? (
-          <ul className="widget-tasks">
-            {openTasks.slice(-4).map((t) => (
-              <li key={t.id} title={t.text}>
-                <span className="task-who mono">{t.alias}</span>
-                <span className="task-text">{t.text}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="widget-empty">Aucune tâche en cours.</p>
-        )}
       </section>
     </div>
+  );
+}
+
+/** Agents by state: a ring with the total in its middle, then each state. */
+function Overview({ agents, busy, waiting }: { agents: AgentView[]; busy: number; waiting: number }) {
+  const idle = countStatus(agents, "idle");
+  const other = Math.max(0, agents.length - busy - waiting - idle);
+  const states = [
+    { n: busy, label: plural(busy, "occupé"), color: STATUS_COLOR.busy },
+    { n: waiting, label: "en attente", color: STATUS_COLOR.waiting },
+    { n: idle, label: plural(idle, "disponible"), color: STATUS_COLOR.idle },
+    { n: other, label: "inconnu", color: STATUS_COLOR.unknown },
+  ];
+  const total = Math.max(1, agents.length);
+  const R = 40,
+    C = 2 * Math.PI * R;
+  let at = 0;
+  return (
+    <div className="campus-overview">
+      <svg className="campus-ring" viewBox="0 0 100 100" aria-hidden>
+        <circle cx="50" cy="50" r={R} className="ring-track" />
+        {states.map((s) => {
+          if (!s.n) return null;
+          const len = (s.n / total) * C;
+          const gap = agents.length > 1 && s.n < agents.length ? 2 : 0;
+          const el = (
+            <circle
+              key={s.label}
+              cx="50"
+              cy="50"
+              r={R}
+              className="ring-seg"
+              stroke={s.color}
+              strokeDasharray={`${Math.max(0, len - gap)} ${C}`}
+              strokeDashoffset={-at}
+            />
+          );
+          at += len;
+          return el;
+        })}
+      </svg>
+      <div className="campus-total">
+        <b>{agents.length}</b>
+        <span>
+          {plural(agents.length, "agent")} {plural(agents.length, "ouvert")}
+        </span>
+      </div>
+      <ul className="campus-states">
+        {states
+          .filter((s) => s.n || s.label !== "inconnu")
+          .map((s) => (
+            <li key={s.label}>
+              <i style={{ background: s.color }} />
+              <span>{s.label}</span>
+              <b className="mono">{s.n}</b>
+            </li>
+          ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Each studio: its agents, split by state in one bar. */
+function Studios({ groups }: { groups: Group[] }) {
+  if (!groups.length) return <p className="widget-empty">Aucun studio.</p>;
+  return (
+    <ul className="studio-list">
+      {groups.map(({ def, all }) => {
+        const busy = countStatus(all, "busy"),
+          waiting = countStatus(all, "waiting");
+        const n = Math.max(1, all.length);
+        return (
+          <li key={def.id} style={{ "--st": hexCss(def.accent) } as React.CSSProperties}>
+            <span className="studio-badge" aria-hidden>
+              {def.label.slice(0, 1)}
+            </span>
+            <span className="studio-body">
+              <span className="studio-line">
+                <span className="studio-name">{def.label}</span>
+                <b className="mono">{all.length}</b>
+              </span>
+              <span className="studio-bar">
+                <i style={{ flexGrow: busy / n, background: STATUS_COLOR.busy }} />
+                <i style={{ flexGrow: waiting / n, background: STATUS_COLOR.waiting }} />
+                <i style={{ flexGrow: (all.length - busy - waiting) / n, background: "rgb(var(--a-ink) / 0.14)" }} />
+              </span>
+              <span className="studio-meta">
+                {busy} {plural(busy, "occupé")} · {waiting} en attente
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Open tasks: where each one stands, who it is for, what was asked. */
+function Tasks({ tasks }: { tasks: Task[] }) {
+  if (!tasks.length) return <p className="widget-empty">Aucune tâche en cours.</p>;
+  return (
+    <ul className="widget-tasks">
+      {tasks.slice(-5).map((t) => (
+        <li key={t.id} title={t.text} data-status={t.status}>
+          <span className="task-line">
+            <span className="task-who mono">{t.alias}</span>
+            <span className="task-st">{TASK_LABEL[t.status]}</span>
+          </span>
+          <span className="task-text">{t.text}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -126,17 +207,17 @@ export function SystemWidgets({
           <span className="widget-title">Machine</span>
           <span className="widget-live" aria-label="En direct" />
         </header>
-        <Meter label="Processeur" pct={cpu} value={sys ? `${cpu.toFixed(0)} %` : "—"} data={h.sysCpu} />
+        <Meter label="Processeur" pct={cpu} value={sys ? `${cpu.toFixed(0)} %` : "-"} data={h.sysCpu} />
         <Meter
           label="Mémoire"
           pct={memPct}
-          value={sys ? `${memPct.toFixed(0)} %` : "—"}
+          value={sys ? `${memPct.toFixed(0)} %` : "-"}
           detail={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : ""}
           data={h.sysMem}
         />
         <p className="widget-foot">
           AgenticLab
-          <span className="mono">{sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "—"}</span>
+          <span className="mono">{sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "-"}</span>
         </p>
       </section>
     </div>

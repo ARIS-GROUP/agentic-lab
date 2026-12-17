@@ -84,8 +84,8 @@ export function Lane({
                 </span>
                 <span className="card-met">
                   <Spark data={cpu} max={5} color="var(--st)" w={84} h={18} />
-                  <span className="mono">CPU {a.session.proc ? a.session.proc.cpuPct.toFixed(1) : "—"} %</span>
-                  <span className="mono">RAM {a.session.proc ? fmtBytes(a.session.proc.workingSet) : "—"}</span>
+                  <span className="mono">CPU {a.session.proc ? a.session.proc.cpuPct.toFixed(1) : "-"} %</span>
+                  <span className="mono">RAM {a.session.proc ? fmtBytes(a.session.proc.workingSet) : "-"}</span>
                 </span>
               </button>
             </li>

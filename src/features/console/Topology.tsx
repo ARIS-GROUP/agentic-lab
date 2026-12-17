@@ -91,7 +91,7 @@ export function Topology({
               </text>
               {!b.shown.length && (
                 <text className="t-sub" x={X_AG} y={b.mid + 4}>
-                  — aucune session à afficher
+                  aucune session à afficher
                 </text>
               )}
               {b.shown.map((a, i) => {

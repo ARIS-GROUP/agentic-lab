@@ -51,7 +51,7 @@ export function StatusBar({
         {openTasks.length > 1 ? "s" : ""} en cours
       </span>
       <span className="status-item muted" title="Mémoire privée et CPU d'AgenticLab (app + WebView2)">
-        APP {sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "—"}
+        APP {sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "-"}
       </span>
     </footer>
   );

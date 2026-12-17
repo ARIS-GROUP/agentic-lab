@@ -2,7 +2,7 @@ import type { AgentView, SessionInfo } from "./types";
 import { FREELANCE, JOBS, STUDIOS, jobById, studioById } from "./studios";
 import { pseudoOf, type Pseudos } from "./pseudos";
 
-const basename = (p: string | null) => (p ? (p.split(/[\\/]/).filter(Boolean).pop() ?? p) : "—");
+const basename = (p: string | null) => (p ? (p.split(/[\\/]/).filter(Boolean).pop() ?? p) : "-");
 
 /** Manual assignments, keyed by agent identity. Missing entry = automatic detection. */
 export type Identity = { studio?: string; job?: string; name?: string; shared?: string };
@@ -98,7 +98,7 @@ export const fmtBytes = (b: number) =>
   b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} Go` : `${Math.round(b / 1024 ** 2)} Mo`;
 
 export function fmtAgo(ms: number | null, now: number) {
-  if (!ms) return "—";
+  if (!ms) return "-";
   const s = Math.max(0, Math.round((now - ms) / 1000));
   if (s < 60) return `${s} s`;
   if (s < 3600) return `${Math.floor(s / 60)} min`;

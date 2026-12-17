@@ -469,6 +469,8 @@ async function askModel(turn, web) {
     direct(
       String(t ?? "")
         .replace(/[*_#`]/g, "")
+        .replace(/\s+[—–]\s+/g, ", ")
+        .replace(/[—–]/g, "-")
         .replace(/\s+/g, " ")
         .trim(),
     );

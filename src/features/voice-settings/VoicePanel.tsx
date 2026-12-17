@@ -93,7 +93,7 @@ function campusContext(agents: AgentView[], now: number, tasks: Task[], ctx: Rec
   const open = tasks.filter((t) => t.status !== "faite").slice(-15);
   const done = tasks.filter((t) => t.status === "faite").slice(-5);
   const line = (t: Task) =>
-    `- tâche ${t.id} pour ${t.alias} : ${TASK_LABEL[t.status].toLowerCase()} — ${t.text.slice(0, 140)}${t.status === "faite" && t.result ? ` → ${t.result.slice(0, 200)}` : ""}`;
+    `- tâche ${t.id} pour ${t.alias} : ${TASK_LABEL[t.status].toLowerCase()} : ${t.text.slice(0, 140)}${t.status === "faite" && t.result ? ` → ${t.result.slice(0, 200)}` : ""}`;
   const todo = `TÂCHES : ${open.length} en cours ou en file, ${tasks.length - open.length} faites.\n${[...open, ...done].map(line).join("\n") || "(aucune)"}`;
   return (
     todo +
@@ -387,7 +387,7 @@ export function VoicePanel({
           [
             {
               id,
-              you: `Tâche ${t.id} — ${t.text.slice(0, 120)}`,
+              you: `Tâche ${t.id} : ${t.text.slice(0, 120)}`,
               aris: say,
               error: null,
               sttMs: null,
@@ -599,14 +599,14 @@ export function VoicePanel({
               disabled={phase !== "idle" && phase !== "speaking"}
               aria-label="À qui parler"
             >
-              <option value="">Aris — état du campus (local, immédiat)</option>
+              <option value="">Aris : état du campus (local, immédiat)</option>
               {ALL_STUDIOS.map((st) => {
                 const mine = agents.filter((a) => a.studio === st.id);
                 return mine.length ? (
                   <optgroup key={st.id} label={st.label}>
                     {mine.map((a) => (
                       <option key={a.key} value={a.key}>
-                        {a.displayName} — {jobById(a.job).label} ({STATUS_LABEL[a.status].toLowerCase()})
+                        {a.displayName} · {jobById(a.job).label} ({STATUS_LABEL[a.status].toLowerCase()})
                       </option>
                     ))}
                   </optgroup>
@@ -783,7 +783,7 @@ export function VoicePanel({
         <header className="panel-h">
           <h2 className="cap">Micro</h2>
           <span className="dim" ref={peakEl}>
-            crête —
+            crête -
           </span>
         </header>
         <div className="v-body">

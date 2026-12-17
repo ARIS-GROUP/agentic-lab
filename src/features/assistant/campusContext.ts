@@ -8,7 +8,7 @@ export function campusContext(agents: AgentView[], now: number, tasks: Task[], c
   const open = tasks.filter((t) => t.status !== "faite").slice(-15);
   const done = tasks.filter((t) => t.status === "faite").slice(-5);
   const line = (t: Task) =>
-    `- tâche ${t.id} pour ${t.alias} : ${TASK_LABEL[t.status].toLowerCase()} — ${t.text.slice(0, 140)}${t.status === "faite" && t.result ? ` → ${t.result.slice(0, 200)}` : ""}`;
+    `- tâche ${t.id} pour ${t.alias} : ${TASK_LABEL[t.status].toLowerCase()} : ${t.text.slice(0, 140)}${t.status === "faite" && t.result ? ` → ${t.result.slice(0, 200)}` : ""}`;
   // Ready-made lists: a small model should not have to count or sort by itself.
   const names = (st: AgentView["status"]) =>
     agents

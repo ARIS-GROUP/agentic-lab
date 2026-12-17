@@ -130,9 +130,10 @@
 
 /* Images found by Aris: numbered tiles, driven by voice ("agrandis la 2"). */
 .float-panel.float-images {
-  top: 72px;
-  right: 380px;
-  width: min(560px, 46vw);
+  top: 56px;
+  right: 312px;
+  width: 640px;
+  height: 520px;
 }
 .found-grid {
   display: grid;
@@ -140,7 +141,6 @@
   gap: 8px;
   padding: 8px;
   overflow: auto;
-  max-height: 62vh;
 }
 .found-tile {
   margin: 0;

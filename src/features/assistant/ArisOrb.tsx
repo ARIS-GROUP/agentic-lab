@@ -496,7 +496,7 @@ export function ArisOrb({
       const say = `${t.alias} ${t.status === "faite" ? "a terminé" : "est bloqué sur"} la tâche ${t.id}.`;
       push({
         id: ++seq.current,
-        you: `Tâche ${t.id} — ${t.text.slice(0, 120)}`,
+        you: `Tâche ${t.id} : ${t.text.slice(0, 120)}`,
         aris: `${say} ${t.result.slice(0, 400)}`.trim(),
         error: null,
       });
@@ -741,12 +741,6 @@ export function ArisOrb({
   const chatUi = (
     <div className="chat" data-phase={phase} data-floating={floating || undefined} style={chatStyle}>
       <div className="chat-msgs" ref={chat}>
-        {!turns.length && !draft && (
-          <p className="chat-empty">
-            Parle à Aris avec le bouton en bas de la ville. Ses réponses arrivent ici : état du campus, documentation
-            des projets, tâches. Clique d'abord un agent dans la ville pour lui dicter une tâche.
-          </p>
-        )}
         {turns.map((t) => (
           <div key={t.id} className="chat-turn">
             <div className="msg" data-role="user">
@@ -803,7 +797,7 @@ export function ArisOrb({
         {micErr && <p className="v-err">{micErr}</p>}
         {draft && (
           <div className="draft">
-            <span className="cap">Tâche pour {target?.displayName ?? "l'agent"} — vérifie avant d'envoyer</span>
+            <span className="cap">Tâche pour {target?.displayName ?? "l'agent"}, vérifie avant d'envoyer</span>
             <textarea
               autoFocus
               rows={3}
@@ -829,14 +823,12 @@ export function ArisOrb({
           </div>
         )}
       </div>
-      <div className="chat-state">
-        <span className="led" />
-        {phase === "idle"
-          ? target
-            ? `Destinataire : ${target.displayName}`
-            : "Aris — campus et documentation"
-          : LABEL[phase]}
-      </div>
+      {target && (
+        <div className="chat-state">
+          <span className="led" />
+          Destinataire : {target.displayName}
+        </div>
+      )}
     </div>
   );
   return (

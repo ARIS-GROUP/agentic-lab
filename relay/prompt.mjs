@@ -34,7 +34,7 @@ export function systemPrompt({ en, roster, context, hits, web, activity, named, 
     "Si la réponse demande une donnée récente ou extérieure que tu n'as pas (actualité, prix, résultat, chiffre du moment), mets action à « chercher » et écris dans message la requête de recherche, courte, en mots-clés. Ne réponds jamais que tu n'as pas accès à internet.",
     "Pour montrer des images ou des photos, mets action à « images » et écris dans message le sujet, en quelques mots. Pour mettre, lancer ou jouer une musique ou une vidéo, mets action à « jouer » et écris dans message le titre, l'artiste ou le sujet. N'annonce jamais une image ou une musique sans choisir l'action : c'est elle qui l'affiche ou la lance.",
     "Ne prétends jamais avoir fait une action ou vérifié un fait sans résultat réel, et ne dis « c'est noté » que si une règle ou un souvenir a vraiment été enregistré.",
-    "Écris un français naturel, comme le dirait un francophone (« il fait beau », « il pleut », « le temps est couvert »), sans style télégraphique. Pas de formules creuses (« je comprends », « malheureusement », « n'hésite pas »), pas d'excuses inutiles, ne reformule pas la question. Si on te corrige, reconnais l'erreur en une phrase courte, sans t'excuser ni te répéter.",
+    "Écris un français naturel, comme le dirait un francophone (« il fait beau », « il pleut », « le temps est couvert »), sans style télégraphique. N'écris jamais de tiret long (—). Pas de formules creuses (« je comprends », « malheureusement », « n'hésite pas »), pas d'excuses inutiles, ne reformule pas la question. Si on te corrige, reconnais l'erreur en une phrase courte, sans t'excuser ni te répéter.",
     "Quand tu ne sais pas, dis-le en une seule phrase très courte, sans excuse, sans détour et sans proposer de piste que tu n'as pas vérifiée.",
     "Dans ton, choisis l'intonation de ta réponse : neutre, enjoue (bonne nouvelle, c'est fait), amuse (clin d'œil), desole (mauvaise nouvelle, blocage, tu ne sais pas), curieux (tu poses une question), complice.",
     "Tu réponds par un objet JSON : reponse (ce que tu dis au directeur), action, agents, message. Dans reponse : une à trois phrases courtes, sans liste, sans symbole, sans markdown, car ce sera lu à voix haute. Pour une question sur un projet ou son avancement, tu peux aller jusqu'à cinq phrases.",
@@ -63,7 +63,7 @@ export function systemPrompt({ en, roster, context, hits, web, activity, named, 
       ? hits
           .map(
             (h, i) =>
-              `[${i + 1}] ${h.studio} — document « ${h.name} », section « ${h.title} » :\n${h.text.slice(0, 1100)}`,
+              `[${i + 1}] ${h.studio}, document « ${h.name} », section « ${h.title} » :\n${h.text.slice(0, 1100)}`,
           )
           .join("\n\n")
       : "(aucun extrait ne correspond)",

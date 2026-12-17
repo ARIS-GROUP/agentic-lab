@@ -68,10 +68,10 @@ export function StudiosRail({
 
       <span className="grow" />
       <h2 className="cap">Machine</h2>
-      <Gauge label="CPU" value={sys ? `${sys.cpuPct.toFixed(0)} %` : "—"} pct={sys?.cpuPct ?? 0} data={h.sysCpu} />
+      <Gauge label="CPU" value={sys ? `${sys.cpuPct.toFixed(0)} %` : "-"} pct={sys?.cpuPct ?? 0} data={h.sysCpu} />
       <Gauge
         label="RAM"
-        value={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : "—"}
+        value={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : "-"}
         pct={memPct}
         data={h.sysMem}
         title="Utilisée / totale (le cache standby récupérable compte comme disponible)"

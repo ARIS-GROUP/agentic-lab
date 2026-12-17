@@ -133,7 +133,7 @@ export function TaskPanel({
               <optgroup key={st.id} label={st.label}>
                 {mine.map((a) => (
                   <option key={a.key} value={a.key}>
-                    {a.displayName} — {jobById(a.job).label}
+                    {a.displayName} · {jobById(a.job).label}
                   </option>
                 ))}
               </optgroup>

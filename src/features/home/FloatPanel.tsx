@@ -1,13 +1,29 @@
 import { useRef, useState } from "react";
 
-/** A floating panel of the home view: dragged by its header, position remembered, optionally resizable. */
+type Box = { x: number; y: number };
+type Size = { w: number; h: number };
+
+const load = <T,>(key: string): T | null => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
+  } catch {
+    return null;
+  }
+};
+
+const MIN_W = 300,
+  MIN_H = 200;
+
+/**
+ * A floating panel of the home view: dragged by its header, resized from its edges and corner,
+ * position and size remembered. Double-click on the header fills the workspace, and back.
+ */
 export function FloatPanel({
   id,
   title,
   open,
   onClose,
   className = "",
-  resizable = false,
   children,
 }: {
   id: string;
@@ -15,56 +31,128 @@ export function FloatPanel({
   open: boolean;
   onClose: () => void;
   className?: string;
+  /** Kept for older callers: every panel can be resized now. */
   resizable?: boolean;
   children: React.ReactNode;
 }) {
   const key = `agenticlab.panel.${id}.v1`;
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(key) ?? "null");
-    } catch {
-      return null;
-    }
-  });
+  const sizeKey = `agenticlab.panel.${id}.size.v1`;
+  const [pos, setPos] = useState<Box | null>(() => load<Box>(key));
+  const [size, setSize] = useState<Size | null>(() => load<Size>(sizeKey));
+  const [full, setFull] = useState(false);
   const box = useRef<HTMLElement>(null);
-  const drag = (e: React.PointerEvent) => {
-    const el = box.current,
-      parent = el?.offsetParent as HTMLElement | null;
-    if (!el || !parent || (e.target as HTMLElement).closest("button")) return;
+
+  /** Follows the pointer until it is released; `step` gets the distance moved. */
+  const follow = (e: React.PointerEvent, step: (dx: number, dy: number) => void, done: () => void) => {
     e.preventDefault();
-    const start = { x: e.clientX - el.offsetLeft, y: e.clientY - el.offsetTop };
-    const move = (m: PointerEvent) => {
-      // Keep the header reachable: the panel cannot leave the workspace.
-      const x = Math.max(0, Math.min(parent.clientWidth - 80, m.clientX - start.x));
-      const y = Math.max(0, Math.min(parent.clientHeight - 40, m.clientY - start.y));
-      setPos({ x, y });
-    };
+    const x0 = e.clientX,
+      y0 = e.clientY;
+    const move = (m: PointerEvent) => step(m.clientX - x0, m.clientY - y0);
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      setPos((p) => (p && localStorage.setItem(key, JSON.stringify(p)), p));
+      done();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+
+  const drag = (e: React.PointerEvent) => {
+    const el = box.current,
+      parent = el?.offsetParent as HTMLElement | null;
+    if (!el || !parent || full || (e.target as HTMLElement).closest("button")) return;
+    const x0 = el.offsetLeft,
+      y0 = el.offsetTop;
+    follow(
+      e,
+      // Keep the header reachable: the panel cannot leave the workspace.
+      (dx, dy) =>
+        setPos({
+          x: Math.max(0, Math.min(parent.clientWidth - 80, x0 + dx)),
+          y: Math.max(0, Math.min(parent.clientHeight - 40, y0 + dy)),
+        }),
+      () => setPos((p) => (p && localStorage.setItem(key, JSON.stringify(p)), p)),
+    );
+  };
+
+  /** Resizing from an edge or the corner: `ex`, `ey` say which sides move (1 = right / bottom). */
+  const resize = (ex: 0 | 1, ey: 0 | 1) => (e: React.PointerEvent) => {
+    const el = box.current,
+      parent = el?.offsetParent as HTMLElement | null;
+    if (!el || !parent || full) return;
+    e.stopPropagation();
+    const w0 = el.offsetWidth,
+      h0 = el.offsetHeight,
+      left = el.offsetLeft,
+      top = el.offsetTop;
+    // The panel is pinned to its current place, so that it grows from there.
+    setPos({ x: left, y: top });
+    follow(
+      e,
+      (dx, dy) =>
+        setSize({
+          w: ex ? Math.max(MIN_W, Math.min(parent.clientWidth - left - 8, w0 + dx)) : w0,
+          h: ey ? Math.max(MIN_H, Math.min(parent.clientHeight - top - 8, h0 + dy)) : h0,
+        }),
+      () => {
+        setSize((s) => (s && localStorage.setItem(sizeKey, JSON.stringify(s)), s));
+        setPos((p) => (p && localStorage.setItem(key, JSON.stringify(p)), p));
+      },
+    );
+  };
+
+  const style: React.CSSProperties = full
+    ? {}
+    : {
+        ...(pos && { left: pos.x, top: pos.y, right: "auto", bottom: "auto" }),
+        ...(size && { width: size.w, height: size.h }),
+      };
   // Kept mounted while closed, so that its content (the chat, a video) is not lost.
   return (
     <section
       ref={box}
       className={`float-panel ${className}`}
-      data-resizable={resizable || undefined}
+      data-full={full || undefined}
       hidden={!open}
-      style={pos ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto" } : undefined}
+      style={style}
+      aria-label={title}
     >
-      <header className="float-panel-h" onPointerDown={drag}>
-        <span className="cap">{title}</span>
-        <button className="float-panel-x" onClick={onClose} aria-label={`Fermer ${title}`} title="Fermer">
-          <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-            <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
-          </svg>
-        </button>
+      <header className="float-panel-h" onPointerDown={drag} onDoubleClick={() => setFull((f) => !f)}>
+        <span className="float-panel-title">{title}</span>
+        <span className="float-panel-actions">
+          <button
+            className="float-panel-x"
+            onClick={() => setFull((f) => !f)}
+            aria-label={full ? "Réduire" : "Agrandir"}
+            title={full ? "Réduire" : "Agrandir"}
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              aria-hidden
+            >
+              {full ? <path d="M4.5 1.5v3h-3M7.5 10.5v-3h3" /> : <path d="M1.5 4.5v-3h3M10.5 7.5v3h-3" />}
+            </svg>
+          </button>
+          <button className="float-panel-x" onClick={onClose} aria-label={`Fermer ${title}`} title="Fermer">
+            <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+              <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
+            </svg>
+          </button>
+        </span>
       </header>
       <div className="float-panel-body">{children}</div>
+      {!full && (
+        <>
+          <span className="float-grip edge-r" onPointerDown={resize(1, 0)} aria-hidden />
+          <span className="float-grip edge-b" onPointerDown={resize(0, 1)} aria-hidden />
+          <span className="float-grip corner" onPointerDown={resize(1, 1)} title="Redimensionner" aria-hidden />
+        </>
+      )}
     </section>
   );
 }

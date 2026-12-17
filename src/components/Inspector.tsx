@@ -25,24 +25,24 @@ export function Inspector({
     [
       "Contexte",
       fill === null ? (
-        "—"
+        "-"
       ) : (
         <span style={{ color: fill >= 0.8 ? "var(--red)" : undefined }}>
-          {Math.round(fill * 100)} % rempli{fill >= 0.8 ? " — il vaut mieux le compacter avant une nouvelle tâche" : ""}
+          {Math.round(fill * 100)} % rempli{fill >= 0.8 ? ", il vaut mieux le compacter avant une nouvelle tâche" : ""}
         </span>
       ),
     ],
-    ["Dossier", s.cwd ?? "—"],
+    ["Dossier", s.cwd ?? "-"],
     ["Session", <code>{s.sessionId}</code>],
     [
       "Nom",
-      `${s.name ?? "—"} (${s.nameSource === "user" ? "choisi" : s.nameSource === "derived" ? "généré" : "origine inconnue"})`,
+      `${s.name ?? "-"} (${s.nameSource === "user" ? "choisi" : s.nameSource === "derived" ? "généré" : "origine inconnue"})`,
     ],
-    ["Agent (--agent)", s.agent ?? "—"],
+    ["Agent (--agent)", s.agent ?? "-"],
     ["Démarrée il y a", fmtAgo(s.startedAt, now)],
     ["PID", `${s.pid} · ${s.identityVerified ? "identité vérifiée" : "non vérifiée"}`],
-    ["Mémoire", s.proc ? `${fmtBytes(s.proc.workingSet)} WS · ${fmtBytes(s.proc.privateBytes)} privée` : "—"],
-    ["Type", `${s.kind ?? "—"} / ${s.entrypoint ?? "—"} · v${s.version ?? "?"}`],
+    ["Mémoire", s.proc ? `${fmtBytes(s.proc.workingSet)} WS · ${fmtBytes(s.proc.privateBytes)} privée` : "-"],
+    ["Type", `${s.kind ?? "-"} / ${s.entrypoint ?? "-"} · v${s.version ?? "?"}`],
   ];
   return (
     <div
@@ -62,7 +62,7 @@ export function Inspector({
       <div className="insp-cpu">
         <div className="gauge-h">
           <span className="cap">CPU du processus</span>
-          <span className="mono">{s.proc ? `${s.proc.cpuPct.toFixed(1)} %` : "—"}</span>
+          <span className="mono">{s.proc ? `${s.proc.cpuPct.toFixed(1)} %` : "-"}</span>
         </div>
         <Spark data={cpu} max={5} color="var(--st)" w={308} h={40} />
       </div>
@@ -85,7 +85,7 @@ export function Inspector({
       <label className="field">
         <span>Métier</span>
         <select value={a.job === a.jobAuto ? "" : a.job} onChange={(e) => onAssign(a.identity, "job", e.target.value)}>
-          <option value="">Auto — {jobById(a.jobAuto).label}</option>
+          <option value="">Auto : {jobById(a.jobAuto).label}</option>
           {JOBS.filter((j) => j.id !== a.jobAuto).map((j) => (
             <option key={j.id} value={j.id}>
               {j.label}
@@ -99,7 +99,7 @@ export function Inspector({
           value={a.studio === a.studioAuto ? "" : a.studio}
           onChange={(e) => onAssign(a.identity, "studio", e.target.value)}
         >
-          <option value="">Auto — {studioById(a.studioAuto).label}</option>
+          <option value="">Auto : {studioById(a.studioAuto).label}</option>
           {ALL_STUDIOS.filter((d) => d.id !== a.studioAuto).map((d) => (
             <option key={d.id} value={d.id}>
               {d.label}
