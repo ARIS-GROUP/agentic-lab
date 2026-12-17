@@ -1,0 +1,54 @@
+/* ── Shared controls ── */
+
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.search {
+  width: 300px;
+  max-width: 34vw;
+  height: 26px;
+  padding: 0 var(--s2);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  outline: none;
+  transition: border-color var(--ease);
+}
+
+.search::placeholder {
+  color: var(--text-3);
+}
+
+.search:focus {
+  border-color: var(--blue);
+}
+
+.tool {
+  height: 26px;
+  padding: 0 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+  transition:
+    border-color var(--ease),
+    color var(--ease),
+    background var(--ease);
+}
+
+.tool:hover {
+  border-color: var(--line-2);
+  color: var(--text);
+}
+
+.tool.on {
+  background: rgba(76, 144, 240, 0.16);
+  border-color: var(--blue);
+  color: var(--text);
+}

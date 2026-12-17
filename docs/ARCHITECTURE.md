@@ -89,7 +89,8 @@ core/                     domain logic and types, no React components (unit test
 campus/scene.ts           the isometric campus (PixiJS, drawn procedurally — no image assets)
 voice/                    in-window listening: wake word, voice activity, end of speech (ONNX Runtime Web)
 lib/                      pure helpers: time and plural formatting, URLs
-styles/                   the stylesheet, split by area; index.css imports the files in cascade order
+styles/                   the stylesheet, split by area: base/, shell/, console/, assistant/, home/ and one file
+                          per page (campus, voice, tasks, activity, beta); index.css imports them in cascade order
 ```
 
 Imports flow one way: `core` and `lib` → `components` → `features` → `views` → `app`. The scene depends only on `AgentView`; it knows nothing about Claude Code or the relay.

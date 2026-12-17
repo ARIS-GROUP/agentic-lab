@@ -1,0 +1,30 @@
+/* ── KPI strip ── */
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  flex: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s2) var(--s3);
+  background: var(--surface);
+}
+
+.kpi-v {
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 600;
+}
+
+.kpi.alert {
+  background: rgba(236, 154, 60, 0.09);
+  box-shadow: inset 0 2px 0 var(--orange);
+}

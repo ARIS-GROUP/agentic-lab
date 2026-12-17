@@ -1,0 +1,45 @@
+/* ── Status bar ── */
+
+.statusbar {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px;
+  font-size: 11.5px;
+  background: var(--a-statusbar-bg);
+  color: var(--a-muted);
+}
+
+.status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.status-item .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--a-off);
+}
+
+.status-item[data-status="operational"] .dot,
+.status-item[data-state="idle"] .dot {
+  background: var(--a-ok);
+}
+
+.status-item[data-status="experimental"] .dot {
+  background: var(--a-warn);
+}
+
+.status-item[data-state="listening"] .dot,
+.status-item[data-state="speaking"] .dot,
+.status-item[data-state="thinking"] .dot {
+  background: var(--a-accent);
+}
+
+.status-item[data-state="error"] .dot {
+  background: var(--a-danger);
+}

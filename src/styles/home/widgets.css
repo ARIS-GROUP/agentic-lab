@@ -1,0 +1,38 @@
+/* ── Home widgets ── */
+
+.widgets {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 232px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 0;
+}
+
+.widget {
+  padding: 10px 12px;
+  border-radius: var(--a-radius);
+  background: var(--a-surface);
+  backdrop-filter: blur(6px);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.widget-title {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--a-muted);
+}
+
+.widget-sub {
+  font-size: 11px;
+  color: var(--a-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

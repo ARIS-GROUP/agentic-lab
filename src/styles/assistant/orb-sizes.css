@@ -1,0 +1,22 @@
+/* ── Voice orb: size overrides ── */
+
+.orb-btn,
+.orb-btn canvas {
+  width: 230px;
+  height: 230px;
+}
+
+.orb-btn:focus-visible {
+  outline-offset: -64px;
+}
+
+.orb-label {
+  margin-top: -34px;
+  font-size: 12.5px;
+  padding: 4px 12px;
+}
+
+.orb-to {
+  margin-bottom: -36px;
+  font-size: 12.5px;
+}

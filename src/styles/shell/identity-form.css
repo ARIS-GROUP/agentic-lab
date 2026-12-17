@@ -1,0 +1,38 @@
+/* ── Identity form ── */
+
+.field input[type="text"] {
+  height: 26px;
+  padding: 0 6px;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  outline: none;
+}
+
+.field input[type="text"]:focus {
+  border-color: var(--blue);
+}
+
+.field input[type="text"]::placeholder {
+  color: var(--text-3);
+}
+
+.field code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field.check > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.field.check input {
+  accent-color: var(--blue);
+  margin: 0;
+}

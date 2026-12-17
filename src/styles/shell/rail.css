@@ -1,0 +1,97 @@
+/* ── Navigation rail ── */
+
+.rail > .cap {
+  padding: var(--s3) var(--s2) var(--s1);
+}
+
+.rail > .cap:first-child {
+  padding-top: 0;
+}
+
+.nav {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s2);
+  row-gap: 6px;
+  padding: 7px var(--s2);
+  background: none;
+  border: 0;
+  border-radius: var(--r);
+  text-align: left;
+  transition: background var(--ease);
+}
+
+.nav:hover {
+  background: var(--surface-2);
+}
+
+.nav.cur {
+  background: var(--surface-3);
+}
+
+.nav.flat {
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  padding-block: 5px;
+}
+
+.swatch {
+  width: 3px;
+  align-self: stretch;
+  min-height: 16px;
+}
+
+.nav-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav.flat .nav-name {
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.nav.flat.cur .nav-name {
+  color: var(--text);
+}
+
+.nav-name small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.nav .mix {
+  grid-column: 2 / -1;
+}
+
+.mix {
+  display: flex;
+  gap: 1px;
+  height: 3px;
+  background: var(--line);
+}
+
+.mix i {
+  display: block;
+}
+
+.gauge {
+  padding: var(--s1) var(--s2) var(--s2);
+}
+
+.gauge-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: var(--s1);
+}
+
+.spark {
+  display: block;
+  max-width: 100%;
+}

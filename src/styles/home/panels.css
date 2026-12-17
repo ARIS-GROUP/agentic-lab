@@ -1,0 +1,155 @@
+/* ── Home: floating panels ── */
+
+.float-panel {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 96px);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  border-radius: 16px;
+  background: rgba(9, 13, 19, 0.76);
+  backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.float-panel[hidden] {
+  display: none;
+}
+
+.float-panel[data-resizable] {
+  resize: both;
+}
+
+.float-panel-h {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  padding: 0 8px 0 12px;
+  cursor: grab;
+  user-select: none;
+  color: var(--a-muted);
+  border-bottom: 1px solid rgb(255 255 255 / 0.05);
+}
+
+.float-panel-h:active {
+  cursor: grabbing;
+}
+
+.float-panel-x {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--a-muted);
+}
+
+.float-panel-x:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--a-text);
+}
+
+.float-panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.panel-fill {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Default places; a panel moved by hand keeps its own position. */
+.float-panel.float-chat {
+  top: 16px;
+  right: 264px;
+}
+
+.float-panel.float-tasks {
+  top: 16px;
+  left: 264px;
+  width: 360px;
+}
+
+.float-panel.float-browser {
+  top: 72px;
+  left: 264px;
+  width: 720px;
+  height: 460px;
+}
+
+.float-panel.float-video {
+  left: 264px;
+  bottom: 96px;
+  width: 480px;
+  height: 320px;
+}
+
+.float-panel .tasks > .panel-h {
+  display: none;
+}
+
+.browser {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.browser-bar {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+}
+
+.browser-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 8px;
+  outline: none;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--a-text);
+  font: inherit;
+}
+
+.browser-bar input:focus {
+  border-color: var(--a-accent);
+}
+
+.browser iframe,
+.browser video {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.browser video {
+  background: #000;
+}
+
+.browser .empty {
+  margin: auto;
+  padding: 16px 24px;
+  text-align: center;
+  color: var(--a-muted);
+}

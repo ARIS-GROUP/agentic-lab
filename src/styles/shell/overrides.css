@@ -1,0 +1,73 @@
+/* ── Shell overrides ── */
+
+.shell {
+  font-family: "Ubuntu", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  background: var(--a-bg);
+  color: var(--a-text);
+}
+
+.work {
+  grid-area: work;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+}
+
+.shell[data-view="city"] .work {
+  grid-template-columns: 216px minmax(0, 1fr) 320px;
+}
+
+.shell[data-view="beta"] .work {
+  grid-template-columns: 216px minmax(0, 1fr) 400px;
+}
+
+@media (max-width: 1400px) {
+  .shell[data-view="city"] .work {
+    grid-template-columns: 190px minmax(0, 1fr) 280px;
+  }
+
+  .shell[data-view="beta"] .work {
+    grid-template-columns: 190px minmax(0, 1fr) 330px;
+  }
+}
+
+.work > .workspace {
+  grid-area: auto;
+}
+
+.work > .rail,
+.work > .side {
+  margin: 10px 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--a-rail-bg);
+  overflow: hidden auto;
+}
+
+.work > .rail {
+  margin-left: 10px;
+}
+
+.work > .side {
+  margin-right: 10px;
+}
+
+.work > .stage {
+  margin: 10px;
+  border-radius: 16px;
+}
+
+.statusbar .spacer {
+  flex: 1;
+}
+
+.status-item.muted {
+  color: var(--a-faint);
+}
+
+.status-item[data-status="unavailable"] .dot {
+  background: var(--a-danger);
+}
