@@ -153,31 +153,23 @@
 .float-grip.corner {
   right: 0;
   bottom: 0;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   cursor: nwse-resize;
-  background:
-    linear-gradient(
-      135deg,
-      transparent 55%,
-      rgb(var(--a-ink) / 0.28) 55%,
-      rgb(var(--a-ink) / 0.28) 62%,
-      transparent 62%
-    ),
-    linear-gradient(
-      135deg,
-      transparent 72%,
-      rgb(var(--a-ink) / 0.28) 72%,
-      rgb(var(--a-ink) / 0.28) 79%,
-      transparent 79%
-    );
+  /* The bottom right bracket is the resize handle: it thickens and lights up under the pointer. */
+  border-right: 1.5px solid transparent;
+  border-bottom: 1.5px solid transparent;
   border-bottom-right-radius: 5px;
-  opacity: 0;
-  transition: opacity 0.15s;
+  transition:
+    border-width 0.12s ease,
+    border-color 0.12s ease;
 }
 
-.float-panel:hover .float-grip.corner {
-  opacity: 1;
+.float-grip.corner:hover,
+.float-grip.corner:active {
+  border-right-width: 4px;
+  border-bottom-width: 4px;
+  border-color: var(--a-accent);
 }
 
 .panel-fill {
