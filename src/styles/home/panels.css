@@ -2,7 +2,7 @@
 
 .float-panel {
   --bk: rgb(var(--a-ink) / 0.3);
-  --bk-len: 20px;
+  --bk-len: 8px;
   position: absolute;
   z-index: 5;
   display: flex;

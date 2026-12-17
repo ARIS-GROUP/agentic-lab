@@ -15,7 +15,7 @@
 
 .widget {
   --bk: rgb(var(--a-ink) / 0.32);
-  --bk-len: 18px;
+  --bk-len: 8px;
   --bk-w: 1.5px;
   position: relative;
   padding: 14px 16px 16px;
