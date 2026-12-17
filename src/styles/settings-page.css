@@ -401,6 +401,16 @@
 
 .settings-window-bar {
   flex: none;
+  display: flex;
+  align-items: stretch;
+}
+
+.settings-window-bar .tb-spacer {
+  flex: 1;
+}
+
+.settings-window-bar .winctl {
+  margin-left: auto;
 }
 
 .settings-window > .settings-page {
