@@ -178,3 +178,18 @@
     transform: scale(0.97);
   }
 }
+
+/* Aris's mirrored bars, in the middle of the core rings. */
+.core-button {
+  position: relative;
+}
+
+.core-eq {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 46%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}

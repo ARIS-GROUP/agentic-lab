@@ -23,6 +23,7 @@ import { createPortal } from "react-dom";
 import { Rich } from "../../components/Rich";
 import type { AgentView } from "../../core/types";
 import { campusContext } from "./campusContext";
+import { BANDS, drawMirrorBars, easeBands, quietBands, readBands } from "./mirrorBars";
 import { studioById } from "../../core/studios";
 import { addTask, type Task } from "../tasks/Tasks";
 
@@ -85,13 +86,14 @@ async function toWav16k(blob: Blob): Promise<Blob> {
   return new Blob([v], { type: "audio/wav" });
 }
 
-const COLORS: Record<Phase, [number, number, number]> = {
-  idle: [127, 180, 255],
-  listening: [255, 122, 122],
-  transcribing: [236, 154, 60],
-  confirm: [236, 154, 60],
-  thinking: [236, 154, 60],
-  speaking: [95, 212, 255],
+/** Colours of Aris's bars: green while the director speaks, blue while Aris answers, amber while he works. */
+const EQ_COLORS: Record<Phase, [number, number, number]> = {
+  idle: [90, 200, 250],
+  listening: [111, 227, 196],
+  transcribing: [236, 178, 90],
+  confirm: [236, 178, 90],
+  thinking: [236, 178, 90],
+  speaking: [90, 200, 250],
 };
 
 export function ArisOrb({
@@ -561,8 +563,8 @@ export function ArisOrb({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasks]);
 
-  // Animation: a circular equalizer. Each bar follows a frequency band of the voice (the user's while listening,
-  // Aris's while he answers); at rest, the ring breathes gently.
+  // Animation of the round button (pages other than home): Aris's mirrored bars in a dark disc, following the
+  // voice (the user's while listening, Aris's while he answers); at rest they breathe gently.
   useEffect(() => {
     const cv = canvas.current;
     if (!cv) return;
@@ -571,92 +573,71 @@ export function ArisOrb({
       S = 230;
     cv.width = cv.height = S * dpr;
     g.scale(dpr, dpr);
-    const HALF = 44,
-      BARS = HALF * 2; // spectrum mirrored: the ring is symmetrical, like a waveform
-    const bars = new Float32Array(HALF);
-    const freq = new Uint8Array(256);
+    return animateBars(g, S, 46, true);
+  }, [orbHost, orbKind]); // the button only exists once its slot is ready in the city view
+
+  // The same bars inside the core of the home view.
+  const coreCanvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = coreCanvas.current;
+    if (!cv || orbKind !== "core") return;
+    const g = cv.getContext("2d")!;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2),
+      S = 200;
+    cv.width = cv.height = S * dpr;
+    g.scale(dpr, dpr);
+    return animateBars(g, S, 0, false);
+  }, [orbHost, orbKind]);
+
+  /**
+   * Draws the mirrored bars every frame: in a disc of radius `disc` (0: no disc, the core draws its own rings),
+   * green while the director speaks, blue while Aris answers, a travelling wave while he thinks.
+   */
+  function animateBars(g: CanvasRenderingContext2D, S: number, disc: number, compact: boolean) {
+    const want = new Float32Array(BANDS),
+      bands = new Float32Array(BANDS),
+      buf = new Uint8Array(new ArrayBuffer(1024));
     let raf = 0,
-      col = [...COLORS.idle],
-      glow = 0;
+      col = [...EQ_COLORS.idle];
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = (ms: number) => {
       const t = ms / 1000,
         ph = live.current.phase;
       const an = ph === "listening" ? micAn.current : ph === "speaking" ? outAn.current : null;
-      let energy = 0;
-      if (an) an.getByteFrequencyData(freq);
-      for (let i = 0; i < HALF; i++) {
-        let want: number;
-        if (an) {
-          // Voice bands (roughly 90 Hz to 4 kHz), slightly denser towards the low end where the voice carries most.
-          const bin = 1 + Math.floor(Math.pow(i / HALF, 1.35) * 44);
-          want = Math.pow(freq[bin] / 255, 1.5) * (1 + (i / HALF) * 0.6);
-        } else if (ph === "thinking" || ph === "transcribing") {
-          want = 0.16 + 0.14 * Math.sin(t * 6 - i * 0.42); // a rotating wave while he is thinking
-        } else {
-          want = reduce ? 0.05 : 0.05 + 0.035 * Math.sin(t * 1.4 + i * 0.5) * Math.sin(t * 0.7 + i * 0.13); // breathing at rest
-        }
-        bars[i] += (want - bars[i]) * (want > bars[i] ? 0.5 : 0.14); // fast attack, slow release
-        energy += bars[i];
-      }
-      energy /= HALF;
-      glow += (energy - glow) * 0.2;
-      const wantCol = COLORS[ph];
-      col = col.map((c, i) => c + (wantCol[i] - c) * 0.12);
+      if (an) readBands(an, buf, want);
+      else quietBands(reduce ? 0 : t, ph === "thinking" || ph === "transcribing", want);
+      easeBands(bands, want);
+      const target = EQ_COLORS[ph];
+      col = col.map((c, i) => c + (target[i] - c) * 0.12);
       const rgb = `${col[0] | 0},${col[1] | 0},${col[2] | 0}`;
       g.clearRect(0, 0, S, S);
-      const cx = S / 2,
-        cy = S / 2,
-        R = 46,
-        MAX = 52;
-      // Halo
-      const halo = g.createRadialGradient(cx, cy, R * 0.4, cx, cy, R + MAX);
-      halo.addColorStop(0, `rgba(${rgb},${0.1 + glow * 0.5})`);
-      halo.addColorStop(1, `rgba(${rgb},0)`);
-      g.fillStyle = halo;
-      g.beginPath();
-      g.arc(cx, cy, R + MAX, 0, Math.PI * 2);
-      g.fill();
-      // Bars
-      g.lineCap = "round";
-      g.lineWidth = 3;
-      for (let k = 0; k < BARS; k++) {
-        const i = k < HALF ? k : BARS - 1 - k; // left / right mirror, low frequencies at the bottom
-        const v = Math.min(1, bars[i] * 1.25);
-        const a = Math.PI / 2 + (k / BARS) * Math.PI * 2;
-        const r0 = R + 5,
-          r1 = r0 + 3 + v * MAX;
-        g.strokeStyle = `rgba(${rgb},${0.35 + v * 0.65})`;
+      const cx = S / 2;
+      if (disc) {
+        let energy = 0;
+        for (let i = 0; i < BANDS; i++) energy += bands[i];
+        energy /= BANDS;
+        const halo = g.createRadialGradient(cx, cx, disc * 0.5, cx, cx, disc * 2.2);
+        halo.addColorStop(0, `rgba(${rgb},${0.12 + energy * 0.5})`);
+        halo.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = halo;
         g.beginPath();
-        g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-        g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        g.arc(cx, cx, disc * 2.2, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "rgba(13,17,22,.94)";
+        g.beginPath();
+        g.arc(cx, cx, disc, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = `rgba(${rgb},${0.5 + energy * 0.5})`;
+        g.lineWidth = 2;
         g.stroke();
-      }
-      // Centre: dark ringed disc with a microphone
-      g.fillStyle = "rgba(13,17,22,.94)";
-      g.beginPath();
-      g.arc(cx, cy, R, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = `rgba(${rgb},${0.55 + glow * 0.45})`;
-      g.lineWidth = 2;
-      g.stroke();
-      g.strokeStyle = g.fillStyle = `rgba(${rgb},.95)`;
-      g.lineWidth = 2.4;
-      g.beginPath();
-      g.roundRect(cx - 7, cy - 19, 14, 25, 7);
-      g.fill();
-      g.beginPath();
-      g.arc(cx, cy - 4, 13, 0.12 * Math.PI, 0.88 * Math.PI);
-      g.moveTo(cx, cy + 9);
-      g.lineTo(cx, cy + 17);
-      g.moveTo(cx - 7, cy + 17);
-      g.lineTo(cx + 7, cy + 17);
-      g.stroke();
+        const side = disc * 1.7;
+        drawMirrorBars(g, cx - side / 2, cx - side / 2, side, bands, rgb, compact);
+      } else drawMirrorBars(g, 0, 0, S, bands, rgb, compact);
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [orbHost, orbKind]); // the button only exists once its slot is ready in the city view
+  }
 
   // Core (home view): it follows the actual sound level, the user's voice while listening, Aris's while he answers.
   useEffect(() => {
@@ -769,9 +750,8 @@ export function ArisOrb({
             <circle cx="100" cy="100" r="98" fill="url(#core-glow)" className="core-halo" />
             <circle cx="100" cy="100" r="74" className="core-ring core-ring-outer" />
             <circle cx="100" cy="100" r="60" className="core-ring core-ring-arc" />
-            <circle cx="100" cy="100" r="46" className="core-ring core-ring-inner" />
-            <circle cx="100" cy="100" r="22" className="core-heart" />
           </svg>
+          <canvas ref={coreCanvas} className="core-eq" aria-hidden />
         </button>
         <div className="core-label">{orbLabel}</div>
       </div>

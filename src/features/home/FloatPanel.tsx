@@ -13,6 +13,9 @@ const load = <T,>(key: string): T | null => {
 
 const MIN_W = 300,
   MIN_H = 200;
+/** Margin to the app edges, and the bottom strip kept for the tool dock. */
+const EDGE = 8,
+  DOCK = 88;
 
 /**
  * A floating panel of the home view: dragged by its header, resized from its edges and corner,
@@ -54,8 +57,8 @@ export function FloatPanel({
     const fit = () => {
       // The bottom strip belongs to the tool dock: panels never cover it.
       const W = parent.clientWidth,
-        H = parent.clientHeight - 88,
-        m = 8;
+        H = parent.clientHeight - DOCK,
+        m = EDGE;
       const w = Math.min(el.offsetWidth, W - 2 * m),
         h = Math.min(el.offsetHeight, H - 2 * m);
       const x = Math.max(m, Math.min(el.offsetLeft, W - w - m)),
@@ -63,10 +66,15 @@ export function FloatPanel({
       if (w < el.offsetWidth || h < el.offsetHeight) setSize({ w: Math.max(MIN_W, w), h: Math.max(MIN_H, h) });
       if (x !== el.offsetLeft || y !== el.offsetTop) setPos({ x, y });
     };
-    fit();
+    const frame = requestAnimationFrame(fit); // once laid out (the home view may have just been scaled)
     const ro = new ResizeObserver(fit);
     ro.observe(parent);
-    return () => ro.disconnect();
+    window.addEventListener("resize", fit);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
   }, [open, full]);
 
   /** Follows the pointer until it is released; `step` gets the distance moved. */
@@ -95,11 +103,12 @@ export function FloatPanel({
       y0 = el.offsetTop;
     follow(
       e,
-      // Keep the header reachable: the panel cannot leave the workspace.
+      // Like a window on a desktop: the whole panel stays inside the app, on every side and in every corner,
+      // and above the tool dock.
       (dx, dy) =>
         setPos({
-          x: Math.max(0, Math.min(parent.clientWidth - 80, x0 + dx)),
-          y: Math.max(0, Math.min(parent.clientHeight - 40, y0 + dy)),
+          x: Math.max(EDGE, Math.min(parent.clientWidth - el.offsetWidth - EDGE, x0 + dx)),
+          y: Math.max(EDGE, Math.min(parent.clientHeight - DOCK - el.offsetHeight - EDGE, y0 + dy)),
         }),
       () => setPos((p) => (p && localStorage.setItem(key, JSON.stringify(p)), p)),
     );
@@ -121,8 +130,8 @@ export function FloatPanel({
       e,
       (dx, dy) =>
         setSize({
-          w: ex ? Math.max(MIN_W, Math.min(parent.clientWidth - left - 8, w0 + dx)) : w0,
-          h: ey ? Math.max(MIN_H, Math.min(parent.clientHeight - top - 8, h0 + dy)) : h0,
+          w: ex ? Math.max(MIN_W, Math.min(parent.clientWidth - left - EDGE, w0 + dx)) : w0,
+          h: ey ? Math.max(MIN_H, Math.min(parent.clientHeight - DOCK - top - EDGE, h0 + dy)) : h0,
         }),
       () => {
         setSize((s) => (s && localStorage.setItem(sizeKey, JSON.stringify(s)), s));

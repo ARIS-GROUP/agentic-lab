@@ -22,6 +22,7 @@ function useUiScale() {
   const [scale, setScale] = useState(calc);
   useEffect(() => {
     const onResize = () => setScale(calc());
+    onResize(); // also after a hot update, which keeps the old value
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
