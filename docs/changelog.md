@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- Launch lock (Settings, Security): Windows Hello or a 6-digit code (TOTP), a main method and a fallback, all
+  local to the PC. The relay refuses everything while the app is locked.
+- API keys set from the settings, written to `tools/voice.env` and never shown again.
+- English, French and Spanish, English by default, translated in `src/i18n/locales` (contributor guide in
+  CONTRIBUTING). A first launch screen asks the language and whether to protect the app, once.
+- Personalisation: app name or logo, six themes and an accent colour. Credits page with licences.
+- Aris: mirrored voice bars, a choice of local model with a check of the machine, and a game mode on the
+  processor.
+- Settings in their own window, with a search; browser window with the app's title bar.
+
+### Changed
+
+- Home widgets: equalizer machine rows, large clock with four looks, panels that always fit the window.
+
+### Security
+
+- Fixes from a review: Host check against DNS rebinding, single-use codes and a persisted attempt limit,
+  fail-closed settings, changes proven with the method in use, no local addresses in the browser window.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
