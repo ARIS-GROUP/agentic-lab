@@ -98,7 +98,7 @@ export function TitleBar({
       </div>
       <nav className="tb-switch" role="tablist" aria-label="Sections">
         {sections.map((it) => (
-          <button key={it.id} className="tb-tab" role="tab" aria-selected={it.on} title={it.hint} onClick={it.go}>
+          <button key={it.id} className="tb-tab" role="tab" aria-selected={it.on} onClick={it.go}>
             <FontAwesomeIcon icon={it.icon} />
             <span>{it.label}</span>
           </button>
@@ -119,7 +119,7 @@ export function TitleBar({
           onClick={toggleMic}
           aria-pressed={micMuted}
           aria-label={micMuted ? "Rétablir le micro" : "Couper le micro"}
-          title={
+          data-tip={
             micMuted
               ? "Micro coupé : Aris ne t'entend plus (il continue de répondre et de travailler)"
               : "Couper le micro"
@@ -131,7 +131,7 @@ export function TitleBar({
           className="tb-icon"
           onClick={onOpenTools}
           aria-label="Réglages et outils de la voix"
-          title="Réglages et outils de la voix"
+          data-tip="Réglages et outils de la voix"
         >
           <FontAwesomeIcon icon={faGear} />
         </button>
@@ -140,7 +140,7 @@ export function TitleBar({
           onClick={toggleTop}
           aria-pressed={onTop}
           aria-label="Premier plan"
-          title="Garder la fenêtre au premier plan"
+          data-tip="Garder la fenêtre au premier plan"
         >
           <FontAwesomeIcon icon={faThumbtack} />
         </button>

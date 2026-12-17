@@ -25,14 +25,14 @@ export function WindowControls() {
   } as const;
   return (
     <div className="winctl">
-      <button aria-label="Réduire" title="Réduire" onClick={() => void win.minimize()}>
+      <button aria-label="Réduire" data-tip="Réduire" onClick={() => void win.minimize()}>
         <svg {...ico}>
           <path d="M3 7.5h8" />
         </svg>
       </button>
       <button
         aria-label={max ? "Restaurer" : "Agrandir"}
-        title={max ? "Restaurer" : "Agrandir"}
+        data-tip={max ? "Restaurer" : "Agrandir"}
         onClick={() => void win.toggleMaximize()}
       >
         <svg {...ico}>
@@ -42,7 +42,7 @@ export function WindowControls() {
       <button
         className="close"
         aria-label="Fermer"
-        title="Fermer (l'application reste dans la zone de notification)"
+        data-tip="Fermer (l'application reste dans la zone de notification)"
         onClick={() => void win.close()}
       >
         <svg {...ico}>

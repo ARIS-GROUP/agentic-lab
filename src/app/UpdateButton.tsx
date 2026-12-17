@@ -62,7 +62,7 @@ export function UpdateButton() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={label}
-        title={label}
+        data-tip={label}
       >
         <FontAwesomeIcon icon={st.update ? faCircleArrowUp : faCircleCheck} />
       </button>
