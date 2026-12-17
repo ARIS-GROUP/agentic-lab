@@ -122,6 +122,25 @@ export default function App() {
   const [focus, setFocus] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<Status | null>(null);
   const [onTop, setOnTop] = useState(false);
+  const [micMuted, setMicMuted] = useState(() => localStorage.getItem(MIC_KEY) === "1");
+  const toggleMic = () => setMicMuted((m) => (localStorage.setItem(MIC_KEY, m ? "0" : "1"), !m));
+  // Home tools opened from the dock (each one remembers whether it is open).
+  const [panels, setPanels] = useState<Record<Tool, boolean>>(() => {
+    try {
+      return {
+        ...DEFAULT_PANELS,
+        ...(JSON.parse(localStorage.getItem(PANELS_KEY) ?? "{}") as Partial<Record<Tool, boolean>>),
+      };
+    } catch {
+      return DEFAULT_PANELS;
+    }
+  });
+  const togglePanel = (id: Tool) =>
+    setPanels((p) => {
+      const next = { ...p, [id]: !p[id] };
+      localStorage.setItem(PANELS_KEY, JSON.stringify(next));
+      return next;
+    });
   const [view, setView] = useState<View>(() => {
     const v = localStorage.getItem(VIEW_KEY);
     return v === "console" || v === "voice" || v === "activity" || v === "city" ? v : "home";
@@ -534,6 +553,32 @@ export default function App() {
           </span>
         </div>
         <div className="topbar-right">
+          <button
+            className={`mic-switch ${micMuted ? "off" : ""}`}
+            onClick={toggleMic}
+            aria-pressed={micMuted}
+            title={
+              micMuted
+                ? "Micro coupé : Aris ne t'entend plus (il continue de répondre et de travailler)"
+                : "Couper le micro"
+            }
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              aria-hidden
+            >
+              <rect x="7.5" y="2.5" width="5" height="9" rx="2.5" />
+              <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
+              {micMuted && <path d="M3 3l14 14" />}
+            </svg>
+            <span>{micMuted ? "Micro coupé" : "Micro"}</span>
+          </button>
           <span className="mono dim" data-tauri-drag-region>
             {clock(now)}
           </span>
@@ -605,61 +650,157 @@ export default function App() {
           <main className="workspace">
             {/* The Aris core in the centre: one click to talk, one click to send. */}
             <div ref={setOrbHost} />
-            <div className="widgets">
-              <section className="widget">
-                <div className="widget-title">Campus</div>
-                <div className="widget-big">
-                  {agents.length}
-                  <small>
-                    agent{agents.length > 1 ? "s" : ""} ouvert{agents.length > 1 ? "s" : ""}
-                  </small>
-                </div>
-                <div className="widget-sub">
-                  <span>
-                    <i style={{ background: STATUS_COLOR.busy }} />
-                    {busyCount} occupé{busyCount > 1 ? "s" : ""}
-                  </span>
-                  <span>
-                    <i style={{ background: STATUS_COLOR.waiting }} />
-                    {waitCount} en attente
-                  </span>
-                  <span>
-                    <i style={{ background: STATUS_COLOR.idle }} />
-                    {count(agents, "idle")} disponible{count(agents, "idle") > 1 ? "s" : ""}
-                  </span>
-                </div>
-              </section>
-              <section className="widget">
-                <div className="widget-title">Studios</div>
-                <ul className="widget-list">
-                  {groups.map(({ def, all }) => (
-                    <li key={def.id}>
-                      <i style={{ background: hexCss(def.accent) }} />
-                      {def.label}
-                      <b>{all.length}</b>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section className="widget">
-                <div className="widget-title">Tâches</div>
-                {openTasks.length ? (
+            {panels.campus && (
+              <div className="widgets" data-side="left">
+                <section className="widget">
+                  <div className="widget-title">Campus</div>
+                  <div className="widget-big">
+                    {agents.length}
+                    <small>
+                      agent{agents.length > 1 ? "s" : ""} ouvert{agents.length > 1 ? "s" : ""}
+                    </small>
+                  </div>
+                  <div className="widget-sub">
+                    <span>
+                      <i style={{ background: STATUS_COLOR.busy }} />
+                      {busyCount} occupé{busyCount > 1 ? "s" : ""}
+                    </span>
+                    <span>
+                      <i style={{ background: STATUS_COLOR.waiting }} />
+                      {waitCount} en attente
+                    </span>
+                    <span>
+                      <i style={{ background: STATUS_COLOR.idle }} />
+                      {count(agents, "idle")} disponible{count(agents, "idle") > 1 ? "s" : ""}
+                    </span>
+                  </div>
+                </section>
+                <section className="widget">
+                  <div className="widget-title">Studios</div>
                   <ul className="widget-list">
-                    {openTasks.slice(-4).map((t) => (
-                      <li key={t.id} title={t.text}>
-                        <i style={{ background: "var(--a-accent)" }} />
-                        <span className="clip">
-                          {t.alias} — {t.text}
-                        </span>
+                    {groups.map(({ def, all }) => (
+                      <li key={def.id}>
+                        <i style={{ background: hexCss(def.accent) }} />
+                        {def.label}
+                        <b>{all.length}</b>
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <div className="widget-sub">Aucune tâche en cours.</div>
-                )}
-              </section>
+                </section>
+                <section className="widget">
+                  <div className="widget-title">Tâches</div>
+                  {openTasks.length ? (
+                    <ul className="widget-list">
+                      {openTasks.slice(-4).map((t) => (
+                        <li key={t.id} title={t.text}>
+                          <i style={{ background: "var(--a-accent)" }} />
+                          <span className="clip">
+                            {t.alias} — {t.text}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="widget-sub">Aucune tâche en cours.</div>
+                  )}
+                </section>
+              </div>
+            )}
+            {panels.system && (
+              <div className="widgets" data-side="right">
+                <section className="widget widget-clock">
+                  <div className="clock-time">{clock(now).slice(0, 5)}</div>
+                  <div className="widget-sub">
+                    {new Date(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
+                  </div>
+                </section>
+                <section className="widget">
+                  <div className="widget-title">Machine</div>
+                  <Gauge
+                    label="CPU"
+                    value={sys ? `${sys.cpuPct.toFixed(0)} %` : "—"}
+                    pct={sys?.cpuPct ?? 0}
+                    data={h.sysCpu}
+                  />
+                  <Gauge
+                    label="RAM"
+                    value={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : "—"}
+                    pct={memPct}
+                    data={h.sysMem}
+                  />
+                  <div className="widget-sub">
+                    AgenticLab : {sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "—"}
+                  </div>
+                </section>
+              </div>
+            )}
+            <FloatPanel
+              id="chat"
+              title="Conversation"
+              open={panels.chat}
+              onClose={() => togglePanel("chat")}
+              className="float-chat"
+            >
+              <div ref={setChatHost} className="panel-fill" />
+            </FloatPanel>
+            <FloatPanel
+              id="tasks"
+              title="Tâches"
+              open={panels.tasks}
+              onClose={() => togglePanel("tasks")}
+              className="float-tasks"
+            >
+              <TaskPanel tasks={tasks} agents={agents} compact />
+            </FloatPanel>
+            <FloatPanel
+              id="browser"
+              title="Navigateur"
+              open={panels.browser}
+              onClose={() => togglePanel("browser")}
+              className="float-browser"
+              resizable
+            >
+              <BrowserPanel />
+            </FloatPanel>
+            <FloatPanel
+              id="video"
+              title="Vidéo"
+              open={panels.video}
+              onClose={() => togglePanel("video")}
+              className="float-video"
+              resizable
+            >
+              <VideoPanel />
+            </FloatPanel>
+            {/* Tool dock, macOS style: opens and closes the panels above. */}
+            <div className="tooldock" role="toolbar" aria-label="Outils">
+              {TOOLS.map((t) => (
+                <button
+                  key={t.id}
+                  className="tooldock-btn"
+                  data-on={panels[t.id] || undefined}
+                  aria-pressed={panels[t.id]}
+                  title={t.label}
+                  onClick={() => togglePanel(t.id)}
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d={t.icon} />
+                  </svg>
+                  <span className="tooldock-tip">{t.label}</span>
+                  <i className="tooldock-dot" aria-hidden />
+                </button>
+              ))}
             </div>
-            <div ref={setChatHost} className="float-chat" />
           </main>
         )}
 
@@ -848,6 +989,7 @@ export default function App() {
         orbKind={view === "home" ? "core" : "ring"}
         chatHost={chatHost}
         floating={!isBeta}
+        micMuted={micMuted}
       />
     </div>
   );
@@ -919,6 +1061,194 @@ function Dock({
 }
 
 /** Title bar window buttons: minimize, maximize or restore, close (hides the app to the system tray). */
+/** Tools of the home dock. Icons are 24×24 stroke paths. */
+type Tool = "chat" | "campus" | "system" | "tasks" | "browser" | "video";
+const MIC_KEY = "agenticlab.mic.muted.v1";
+const PANELS_KEY = "agenticlab.home.panels.v1";
+const DEFAULT_PANELS: Record<Tool, boolean> = {
+  chat: true,
+  campus: true,
+  system: true,
+  tasks: false,
+  browser: false,
+  video: false,
+};
+const TOOLS: { id: Tool; label: string; icon: string }[] = [
+  { id: "chat", label: "Conversation", icon: "M4 5h16v11H9l-5 4z" },
+  { id: "tasks", label: "Tâches", icon: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" },
+  {
+    id: "browser",
+    label: "Navigateur",
+    icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  },
+  { id: "video", label: "Vidéo", icon: "M4 6h12v12H4zM16 10l4-2v8l-4-2" },
+  { id: "campus", label: "Campus", icon: "M4 20V9l5-3v14M9 20V5l6 3v12M15 20v-8l5 2v6M3 20h18" },
+  { id: "system", label: "Machine", icon: "M4 5h16v11H4zM9 20h6M12 16v4" },
+];
+
+/** A floating panel of the home view: dragged by its header, position remembered, optionally resizable. */
+function FloatPanel({
+  id,
+  title,
+  open,
+  onClose,
+  className = "",
+  resizable = false,
+  children,
+}: {
+  id: string;
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  className?: string;
+  resizable?: boolean;
+  children: React.ReactNode;
+}) {
+  const key = `agenticlab.panel.${id}.v1`;
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? "null");
+    } catch {
+      return null;
+    }
+  });
+  const box = useRef<HTMLElement>(null);
+  const drag = (e: React.PointerEvent) => {
+    const el = box.current,
+      parent = el?.offsetParent as HTMLElement | null;
+    if (!el || !parent || (e.target as HTMLElement).closest("button")) return;
+    e.preventDefault();
+    const start = { x: e.clientX - el.offsetLeft, y: e.clientY - el.offsetTop };
+    const move = (m: PointerEvent) => {
+      // Keep the header reachable: the panel cannot leave the workspace.
+      const x = Math.max(0, Math.min(parent.clientWidth - 80, m.clientX - start.x));
+      const y = Math.max(0, Math.min(parent.clientHeight - 40, m.clientY - start.y));
+      setPos({ x, y });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setPos((p) => (p && localStorage.setItem(key, JSON.stringify(p)), p));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  // Kept mounted while closed, so that its content (the chat, a video) is not lost.
+  return (
+    <section
+      ref={box}
+      className={`float-panel ${className}`}
+      data-resizable={resizable || undefined}
+      hidden={!open}
+      style={pos ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto" } : undefined}
+    >
+      <header className="float-panel-h" onPointerDown={drag}>
+        <span className="cap">{title}</span>
+        <button className="float-panel-x" onClick={onClose} aria-label={`Fermer ${title}`} title="Fermer">
+          <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+            <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
+          </svg>
+        </button>
+      </header>
+      <div className="float-panel-body">{children}</div>
+    </section>
+  );
+}
+
+const withScheme = (u: string) => (/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : `https://${u}`);
+
+/** A simple embedded browser. Sites that forbid being framed stay blank: that is their choice, not a bug. */
+function BrowserPanel() {
+  const [url, setUrl] = useState(() => localStorage.getItem("agenticlab.browser.url.v1") ?? "");
+  const [input, setInput] = useState(url);
+  const go = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = input.trim() ? withScheme(input.trim()) : "";
+    localStorage.setItem("agenticlab.browser.url.v1", next);
+    setUrl(next);
+    setInput(next);
+  };
+  return (
+    <div className="browser">
+      <form className="browser-bar" onSubmit={go}>
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Adresse (ex. wikipedia.org)"
+          aria-label="Adresse"
+          spellCheck={false}
+        />
+        <button className="tool" type="submit">
+          Ouvrir
+        </button>
+      </form>
+      {url ? (
+        <iframe
+          key={url}
+          src={url}
+          title="Navigateur"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          referrerPolicy="no-referrer"
+        />
+      ) : (
+        <p className="empty">
+          Saisis une adresse. Certains sites refusent de s'afficher dans une fenêtre intégrée : la page reste alors
+          blanche.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** YouTube link → privacy-friendly embed address; any other address is played as a media file. */
+function videoSource(raw: string): { kind: "embed" | "file"; src: string } | null {
+  const u = raw.trim();
+  if (!u) return null;
+  const yt = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(u);
+  if (yt) return { kind: "embed", src: `https://www.youtube-nocookie.com/embed/${yt[1]}` };
+  return { kind: "file", src: withScheme(u) };
+}
+
+function VideoPanel() {
+  const [url, setUrl] = useState(() => localStorage.getItem("agenticlab.video.url.v1") ?? "");
+  const [input, setInput] = useState(url);
+  const src = videoSource(url);
+  const go = (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem("agenticlab.video.url.v1", input.trim());
+    setUrl(input.trim());
+  };
+  return (
+    <div className="browser">
+      <form className="browser-bar" onSubmit={go}>
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Lien YouTube ou adresse d'une vidéo"
+          aria-label="Adresse de la vidéo"
+          spellCheck={false}
+        />
+        <button className="tool" type="submit">
+          Lire
+        </button>
+      </form>
+      {!src ? (
+        <p className="empty">Colle un lien YouTube ou l'adresse d'un fichier vidéo.</p>
+      ) : src.kind === "embed" ? (
+        <iframe
+          key={src.src}
+          src={src.src}
+          title="Vidéo"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      ) : (
+        <video key={src.src} src={src.src} controls />
+      )}
+    </div>
+  );
+}
+
 function WindowControls() {
   const win = useMemo(() => getCurrentWindow(), []);
   const [max, setMax] = useState(false);

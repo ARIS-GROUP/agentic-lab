@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" width="1100" height="560" font-family="Segoe UI, Ubuntu, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">AgenticLab architecture</title>
+  <desc id="d">Claude Code sessions and hooks feed the session monitor and the local relay; both feed the window. The relay uses whisper.cpp, Ollama and a speech engine, and delivers messages to agents through Claude Code.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#5ac8fa"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="560" rx="24" fill="#06080c"/>
+  <rect x="30" y="40" width="280" height="480" rx="20" fill="#0b0f15" stroke="#1c2531" stroke-width="1.5"/>
+  <text x="50" y="70" font-size="13" font-weight="600" letter-spacing="2" fill="#7a8698">CLAUDE CODE</text>
+  <g>
+    <rect x="60" y="100" width="220" height="84" rx="14" fill="#121823" stroke="#e8b64c" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="170.0" y="138.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">Session registry</text>
+    <text x="170.0" y="160.0" text-anchor="middle" font-size="13" fill="#8b98ab">~/.claude/sessions</text>
+  </g>
+  <g>
+    <rect x="60" y="238" width="220" height="84" rx="14" fill="#121823" stroke="#e8b64c" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="170.0" y="276.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">Hooks</text>
+    <text x="170.0" y="298.0" text-anchor="middle" font-size="13" fill="#8b98ab">tool use · end of turn</text>
+  </g>
+  <g>
+    <rect x="60" y="376" width="220" height="84" rx="14" fill="#121823" stroke="#e8b64c" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="170.0" y="414.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">Your sessions</text>
+    <text x="170.0" y="436.0" text-anchor="middle" font-size="13" fill="#8b98ab">the agents</text>
+  </g>
+  <rect x="350" y="40" width="400" height="480" rx="20" fill="#0b0f15" stroke="#1c2531" stroke-width="1.5"/>
+  <text x="370" y="70" font-size="13" font-weight="600" letter-spacing="2" fill="#7a8698">AGENTICLAB</text>
+  <g>
+    <rect x="380" y="100" width="340" height="84" rx="14" fill="#121823" stroke="#5ac8fa" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="550.0" y="138.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">Session monitor</text>
+    <text x="550.0" y="160.0" text-anchor="middle" font-size="13" fill="#8b98ab">Rust · once a second</text>
+  </g>
+  <g>
+    <rect x="380" y="238" width="340" height="84" rx="14" fill="#121823" stroke="#5ac8fa" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="550.0" y="276.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">Local relay</text>
+    <text x="550.0" y="298.0" text-anchor="middle" font-size="13" fill="#8b98ab">Node · voice, tasks, feed, search</text>
+  </g>
+  <g>
+    <rect x="380" y="376" width="340" height="84" rx="14" fill="#121823" stroke="#5ac8fa" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="550.0" y="414.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">Window</text>
+    <text x="550.0" y="436.0" text-anchor="middle" font-size="13" fill="#8b98ab">React + PixiJS · campus and dashboards</text>
+  </g>
+  <rect x="790" y="40" width="280" height="480" rx="20" fill="#0b0f15" stroke="#1c2531" stroke-width="1.5"/>
+  <text x="810" y="70" font-size="13" font-weight="600" letter-spacing="2" fill="#7a8698">ON YOUR MACHINE</text>
+  <g>
+    <rect x="820" y="100" width="220" height="84" rx="14" fill="#121823" stroke="#6fe3c4" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="930.0" y="138.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">whisper.cpp</text>
+    <text x="930.0" y="160.0" text-anchor="middle" font-size="13" fill="#8b98ab">speech to text</text>
+  </g>
+  <g>
+    <rect x="820" y="238" width="220" height="84" rx="14" fill="#121823" stroke="#6fe3c4" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="930.0" y="276.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">Ollama</text>
+    <text x="930.0" y="298.0" text-anchor="middle" font-size="13" fill="#8b98ab">local language model</text>
+  </g>
+  <g>
+    <rect x="820" y="376" width="220" height="84" rx="14" fill="#121823" stroke="#6fe3c4" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="930.0" y="414.0" text-anchor="middle" font-size="17" font-weight="600" fill="#eef4fb">Speech</text>
+    <text x="930.0" y="436.0" text-anchor="middle" font-size="13" fill="#8b98ab">ElevenLabs or Piper</text>
+  </g>
+  <path d="M280 142 L376 142" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="328" y="132" text-anchor="middle" font-size="12.5" fill="#9fb0c5">reads</text>
+  <path d="M280 280 L376 280" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="328" y="270" text-anchor="middle" font-size="12.5" fill="#9fb0c5">events</text>
+  <path d="M380 300 L284 410" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)" stroke-dasharray="6 6"/>
+  <text x="318" y="372" text-anchor="middle" font-size="12.5" fill="#9fb0c5">messages</text>
+  <path d="M550 184 L550 234" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M550 322 L550 372" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="600" y="352" text-anchor="middle" font-size="12.5" fill="#9fb0c5">live updates</text>
+  <path d="M720 262 L816 150" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M720 280 L816 280" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M720 298 L816 410" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M720 142 C770 142 770 418 724 418" stroke="#5ac8fa" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="772" y="208" font-size="12.5" fill="#9fb0c5" transform="rotate(90 772 208)">snapshot</text>
+</svg>
