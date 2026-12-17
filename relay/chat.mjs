@@ -120,7 +120,8 @@ function confirmPendingSend({ said, tr, reply }) {
 }
 
 /** Personal assistant: time, date, weather, machine — answered on the spot, without the model. */
-async function personalAssistant({ said, en, tr, dry, reply }) {
+async function personalAssistant(turn) {
+  const { said, en, tr, dry, reply } = turn;
   const q = ` ${norm(said).replace(/['’-]/g, " ")} `;
   const now = new Date(),
     loc = en ? "en-GB" : "fr-FR";
@@ -129,6 +130,7 @@ async function personalAssistant({ said, en, tr, dry, reply }) {
     const place = cityIn(said);
     if (place)
       try {
+        step(turn, `Je regarde l'heure à ${place}.`, `Checking the time in ${place}.`);
         const t = await timeIn(place, en);
         return reply(
           t ? t.text : tr(`Je ne trouve pas la ville ${place}.`, `I can't find the city ${place}.`),
@@ -175,6 +177,7 @@ async function personalAssistant({ said, en, tr, dry, reply }) {
   }
   askedCity = 0;
   try {
+    step(turn, `Je regarde la météo à ${city}.`, `Checking the weather in ${city}.`);
     const w = await weatherFor(city, en);
     if (!w) return reply(tr(`Je ne trouve pas la ville ${city}.`, `I can't find the city ${city}.`), {}, "desole");
     if (!dry) saveArisSettings({ ville: w.place }); // the last city asked for becomes the default one
@@ -493,6 +496,17 @@ async function askModel(turn, web) {
       : said && context !== "(sans objet)"
         ? searchDocs(follow ? `${users[users.length - 2]} ${said}` : said)
         : [];
+  // Aris says what he is checking before he answers, as an assistant at work would.
+  if (!web) {
+    const who = [...focus.values()][0];
+    const q = norm(said);
+    if (statusOfAgent && who) step(turn, `Je regarde où en est ${who}.`, `Checking on ${who}.`);
+    else if (/(tache|taches|task|tasks|file d attente|queue)/.test(q))
+      step(turn, "Je consulte les tâches.", "Checking the task list.");
+    else if (/(agent|agents|campus|lab|labo|studio|session)/.test(q))
+      step(turn, "Je fais le tour du campus.", "Checking the campus.");
+    else if (hits.length) step(turn, "Je regarde dans la documentation.", "Looking through the docs.");
+  }
   const system = systemPrompt({ en, roster, context, hits, web, activity, named, focus });
   const t0 = Date.now();
   const r = await fetch(`${OLLAMA}/api/chat`, {

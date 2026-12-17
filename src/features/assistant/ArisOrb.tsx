@@ -35,7 +35,10 @@ const WAKE_KEY = "agenticlab.wake.v1";
 /** "0": Aris goes back to the wake word after each answer instead of listening for a follow-up. */
 export const CONVERSE_KEY = "agenticlab.converse.v1";
 /** What Aris says when an answer takes a moment. */
-const HOLD_ON = ["Attends, je regarde.", "Je regarde ça.", "Une seconde, je vérifie."];
+const HOLD_ON = {
+  fr: ["Attends, je regarde.", "Je regarde ça.", "Une seconde, je vérifie.", "Je m'en occupe.", "Voyons ça."],
+  en: ["One moment, let me check.", "Looking into it.", "Just a second.", "On it.", "Let me see."],
+};
 const SPEAK_KEY = "agenticlab.speakwhen.v1";
 const TOLD_KEY = "agenticlab.told.v1";
 
@@ -222,6 +225,32 @@ export function ArisOrb({
   // Everything Aris says goes through one queue: a step ("je cherche sur internet") never covers the answer.
   const speech = useRef<Promise<void>>(Promise.resolve());
 
+  /**
+   * A short two-note chime the moment Aris takes a request, before any word: he heard, he is on it.
+   * Synthesised on the spot (no sound file), soft enough to sit under the voice.
+   */
+  const chime = () => {
+    try {
+      const c = ensureAudio(),
+        t0 = c.currentTime;
+      [880, 1320].forEach((f, i) => {
+        const o = c.createOscillator(),
+          g = c.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        const at = t0 + i * 0.09;
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(0.07, at + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
+        o.connect(g).connect(c.destination);
+        o.start(at);
+        o.stop(at + 0.25);
+      });
+    } catch {
+      /* no sound: the orb still shows he is thinking */
+    }
+  };
+
   /** A short spoken step while Aris works ("attends, je regarde"). Skipped once he is no longer thinking. */
   const sayStep = (what: string) => {
     speech.current = speech.current.then(() => (live.current.phase === "thinking" ? playAudio(what) : undefined));
@@ -360,11 +389,13 @@ export function ArisOrb({
       }
       push({ id, you, aris: null, error: null });
       setPhase("thinking");
+      chime();
       // An answer that takes a moment: Aris says he is on it, unless a step of his work was already said.
       stepSaid.current = false;
       const hold = setTimeout(() => {
-        if (!stepSaid.current && live.current.phase === "thinking") sayStep(HOLD_ON[id % HOLD_ON.length]);
-      }, 1200);
+        const say = HOLD_ON[lang.current];
+        if (!stepSaid.current && live.current.phase === "thinking") sayStep(say[id % say.length]);
+      }, 650);
       history.current.push({ role: "user", content: you });
       const L = live.current;
       const r2 = await fetch(`${API}/chat`, {
