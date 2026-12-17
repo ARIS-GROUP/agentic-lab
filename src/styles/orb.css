@@ -1,0 +1,152 @@
+/* ── Voice orb (city view) ── */
+
+.orb {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.orb > * {
+  pointer-events: auto;
+}
+
+.orb-btn {
+  width: 150px;
+  height: 150px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.orb-btn canvas {
+  width: 150px;
+  height: 150px;
+  display: block;
+  border-radius: 50%;
+}
+
+.orb-btn:disabled {
+  cursor: progress;
+}
+
+.orb-btn:focus-visible {
+  outline: 1px solid var(--blue);
+  outline-offset: -18px;
+}
+
+.orb-label {
+  margin-top: -22px;
+  padding: 3px 10px;
+  background: rgba(13, 17, 22, 0.82);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.orb[data-phase="listening"] .orb-label {
+  color: #ff9a9a;
+  border-color: #7a3a3c;
+}
+
+.orb[data-phase="speaking"] .orb-label {
+  color: #9fe3ff;
+  border-color: #2f6f8a;
+}
+
+.orb-to {
+  margin-bottom: -18px;
+  padding: 3px 10px;
+  background: rgba(13, 17, 22, 0.9);
+  border: 1px solid var(--orange);
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--text);
+  z-index: 1;
+}
+
+.orb-to:hover {
+  background: var(--surface-3);
+}
+
+.hud {
+  bottom: var(--s3);
+}
+
+/* ── Custom title bar (frameless window) ── */
+
+.brand {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 8px;
+}
+
+.winctl {
+  height: 100%;
+  display: flex;
+  margin-left: -4px;
+}
+
+.winctl button {
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: #6b6b72;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.winctl button:hover {
+  color: #f2f2f3;
+  background: #17171a;
+}
+
+.winctl .close:hover {
+  color: #fff;
+  background: #c42b3a;
+}
+
+.winctl button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+/* ── Voice orb: size overrides ── */
+
+.orb-btn,
+.orb-btn canvas {
+  width: 230px;
+  height: 230px;
+}
+
+.orb-btn:focus-visible {
+  outline-offset: -64px;
+}
+
+.orb-label {
+  margin-top: -34px;
+  font-size: 12.5px;
+  padding: 4px 12px;
+}
+
+.orb-to {
+  margin-bottom: -36px;
+  font-size: 12.5px;
+}

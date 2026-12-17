@@ -1,0 +1,177 @@
+/* ── Side panel: event feed and inspector ── */
+
+.feed li + li {
+  border-top: 1px solid var(--line);
+}
+
+.feed button {
+  display: grid;
+  grid-template-columns: auto 8px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--s2);
+  width: 100%;
+  padding: 6px var(--s3);
+  background: none;
+  border: 0;
+  text-align: left;
+  font-size: 12px;
+  color: var(--text-2);
+  transition: background var(--ease);
+}
+
+.feed button:not(:disabled):hover {
+  background: var(--surface-2);
+}
+
+.feed button:disabled {
+  cursor: default;
+}
+
+.feed .sq {
+  align-self: center;
+}
+
+.feed b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.channel {
+  margin-top: auto;
+  padding: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.channel p {
+  margin-top: var(--s1);
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.insp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3);
+  min-height: 100%;
+}
+
+.insp .tool {
+  align-self: flex-start;
+}
+
+.insp-studio {
+  color: var(--accent);
+  margin-top: var(--s2);
+}
+
+.insp h2 {
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.insp-st {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--st);
+}
+
+.insp-st .dim {
+  font-weight: 400;
+}
+
+.insp-cpu {
+  padding: var(--s2);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.insp h3 {
+  margin-top: var(--s3);
+  padding-bottom: var(--s1);
+  border-bottom: 1px solid var(--line);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s2);
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.field select {
+  height: 26px;
+  padding: 0 6px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.field select:hover {
+  border-color: var(--line-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--s2);
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.row dt {
+  color: var(--text-3);
+}
+
+.row dd {
+  word-break: break-all;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.insp .channel {
+  margin-inline: calc(-1 * var(--s3));
+}
+
+.insp .foot {
+  padding-top: var(--s1);
+}
+
+/* ── Scrollbars and reduced motion ── */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--line-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

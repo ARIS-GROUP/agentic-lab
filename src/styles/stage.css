@@ -1,0 +1,120 @@
+/* ── View switch and city stage ── */
+
+.seg {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+
+.seg button {
+  height: 24px;
+  padding: 0 12px;
+  background: var(--bg);
+  border: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  transition:
+    background var(--ease),
+    color var(--ease);
+}
+
+.seg button + button {
+  border-left: 1px solid var(--line);
+}
+
+.seg button:hover {
+  color: var(--text);
+}
+
+.seg button.on {
+  background: rgba(76, 144, 240, 0.18);
+  color: var(--text);
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #111c17;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+.canvas canvas {
+  display: block;
+}
+
+.hud {
+  position: absolute;
+  left: var(--s3);
+  bottom: var(--s3);
+  display: flex;
+  gap: var(--s4);
+  padding: 6px var(--s3);
+  background: rgba(21, 25, 30, 0.88);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font-size: 11.5px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.hud span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud i {
+  width: 8px;
+  height: 8px;
+}
+
+/* ── Identity form ── */
+
+.field input[type="text"] {
+  height: 26px;
+  padding: 0 6px;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  outline: none;
+}
+
+.field input[type="text"]:focus {
+  border-color: var(--blue);
+}
+
+.field input[type="text"]::placeholder {
+  color: var(--text-3);
+}
+
+.field code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field.check > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.field.check input {
+  accent-color: var(--blue);
+  margin: 0;
+}

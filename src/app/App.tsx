@@ -26,7 +26,6 @@ import { StudiosRail } from "./StudiosRail";
 import { TitleBar } from "./TitleBar";
 import { useEngines } from "./useEngines";
 import { useHookMessages } from "./useHookMessages";
-import "../App.css";
 
 const STALE_MS = 6000;
 

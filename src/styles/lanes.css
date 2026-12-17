@@ -1,0 +1,141 @@
+/* ── Studio lanes and agent cards ── */
+
+.lanes {
+  display: grid;
+  gap: var(--s3);
+  align-items: start;
+  flex: none;
+}
+
+.lane {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--r);
+  transition:
+    border-color var(--ease),
+    background var(--ease);
+}
+
+.lane.over {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.lane-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+}
+
+.lane-h h3 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.lane-h .dim {
+  font-size: 11px;
+}
+
+.lane-n {
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.lane ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--line);
+  border-top: 1px solid var(--line);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: var(--s2) var(--s3) var(--s2) 13px;
+  background: var(--surface);
+  border: 0;
+  box-shadow: inset 3px 0 0 var(--st);
+  text-align: left;
+  transition: background var(--ease);
+}
+
+.card:hover {
+  background: var(--surface-2);
+}
+
+.card.sel {
+  background: var(--surface-3);
+  box-shadow:
+    inset 3px 0 0 var(--st),
+    inset 0 0 0 1px var(--blue);
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+.card-top,
+.card-sub,
+.card-met {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.card-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-st {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--st);
+}
+
+.card.waiting .card-st {
+  animation: blink 1s steps(2, start) infinite;
+}
+
+.card-sub {
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.card-sub > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-met {
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.card-met .mono {
+  font-size: 11px;
+}
+
+.empty {
+  padding: var(--s3);
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.foot {
+  color: var(--text-3);
+  font-size: 11px;
+}

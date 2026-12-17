@@ -3,6 +3,7 @@ import "pixi.js/unsafe-eval";
 import ReactDOM from "react-dom/client";
 import { App } from "./app/App";
 import { loadAppConfig } from "./core/config";
+import "./styles/index.css";
 
 // Studios, director name and brand come from the local configuration: load it before the first render.
 void loadAppConfig().finally(() => ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(<App />));

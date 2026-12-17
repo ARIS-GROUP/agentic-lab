@@ -1,0 +1,128 @@
+/* ── Talk to Aris ── */
+
+.talk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.ptt {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 44px;
+  padding: 0 var(--s5);
+  background: var(--surface-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  font-weight: 600;
+  touch-action: none;
+  user-select: none;
+  transition:
+    background var(--ease),
+    border-color var(--ease);
+}
+
+.ptt:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+
+.ptt:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ptt-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.talk[data-phase="listening"] .ptt {
+  background: rgba(231, 106, 110, 0.16);
+  border-color: var(--red);
+}
+
+.talk[data-phase="listening"] .ptt-dot {
+  background: var(--red);
+  animation: blink 1s steps(2, start) infinite;
+}
+
+.talk[data-phase="speaking"] .ptt-dot {
+  background: var(--green);
+}
+
+.talk[data-phase="transcribing"] .ptt-dot,
+.talk[data-phase="thinking"] .ptt-dot {
+  background: var(--orange);
+}
+
+.talk-state {
+  color: var(--text-2);
+}
+
+.turn {
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.turn .cap {
+  display: inline-block;
+  width: 38px;
+}
+
+.turn-a {
+  font-size: 14px;
+}
+
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2);
+  background: var(--bg);
+  border: 1px solid var(--orange);
+  border-radius: var(--r);
+}
+
+.draft .v-line {
+  justify-content: flex-start;
+}
+
+.talk[data-phase="confirm"] .ptt-dot,
+.talk[data-phase="sending"] .ptt-dot,
+.talk[data-phase="waiting"] .ptt-dot {
+  background: var(--orange);
+}
+
+.mem {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+
+.mem label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.mem textarea {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.mem-foot {
+  padding: 0 var(--s3) var(--s3);
+}
+
+@media (max-width: 1250px) {
+  .mem {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,89 @@
+/* ── Right column: collapsible docks ── */
+
+.side {
+  overflow: hidden;
+}
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.dock.open {
+  flex: 0 1 auto;
+  max-height: 46%;
+}
+
+.dock.grow {
+  flex: 1 1 0;
+  max-height: none;
+}
+
+.dock-h {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 30px;
+  padding: 0 var(--s3);
+  background: var(--surface-2);
+  border: 0;
+  text-align: left;
+  color: var(--text-2);
+  flex: none;
+  transition: background var(--ease);
+}
+
+.dock-h:hover {
+  background: var(--surface-3);
+}
+
+.dock-h svg {
+  transition: transform var(--ease);
+}
+
+.dock.open > .dock-h svg {
+  transform: rotate(90deg);
+}
+
+.dock-h .cap {
+  color: var(--text);
+}
+
+.dock-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-body {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.dock-body[hidden] {
+  display: none;
+}
+
+.dock-fill {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dock .tasks > .panel-h {
+  display: none;
+}
+
+.dock .insp {
+  min-height: 0;
+}

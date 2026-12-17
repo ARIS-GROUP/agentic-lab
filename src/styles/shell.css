@@ -1,0 +1,270 @@
+/* ── Shell tokens ── */
+
+:root {
+  --a-bg: #06080c;
+  --a-bg-grid: rgba(120, 160, 200, 0.06);
+  --a-surface: rgba(13, 17, 24, 0.94);
+  --a-surface-2: #121823;
+  --a-surface-3: #18202d;
+  --a-border: #1c2531;
+  --a-border-strong: #2a3647;
+  --a-text: #d8e0eb;
+  --a-muted: #7a8698;
+  --a-faint: #4e5868;
+  --a-accent: #5ac8fa;
+  --a-accent-soft: rgba(90, 200, 250, 0.14);
+  --a-ok: #4cd18a;
+  --a-warn: #e8b64c;
+  --a-danger: #ef5d6c;
+  --a-off: #59616e;
+  --core-color: var(--a-accent);
+  --a-radius: 10px;
+  --a-shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.16);
+  --a-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), 0 1px 3px rgba(0, 0, 0, 0.16);
+  --a-ink: 255 255 255;
+  --a-shade: 0 0 0;
+  --a-shade-k: 1;
+  --a-topbar-bg: linear-gradient(180deg, #0b0f15, #080b10);
+  --a-statusbar-bg: #080b10;
+  --a-rail-bg: linear-gradient(180deg, rgba(20, 27, 38, 0.82), rgba(11, 15, 22, 0.82));
+  --a-brand: #eef4fb;
+  --a-caption-bg: rgba(7, 10, 15, 0.62);
+  --a-caption-text: rgba(234, 240, 247, 0.95);
+  --a-listen: #6fe3c4;
+}
+
+/* ── App shell ── */
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 44px minmax(0, 1fr) 26px;
+  grid-template-areas:
+    "top"
+    "work"
+    "status";
+  height: 100%;
+}
+
+/* ── Top bar ── */
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 180px;
+}
+
+.brand-name {
+  font-weight: 300;
+  font-size: 16px;
+  letter-spacing: 0.42em;
+  color: var(--a-brand);
+}
+
+.brand-by {
+  font-size: 11px;
+  color: var(--a-muted);
+  letter-spacing: 0.04em;
+}
+
+/* ── Sidebar ── */
+
+/* Collapsed: tooltips overflow the rail. */
+
+/* Open panel: tinted background and accent icon. */
+
+/* Collapsed: tooltip on hover or focus, to the right of the rail. */
+
+/* ── Workspace ── */
+
+.workspace {
+  grid-area: work;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--a-accent) 5%, transparent), transparent 55%),
+    radial-gradient(var(--a-bg-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--a-bg);
+}
+
+/* ── Core (voice orb of the home view) ── */
+
+.core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 360px;
+  transform: translate(-50%, -56%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.core-svg {
+  width: 360px;
+  height: 360px;
+  overflow: visible;
+}
+
+.core-ring {
+  fill: none;
+  stroke: var(--core-color);
+  transform-origin: 100px 100px;
+  transition: stroke 400ms ease;
+}
+
+.core-ring-outer {
+  stroke-opacity: 0.18;
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+
+.core-ring-arc {
+  stroke-opacity: 0.55;
+  stroke-width: 2;
+  stroke-dasharray: 120 257;
+  stroke-linecap: round;
+}
+
+.core-ring-inner {
+  stroke-opacity: 0.35;
+  stroke-width: 1.2;
+}
+
+.core-heart {
+  fill: var(--core-color);
+  fill-opacity: 0.85;
+  transform-origin: 100px 100px;
+  filter: drop-shadow(0 0 12px var(--core-color));
+  transition: fill 400ms ease;
+}
+
+.core-halo {
+  transform-origin: 100px 100px;
+}
+
+.core-label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--a-muted);
+}
+
+/* Idle has no animation; the rules below cover the active states. */
+.core[data-state="listening"],
+.core[data-state="wake_detected"] {
+  --core-color: #6fe3c4;
+}
+
+.core[data-state="listening"] .core-heart,
+.core[data-state="wake_detected"] .core-heart {
+  animation: core-pulse 1.6s ease-in-out infinite;
+}
+
+.core[data-state="listening"] .core-halo {
+  animation: core-pulse 1.6s ease-in-out infinite;
+}
+
+.core[data-state="thinking"],
+.core[data-state="transcribing"] {
+  --core-color: #8f9dff;
+}
+
+.core[data-state="thinking"] .core-ring-arc,
+.core[data-state="transcribing"] .core-ring-arc {
+  animation: core-spin 1.4s linear infinite;
+}
+
+.core[data-state="thinking"] .core-ring-outer {
+  animation: core-spin 9s linear infinite reverse;
+}
+
+.core[data-state="speaking"] {
+  --core-color: var(--a-accent);
+}
+
+.core[data-state="speaking"] .core-ring-inner {
+  animation: core-speak 0.9s ease-in-out infinite;
+}
+
+.core[data-state="speaking"] .core-heart {
+  animation: core-speak 0.9s ease-in-out infinite 0.15s;
+}
+
+.core[data-state="error"] {
+  --core-color: var(--a-danger);
+}
+
+.core[data-state="interrupted"] {
+  --core-color: var(--a-warn);
+}
+
+/* Reactive mode: the core follows the live audio level instead of a fixed pulse.
+   "soft" is a subtler response while the microphone waits for the wake word. */
+.core[data-reactive] {
+  --level-gain: 1;
+}
+
+.core[data-reactive="soft"] {
+  --level-gain: 0.55;
+}
+
+.core[data-reactive] .core-heart,
+.core[data-reactive] .core-halo,
+.core[data-reactive] .core-ring-inner {
+  animation: none;
+  transition: transform 60ms linear;
+}
+
+.core[data-reactive] .core-heart {
+  transform: scale(calc(1 + var(--aris-level, 0) * var(--level-gain) * 0.5));
+}
+
+.core[data-reactive] .core-halo {
+  transform: scale(calc(1 + var(--aris-level, 0) * var(--level-gain) * 0.3));
+}
+
+.core[data-reactive] .core-ring-inner {
+  transform: scale(calc(1 + var(--aris-level, 0) * var(--level-gain) * 0.14));
+}
+
+.core[data-reactive="soft"] .core-heart {
+  fill-opacity: calc(0.55 + var(--aris-level, 0) * 0.4);
+}
+
+@keyframes core-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.12);
+    opacity: 0.75;
+  }
+}
+
+@keyframes core-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes core-speak {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.09);
+  }
+
+  70% {
+    transform: scale(0.97);
+  }
+}

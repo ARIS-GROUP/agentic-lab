@@ -1,0 +1,39 @@
+/* ── Chat: verdict on an answer ── */
+
+.msg-verdict {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.msg:hover .msg-verdict,
+.msg-verdict[data-set] {
+  opacity: 1;
+}
+
+.msg-verdict button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--a-faint);
+  font-size: 11px;
+}
+
+.msg-verdict button:hover {
+  background: rgb(255 255 255 / 0.07);
+  color: var(--a-text);
+}
+
+.msg-verdict button[aria-pressed="true"] {
+  color: var(--a-accent);
+}
+
+.msg-verdict button[aria-pressed="true"]:last-child {
+  color: var(--a-danger);
+}

@@ -1,0 +1,143 @@
+/* ── Voice tab ── */
+
+.voice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.voice .panel-h {
+  align-items: center;
+}
+
+.v-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.v-row {
+  display: grid;
+  grid-template-columns: 8px 150px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3);
+  padding: 7px var(--s3);
+  font-size: 12px;
+}
+
+.v-row + .v-row {
+  border-top: 1px solid var(--line);
+}
+
+.v-label {
+  font-weight: 600;
+}
+
+.v-val {
+  color: var(--text-2);
+}
+
+.v-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3);
+}
+
+.v-line {
+  display: flex;
+  gap: var(--s2);
+}
+
+.v-line select {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.voice textarea {
+  width: 100%;
+  padding: 6px var(--s2);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.voice textarea:focus {
+  border-color: var(--blue);
+}
+
+.voice .tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.voice audio {
+  height: 30px;
+  width: 260px;
+  max-width: 100%;
+}
+
+.meter {
+  height: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+
+.meter > div {
+  height: 100%;
+  width: 0;
+  background: var(--text-3);
+  transition: width 60ms linear;
+}
+
+.meter > div[data-level="ok"] {
+  background: var(--green);
+}
+
+.meter > div[data-level="hot"] {
+  background: var(--orange);
+}
+
+.meter > div[data-level="clip"] {
+  background: var(--red);
+}
+
+.take {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: center;
+  padding: var(--s2) 0;
+}
+
+.take + .take {
+  border-top: 1px solid var(--line);
+}
+
+.take-t {
+  font-size: 14px;
+}
+
+.v-err {
+  color: var(--red);
+  font-size: 12px;
+  padding: 0 var(--s3);
+}
+
+.v-body .v-err {
+  padding: 0;
+}
