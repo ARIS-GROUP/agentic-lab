@@ -3,11 +3,11 @@ import {
   faCirclePlay,
   faCity,
   faComments,
+  faGear,
   faFlask,
   faGlobe,
   faHouse,
   faListCheck,
-  faMicrochip,
   faMicrophone,
   faMicrophoneSlash,
   faThumbtack,
@@ -149,6 +149,22 @@ export default function App() {
       return DEFAULT_PANELS;
     }
   });
+  const [widgets, setWidgets] = useState<Record<Widget, boolean>>(() => {
+    try {
+      return {
+        ...DEFAULT_WIDGETS,
+        ...(JSON.parse(localStorage.getItem(WIDGETS_KEY) ?? "{}") as Partial<Record<Widget, boolean>>),
+      };
+    } catch {
+      return DEFAULT_WIDGETS;
+    }
+  });
+  const toggleWidget = (id: Widget) =>
+    setWidgets((w) => {
+      const next = { ...w, [id]: !w[id] };
+      localStorage.setItem(WIDGETS_KEY, JSON.stringify(next));
+      return next;
+    });
   const togglePanel = (id: Tool) =>
     setPanels((p) => {
       const next = { ...p, [id]: !p[id] };
@@ -569,7 +585,7 @@ export default function App() {
           <main className="workspace">
             {/* The Aris core in the centre: one click to talk, one click to send. */}
             <div ref={setOrbHost} />
-            {panels.campus && (
+            {widgets.campus && (
               <div className="widgets" data-side="left">
                 <section className="widget">
                   <div className="widget-title">Campus</div>
@@ -625,7 +641,7 @@ export default function App() {
                 </section>
               </div>
             )}
-            {panels.system && (
+            {widgets.system && (
               <div className="widgets" data-side="right">
                 <section className="widget widget-clock">
                   <div className="clock-time">{clock(now).slice(0, 5)}</div>
@@ -690,6 +706,21 @@ export default function App() {
               resizable
             >
               <VideoPanel />
+            </FloatPanel>
+            <FloatPanel
+              id="settings"
+              title="Réglages"
+              open={panels.settings}
+              onClose={() => togglePanel("settings")}
+              className="float-settings"
+            >
+              <SettingsPanel
+                widgets={widgets}
+                onToggleWidget={toggleWidget}
+                micMuted={micMuted}
+                onToggleMic={toggleMic}
+                onOpenVoice={() => switchView("voice")}
+              />
             </FloatPanel>
             {/* Tool dock, macOS style: opens and closes the panels above. */}
             <div className="tooldock" role="toolbar" aria-label="Outils">
@@ -972,25 +1003,27 @@ function Dock({
 
 /** Title bar window buttons: minimize, maximize or restore, close (hides the app to the system tray). */
 /** Tools of the home dock. Icons are 24×24 stroke paths. */
-type Tool = "chat" | "campus" | "system" | "tasks" | "browser" | "video";
+type Tool = "chat" | "tasks" | "browser" | "video" | "settings";
+/** Home widgets, shown or hidden from the settings panel. */
+type Widget = "campus" | "system";
 const MIC_KEY = "agenticlab.mic.muted.v1";
 const PANELS_KEY = "agenticlab.home.panels.v1";
 const DEFAULT_PANELS: Record<Tool, boolean> = {
   chat: true,
-  campus: true,
-  system: true,
   tasks: false,
   browser: false,
   video: false,
+  settings: false,
 };
+const WIDGETS_KEY = "agenticlab.home.widgets.v1";
+const DEFAULT_WIDGETS: Record<Widget, boolean> = { campus: true, system: true };
 /** Each tool has its own colour pair, like app icons in a macOS dock. */
 const TOOLS: { id: Tool; label: string; icon: IconDefinition; from: string; to: string }[] = [
   { id: "chat", label: "Conversation", icon: faComments, from: "#5ac8fa", to: "#2f7fe6" },
   { id: "tasks", label: "Tâches", icon: faListCheck, from: "#6fe3a4", to: "#1f9d6b" },
   { id: "browser", label: "Navigateur", icon: faGlobe, from: "#8f9dff", to: "#5b54d6" },
   { id: "video", label: "Vidéo", icon: faCirclePlay, from: "#ff7a8a", to: "#d63a5a" },
-  { id: "campus", label: "Campus", icon: faCity, from: "#ffbe5c", to: "#e8862e" },
-  { id: "system", label: "Machine", icon: faMicrochip, from: "#b8c4d6", to: "#6f7f96" },
+  { id: "settings", label: "Réglages", icon: faGear, from: "#b8c4d6", to: "#6f7f96" },
 ];
 
 /** A floating panel of the home view: dragged by its header, position remembered, optionally resizable. */
@@ -1059,6 +1092,86 @@ function FloatPanel({
       </header>
       <div className="float-panel-body">{children}</div>
     </section>
+  );
+}
+
+/** Settings of the home view. Advanced voice settings live on the Beta → Voice page. */
+function SettingsPanel({
+  widgets,
+  onToggleWidget,
+  micMuted,
+  onToggleMic,
+  onOpenVoice,
+}: {
+  widgets: Record<Widget, boolean>;
+  onToggleWidget: (id: Widget) => void;
+  micMuted: boolean;
+  onToggleMic: () => void;
+  onOpenVoice: () => void;
+}) {
+  const [wake, setWake] = useState(() => localStorage.getItem("agenticlab.wake.v1") !== "0");
+  const toggleWake = () => {
+    localStorage.setItem("agenticlab.wake.v1", wake ? "0" : "1");
+    setWake(!wake);
+  };
+  const resetPanels = () => {
+    for (const k of Object.keys(localStorage)) if (/^agenticlab\.panel\..+\.v1$/.test(k)) localStorage.removeItem(k);
+    location.reload();
+  };
+  return (
+    <div className="settings">
+      <h3 className="set-group">Accueil</h3>
+      <SettingSwitch
+        on={widgets.campus}
+        onChange={() => onToggleWidget("campus")}
+        label="Widgets du campus"
+        hint="Agents, studios, tâches"
+      />
+      <SettingSwitch
+        on={widgets.system}
+        onChange={() => onToggleWidget("system")}
+        label="Widgets de la machine"
+        hint="Heure, processeur, mémoire"
+      />
+      <h3 className="set-group">Voix</h3>
+      <SettingSwitch on={!micMuted} onChange={onToggleMic} label="Micro" hint="Coupé : Aris ne t'entend plus" />
+      <SettingSwitch
+        on={wake}
+        onChange={toggleWake}
+        label="Mot d'éveil « Hey Aris »"
+        hint="Pris en compte au prochain lancement"
+      />
+      <div className="set-actions">
+        <button className="tool" onClick={onOpenVoice}>
+          Réglages avancés de la voix
+        </button>
+        <button className="tool" onClick={resetPanels}>
+          Replacer les panneaux
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SettingSwitch({
+  on,
+  onChange,
+  label,
+  hint,
+}: {
+  on: boolean;
+  onChange: () => void;
+  label: string;
+  hint?: string;
+}) {
+  return (
+    <label className="set-row">
+      <span className="set-label">
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+      <input type="checkbox" className="set-switch" checked={on} onChange={onChange} />
+    </label>
   );
 }
 
