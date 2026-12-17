@@ -14,10 +14,14 @@ export function WebBar({ url }: { url: string }) {
   return (
     <header className="titlebar webbar" data-tauri-drag-region>
       <div className="tb-brand" data-tauri-drag-region>
-        {brand.logo && <img className="brand-logo" src={brand.logo} alt="" data-tauri-drag-region />}
-        <span className="brand-name" data-tauri-drag-region>
-          {brandName(brand)}
-        </span>
+        {/* The logo when one is set, otherwise the name: never both. */}
+        {brand.logo ? (
+          <img className="brand-logo" src={brand.logo} alt={brandName(brand)} data-tauri-drag-region />
+        ) : (
+          <span className="brand-name" data-tauri-drag-region>
+            {brandName(brand)}
+          </span>
+        )}
       </div>
       <span className="webbar-url mono" title={url} data-tauri-drag-region>
         {host}

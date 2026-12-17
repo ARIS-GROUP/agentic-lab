@@ -712,7 +712,7 @@ function CustomPage() {
   };
   return (
     <>
-      <Group title="Application" hint="Le nom et le logo s'affichent en haut à gauche de la fenêtre.">
+      <Group title="Application" hint="En haut à gauche de la fenêtre : le logo s'il y en a un, sinon le nom.">
         <Row title="Nom" subtitle={`Par défaut : ${appConfig.brand.name}`}>
           <input
             className="pref-input"

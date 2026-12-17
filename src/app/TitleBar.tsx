@@ -83,10 +83,14 @@ export function TitleBar({
   return (
     <header className="titlebar" data-tauri-drag-region>
       <div className="tb-brand" data-tauri-drag-region>
-        {brand.logo && <img className="brand-logo" src={brand.logo} alt="" data-tauri-drag-region />}
-        <span className="brand-name" data-tauri-drag-region>
-          {brandName(brand)}
-        </span>
+        {/* The logo when one is set, otherwise the name: never both. */}
+        {brand.logo ? (
+          <img className="brand-logo" src={brand.logo} alt={brandName(brand)} data-tauri-drag-region />
+        ) : (
+          <span className="brand-name" data-tauri-drag-region>
+            {brandName(brand)}
+          </span>
+        )}
       </div>
       <nav className="tb-switch" role="tablist" aria-label="Sections">
         {sections.map((it) => (
