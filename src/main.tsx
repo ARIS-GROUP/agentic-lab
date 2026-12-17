@@ -1,8 +1,8 @@
 // PixiJS v8 generates its shaders with new Function: this module avoids relaxing the CSP (no unsafe-eval).
 import "pixi.js/unsafe-eval";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import { loadAppConfig } from "./config";
+import { App } from "./app/App";
+import { loadAppConfig } from "./core/config";
 
 // Studios, director name and brand come from the local configuration: load it before the first render.
 void loadAppConfig().finally(() => ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(<App />));

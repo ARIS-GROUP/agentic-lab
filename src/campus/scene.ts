@@ -2,9 +2,9 @@
 // and leisure places (park, café) where idle agents go for a walk.
 // Depends only on AgentView and the studio table. Everything is drawn in code (no image assets).
 import { Application, Container, Graphics, Text } from "pixi.js";
-import type { AgentView } from "../types";
-import { appConfig } from "../config";
-import { ALL_STUDIOS, FREELANCE, jobById, studioById, type StudioDef } from "../studios";
+import type { AgentView } from "../core/types";
+import { appConfig } from "../core/config";
+import { ALL_STUDIOS, FREELANCE, jobById, studioById, type StudioDef } from "../core/studios";
 
 // ── Classic 2:1 isometric projection (diamond grid, as in tactical games).
 // ROT and K set the camera angle: 45° / 0.5 = classic isometric; 28° / 0.66 = "drone" view.

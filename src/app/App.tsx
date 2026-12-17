@@ -17,8 +17,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { appConfig } from "./config";
-import type { AgentView, Snapshot } from "./types";
+import { appConfig } from "../core/config";
+import type { AgentView, Snapshot } from "../core/types";
 import {
   toAgentViews,
   loadOverrides,
@@ -29,15 +29,15 @@ import {
   fmtAgo,
   type Identity,
   type Overrides,
-} from "./agents";
-import { ALL_STUDIOS, FREELANCE, JOBS, hexCss, jobById, studioById, type StudioDef } from "./studios";
-import { OfficeScene } from "./office/scene";
-import VoicePanel from "./VoicePanel";
-import TaskPanel, { useTasks } from "./Tasks";
-import Activity from "./Activity";
-import ArisOrb from "./ArisOrb";
-import { savePseudo, useContextFill, usePseudos } from "./pseudos";
-import "./App.css";
+} from "../core/agents";
+import { ALL_STUDIOS, FREELANCE, JOBS, hexCss, jobById, studioById, type StudioDef } from "../core/studios";
+import { OfficeScene } from "../campus/scene";
+import { VoicePanel } from "../features/voice-settings/VoicePanel";
+import { TaskPanel, useTasks } from "../features/tasks/Tasks";
+import { Activity } from "../features/activity/Activity";
+import { ArisOrb } from "../features/assistant/ArisOrb";
+import { savePseudo, useContextFill, usePseudos } from "../core/pseudos";
+import "../App.css";
 
 type View = "home" | "city" | "console" | "activity" | "voice";
 const BETA: View[] = ["console", "activity", "voice"];
@@ -127,7 +127,7 @@ function ingest(h: History, s: Snapshot) {
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("fr-FR", { hour12: false });
 const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? "s" : ""}`;
 
-export default function App() {
+export function App() {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [lastRx, setLastRx] = useState(0);
   const [now, setNow] = useState(Date.now());

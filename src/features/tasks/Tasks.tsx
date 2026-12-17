@@ -1,7 +1,7 @@
 // Campus task list: a single list, maintained by the local relay and stored in Agentic Mem.
 import { useEffect, useState } from "react";
-import type { AgentView } from "./types";
-import { ALL_STUDIOS, hexCss, jobById, studioById } from "./studios";
+import type { AgentView } from "../../core/types";
+import { ALL_STUDIOS, hexCss, jobById, studioById } from "../../core/studios";
 
 const API = "/__agenticlab/voice/tasks";
 
@@ -80,7 +80,7 @@ const act = (id: number, action: "remove" | "done" | "retry" | "force") =>
   fetch(API, { method: "POST", body: JSON.stringify({ action, id }) });
 const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
-export default function TaskPanel({
+export function TaskPanel({
   tasks,
   agents,
   compact = false,

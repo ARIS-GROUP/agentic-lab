@@ -1,10 +1,10 @@
 // "Voix" tab: check the microphone, the transcription and the voices without leaving the application.
 // Every test is triggered here by the user; nothing starts on its own.
 import { useEffect, useRef, useState } from "react";
-import type { AgentView } from "./types";
-import { STATUS_LABEL, fmtAgo } from "./agents";
-import { ALL_STUDIOS, jobById } from "./studios";
-import TaskPanel, { TASK_LABEL, addTask, type Task } from "./Tasks";
+import type { AgentView } from "../../core/types";
+import { STATUS_LABEL, fmtAgo } from "../../core/agents";
+import { ALL_STUDIOS, jobById } from "../../core/studios";
+import { TaskPanel, TASK_LABEL, addTask, type Task } from "../tasks/Tasks";
 
 const API = "/__agenticlab/voice";
 const REC_SECONDS = 5;
@@ -117,7 +117,7 @@ function campusContext(agents: AgentView[], now: number, tasks: Task[], ctx: Rec
 
 const fmtDb = (db: number) => (db <= -90 ? "silence" : `${db.toFixed(0)} dB`);
 
-export default function VoicePanel({
+export function VoicePanel({
   agents,
   now,
   tasks,
