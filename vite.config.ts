@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 // @ts-expect-error plain JavaScript module, no type declarations
 import { agenticLabVoice, ingestHook, isForeignOrigin } from "./relay/index.mjs";
-// @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
 // The dev server port; the Tauri window (devUrl) and the Claude Code hooks expect the default.
