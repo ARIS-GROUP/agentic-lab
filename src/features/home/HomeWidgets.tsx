@@ -5,8 +5,7 @@ import { countStatus } from "../../core/status";
 import type { Group } from "../../core/groups";
 import type { History } from "../../core/history";
 import { TASK_LABEL, type Task } from "../tasks/Tasks";
-import { useState } from "react";
-import { Spark } from "../../components/Spark";
+import { useEffect, useState } from "react";
 import { useClockPrefs, type ClockPrefs } from "./clockPrefs";
 
 const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
@@ -185,6 +184,59 @@ function Tasks({ tasks }: { tasks: Task[] }) {
   );
 }
 
+interface MachineDetails {
+  cpu: { name: string; threads: number };
+  gpu: { name: string; util: number; memUsed: number; memTotal: number; temp: number; power: number } | null;
+  disks: { name: string; used: number; total: number }[];
+  uptime: number;
+}
+
+const HISTORY = 18;
+const push = (arr: number[], v: number) => [...arr.slice(-(HISTORY - 1)), v];
+
+/** Detailed readings of the machine (graphics card, drives, uptime), asked to the relay every 2 seconds. */
+function useMachine() {
+  const [m, setM] = useState<MachineDetails | null>(null);
+  const [hist, setHist] = useState<{ gpu: number[]; vram: number[]; temp: number[]; power: number[] }>({
+    gpu: [],
+    vram: [],
+    temp: [],
+    power: [],
+  });
+  useEffect(() => {
+    let alive = true;
+    const tick = () =>
+      fetch("/__agenticlab/voice/machine")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: MachineDetails | null) => {
+          if (!alive || !d) return;
+          setM(d);
+          const g = d.gpu;
+          if (g)
+            setHist((h) => ({
+              gpu: push(h.gpu, g.util),
+              vram: push(h.vram, g.memTotal ? (g.memUsed / g.memTotal) * 100 : 0),
+              temp: push(h.temp, g.temp),
+              power: push(h.power, Math.min(100, g.power / 3)),
+            }));
+        })
+        .catch(() => {});
+    tick();
+    const id = setInterval(tick, 2000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+  return { m, hist };
+}
+
+const uptimeText = (sec: number) => {
+  const h = Math.floor(sec / 3600),
+    min = Math.floor((sec % 3600) / 60);
+  return h >= 24 ? `${Math.floor(h / 24)} j ${h % 24} h` : h ? `${h} h ${String(min).padStart(2, "0")}` : `${min} min`;
+};
+
 /** Right column of the home view: clock and machine load. */
 export function SystemWidgets({
   now,
@@ -198,61 +250,107 @@ export function SystemWidgets({
   memPct: number;
 }) {
   const prefs = useClockPrefs();
+  const { m, hist } = useMachine();
   const cpu = sys?.cpuPct ?? 0;
+  const g = m?.gpu;
   return (
     <div className="widgets" data-side="right">
       <ClockWidget now={now} prefs={prefs} />
-      <section className="widget">
+      <section className="widget widget-machine">
         <header className="widget-head">
           <span className="widget-title">Machine</span>
           <span className="widget-live" aria-label="En direct" />
         </header>
-        <Meter label="Processeur" pct={cpu} value={sys ? `${cpu.toFixed(0)} %` : "-"} data={h.sysCpu} />
-        <Meter
-          label="Mémoire"
-          pct={memPct}
-          value={sys ? `${memPct.toFixed(0)} %` : "-"}
-          detail={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : ""}
-          data={h.sysMem}
-        />
+        <ul className="eq-rows">
+          <EqRow
+            label="Processeur"
+            value={sys ? `${cpu.toFixed(0)} %` : "-"}
+            data={h.sysCpu.slice(-HISTORY)}
+            pct={cpu}
+          />
+          <EqRow
+            label="Mémoire"
+            value={sys ? `${memPct.toFixed(0)} %` : "-"}
+            detail={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : ""}
+            data={h.sysMem.slice(-HISTORY)}
+            pct={memPct}
+          />
+          {g && (
+            <>
+              <EqRow label="Carte graphique" value={`${g.util} %`} data={hist.gpu} pct={g.util} />
+              <EqRow
+                label="Mémoire vidéo"
+                value={`${g.memTotal ? Math.round((g.memUsed / g.memTotal) * 100) : 0} %`}
+                detail={`${fmtBytes(g.memUsed)} / ${fmtBytes(g.memTotal)}`}
+                data={hist.vram}
+                pct={g.memTotal ? (g.memUsed / g.memTotal) * 100 : 0}
+              />
+              <EqRow label="Température GPU" value={`${Math.round(g.temp)} °C`} data={hist.temp} pct={g.temp} />
+              <EqRow label="Puissance GPU" value={`${Math.round(g.power)} W`} data={hist.power} pct={g.power / 3} />
+            </>
+          )}
+          {m?.disks.map((d) => {
+            const pct = d.total ? (d.used / d.total) * 100 : 0;
+            return (
+              <EqRow
+                key={d.name}
+                label={`Disque ${d.name}`}
+                value={`${Math.round(pct)} %`}
+                detail={`${fmtBytes(d.total - d.used)} libres`}
+                pct={pct}
+              />
+            );
+          })}
+        </ul>
         <p className="widget-foot">
-          AgenticLab
-          <span className="mono">{sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "-"}</span>
+          <span>{m ? `Allumé depuis ${uptimeText(m.uptime)}` : "AgenticLab"}</span>
+          <span className="mono">
+            {sys ? `App ${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "-"}
+          </span>
         </p>
       </section>
     </div>
   );
 }
 
-/** One machine reading: big value, a thin load bar, the recent history. */
-function Meter({
+/**
+ * One reading as a line: its name, its value, and an inline equalizer. With a history, each bar is one
+ * recent sample (the newest on the right); without one, the bars fill up to the value, like a level meter.
+ */
+function EqRow({
   label,
-  pct,
   value,
   detail,
   data,
+  pct,
 }: {
   label: string;
-  pct: number;
   value: string;
   detail?: string;
-  data: number[];
+  data?: number[];
+  pct: number;
 }) {
-  const color = pct > 90 ? "var(--a-danger)" : pct > 80 ? "var(--a-warn)" : "var(--a-accent)";
+  const level = (v: number) => (v > 90 ? "hot" : v > 75 ? "warm" : "ok");
+  const bars = data?.length
+    ? Array.from({ length: HISTORY }, (_, i) => data[data.length - HISTORY + i] ?? null)
+    : Array.from({ length: HISTORY }, (_, i) => (((i + 1) / HISTORY) * 100 <= pct + 100 / HISTORY / 2 ? 100 : null));
   return (
-    <div className="meter">
-      <div className="meter-h">
-        <span className="meter-label">{label}</span>
-        <span className="meter-value mono">{value}</span>
-      </div>
-      <div className="meter-track">
-        <i style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: color }} />
-      </div>
-      <div className="meter-spark">
-        <Spark data={data} max={100} color={color} w={248} h={28} />
-        {detail && <span className="mono">{detail}</span>}
-      </div>
-    </div>
+    <li className="eq-row" title={detail ? `${label} : ${value} (${detail})` : `${label} : ${value}`}>
+      <span className="eq-label">
+        {label}
+        {detail && <small>{detail}</small>}
+      </span>
+      <span className="eq" data-level={level(pct)} aria-hidden>
+        {bars.map((v, i) =>
+          v === null ? (
+            <i key={i} className="off" />
+          ) : (
+            <i key={i} style={{ height: `${Math.max(12, Math.min(100, data?.length ? v : 100))}%` }} />
+          ),
+        )}
+      </span>
+      <span className="eq-value mono">{value}</span>
+    </li>
   );
 }
 
@@ -266,7 +364,12 @@ function ClockWidget({ now, prefs }: { now: number; prefs: ClockPrefs }) {
   const day = d.toLocaleDateString("fr-FR", { weekday: "long" });
   const date = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   return (
-    <section className="widget widget-clock" data-style={prefs.style} aria-label={`Il est ${h24} h ${mm}`}>
+    <section
+      className="widget widget-clock"
+      data-style={prefs.style}
+      data-font={prefs.font}
+      aria-label={`Il est ${h24} h ${mm}`}
+    >
       {prefs.style === "analog" ? (
         <div className="clock-analog">
           <AnalogFace d={d} seconds={prefs.seconds} />

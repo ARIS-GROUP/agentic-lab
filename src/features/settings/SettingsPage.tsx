@@ -14,7 +14,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import type { Widget } from "../home/prefs";
 import { FloatPanel } from "../home/FloatPanel";
-import { saveClockPrefs, useClockPrefs, type ClockPrefs } from "../home/clockPrefs";
+import { CLOCK_FONTS, saveClockPrefs, useClockPrefs, type ClockPrefs } from "../home/clockPrefs";
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
 
@@ -181,6 +181,21 @@ function ClockGroup() {
               aria-checked={prefs.style === id}
               className={prefs.style === id ? "on" : ""}
               onClick={() => set({ style: id })}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
+      </Row>
+      <Row title="Police de l'heure" subtitle="Seule l'heure change de style, pas le jour ni la date">
+        <span className="pref-segment" role="radiogroup" aria-label="Police de l'heure">
+          {CLOCK_FONTS.map(([id, label]) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={prefs.font === id}
+              className={prefs.font === id ? "on" : ""}
+              onClick={() => set({ font: id })}
             >
               {label}
             </button>

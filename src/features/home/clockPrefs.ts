@@ -6,11 +6,21 @@ export interface ClockPrefs {
   hour12: boolean;
   seconds: boolean;
   date: boolean;
+  /** Look of the time only (the day and date keep the app font). */
+  font: ClockFont;
 }
+
+export type ClockFont = "apple" | "neon" | "digital" | "serif";
+export const CLOCK_FONTS: [ClockFont, string][] = [
+  ["apple", "Apple"],
+  ["neon", "Néon"],
+  ["digital", "Digital"],
+  ["serif", "Élégant"],
+];
 
 const KEY = "agenticlab.clock.v1";
 const EVENT = "agenticlab:clock-prefs";
-export const DEFAULT_CLOCK: ClockPrefs = { style: "digital", hour12: false, seconds: false, date: true };
+export const DEFAULT_CLOCK: ClockPrefs = { style: "digital", hour12: false, seconds: false, date: true, font: "apple" };
 
 export function readClockPrefs(): ClockPrefs {
   try {

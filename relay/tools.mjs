@@ -32,6 +32,60 @@ export function machineState(en) {
     : `Mémoire vive : ${go(used)} Go utilisés sur ${go(total)}, ${os.cpus().length} fils de processeur.${gpu}`;
 }
 
+let machineCache = { at: 0, value: null };
+
+/**
+ * Detailed machine readings for the home widget: graphics card (nvidia-smi), drives, uptime, processor.
+ * { cpu: { name, threads }, gpu: { name, util, memUsed, memTotal, temp, power } | null, disks: [{ name, used, total }],
+ *   uptime }. Cached for 1.5 s: the window asks every 2 s.
+ */
+export function machineDetails() {
+  if (Date.now() - machineCache.at < 1500 && machineCache.value) return machineCache.value;
+  let gpu = null;
+  try {
+    const out = execFileSync(
+      "nvidia-smi",
+      [
+        "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw",
+        "--format=csv,noheader,nounits",
+      ],
+      { timeout: 3000, windowsHide: true },
+    )
+      .toString()
+      .trim()
+      .split("\n")[0]
+      .split(",")
+      .map((x) => x.trim());
+    gpu = {
+      name: out[0],
+      util: Number(out[1]) || 0,
+      memUsed: (Number(out[2]) || 0) * 2 ** 20,
+      memTotal: (Number(out[3]) || 0) * 2 ** 20,
+      temp: Number(out[4]) || 0,
+      power: Number(out[5]) || 0,
+    };
+  } catch {
+    /* no NVIDIA card, or the tool is missing */
+  }
+  const disks = [];
+  const roots = process.platform === "win32" ? "CDEFGHIJ".split("").map((l) => `${l}:\\`) : ["/"];
+  for (const root of roots) {
+    try {
+      const st = fs.statfsSync(root);
+      const total = st.blocks * st.bsize;
+      if (total > 0) disks.push({ name: root.replace(/\\$/, ""), used: total - st.bfree * st.bsize, total });
+    } catch {
+      /* no such drive */
+    }
+  }
+  const cpus = os.cpus();
+  machineCache = {
+    at: Date.now(),
+    value: { cpu: { name: cpus[0]?.model?.trim() ?? "", threads: cpus.length }, gpu, disks, uptime: os.uptime() },
+  };
+  return machineCache.value;
+}
+
 /** Web search key (Tavily first, otherwise Brave), read on every call from tools/voice.env: { provider, key } or null. */
 export function searchKey() {
   try {

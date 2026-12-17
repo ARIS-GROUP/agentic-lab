@@ -28,7 +28,7 @@ import {
 } from "./speech.mjs";
 import { addTask, applyTaskAction, dispatchTasks, saveTasks, tasks } from "./tasks.mjs";
 import { oneLine } from "./text.mjs";
-import { searchKey } from "./tools.mjs";
+import { machineDetails, searchKey } from "./tools.mjs";
 import { versionStatus } from "./version.mjs";
 
 const readBody = (req, max = 20_000_000) =>
@@ -235,6 +235,7 @@ const ROUTES = [
     }),
   ],
   ["/version", null, versionStatus],
+  ["/machine", null, machineDetails],
   ["/warm", null, () => (void warmChat(), { ok: true })],
   ["/search", null, search],
   ["/clienterror", "POST", clientError],
