@@ -1,0 +1,68 @@
+# Contributing to AgenticLab
+
+Thanks for your interest. This page covers how to get a working checkout, what a good change looks like, and how it gets merged.
+
+## Getting set up
+
+Follow [docs/getting-started.md](docs/getting-started.md). In short:
+
+```sh
+pnpm install
+pnpm tauri dev
+```
+
+The voice assistant is optional: the campus, console and activity views work without it.
+
+## Before you open a pull request
+
+Run the same checks as CI:
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm test
+cargo test --manifest-path src-tauri/Cargo.toml   # when Rust code changed
+```
+
+`pnpm format` fixes formatting for you.
+
+## What makes a change easy to merge
+
+- **One purpose per pull request.** A bug fix, a feature or a refactor, not all three.
+- **Tests for logic.** Pure functions (parsing, matching, search, state transitions) come with unit tests. UI changes should say what was checked by hand.
+- **No personal data.** Paths, names and studios belong in `agenticlab.config.json`, never in the source.
+- **Honest descriptions.** Say what you verified and what you did not.
+- **English for code, comments, commits and docs.** The interface text is currently French; translations are welcome (see below).
+
+Commit messages use the imperative mood and explain the why when it is not obvious:
+
+```
+Hide agent bubbles while the window is unfocused
+
+Speech bubbles kept animating in the background and held the GPU awake.
+```
+
+## Where things live
+
+See [docs/architecture.md](docs/architecture.md) for the module map. As a rule of thumb:
+
+- `src-tauri/` — the desktop shell and the session monitor (Rust).
+- `src/` — the window (React, TypeScript, PixiJS).
+- `relay/` — the local relay: voice, assistant, tasks, hooks, search (Node, ES modules).
+- `scripts/` — command-line helpers.
+
+## Good first contributions
+
+- Interface translation (the UI strings are French today; an i18n layer would be a welcome addition).
+- macOS and Linux support for the session monitor and the launcher.
+- A packaged build that starts the relay without the dev server.
+- More tests around the relay.
+
+## Reporting bugs and asking for features
+
+Use the issue templates. For security problems, see [SECURITY.md](SECURITY.md).
+
+## Licence
+
+By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).

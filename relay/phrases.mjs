@@ -1,0 +1,66 @@
+// Recognition of what the director says, without any model. Pure: no I/O, no configuration.
+import { flat, norm } from "./text.mjs";
+
+/** The director confirms a pending send. */
+export const YES =
+  /^\s*(yes|yeah|yep|sure|go ahead|send it|confirm|do it|oui|ouais|ok|okay|d['’ ]?accord|vas[- ]?y|envoie|envoi|confirme|je confirme|c['’ ]?est bon|go|exact|exactement|parfait|fais[- ]le|allez)\b/i;
+/** The director cancels a pending send. */
+export const NO = /^\s*(no|nope|cancel|don['’]?t|never mind|non|annule|laisse|stop|pas maintenant|oublie)\b/i;
+
+/**
+ * "Aris, retiens que …" / "Aris, nouvelle règle : …": the sentence is recorded as is, without going through the model.
+ * Returns { kind: "rule" | "memory", text }, or null when the sentence is not such a command.
+ */
+const NEW_RULE = /^(?:nouvelle\s+)?r[èe]gle\s*[,:]?\s*(.{4,})$/i;
+const STANDING_ORDER =
+  /^(?:rappelle[- ]toi|n['’]oublie pas|d[ée]sormais|[àa] partir de maintenant)\s*,?\s*(?:que\s+|qu['’]\s*)?((?:je veux|tu dois|tu ne dois|il faut|ne )[\s\S]{4,})$/i;
+const REMEMBER =
+  /^(?:retiens|souviens[- ]toi|rappelle[- ]toi|n['’]oublie pas|m[ée]morise|note)\s*(?:bien\s+)?(?:que\s+|qu['’]\s*|[,:]\s*)?([\s\S]{4,})$/i;
+
+export function parseRememberCommand(said) {
+  const t = String(said)
+    .trim()
+    .replace(/^(aris|harris|harry)\s*[,:!]?\s*/i, "");
+  // A rule ("nouvelle règle : …") or a standing order ("désormais, tu dois …") is kept as a rule;
+  // anything else introduced by "retiens que …" is kept as a memory.
+  const rule = NEW_RULE.exec(t) ?? STANDING_ORDER.exec(t);
+  const found = rule ?? REMEMBER.exec(t);
+  if (!found) return null;
+  return { kind: rule ? "rule" : "memory", text: found[1].trim().replace(/\s+/g, " ") };
+}
+
+/** True for what Whisper "hears" in silence or noise: subtitle credits, "[music]", punctuation only. */
+export const isGhostPhrase = (heard) =>
+  /sous[- ]?titr|amara\.org|merci d['’]avoir regard|abonnez[- ]vous|thanks? for watching|closed caption|subtitles? by|please subscribe|^\W*$|^\s*[[(](musique|music|silence|applaudissements|rires|bruit)[\])]\s*$/i.test(
+    heard,
+  );
+
+/**
+ * What leaves for the agent: the director's sentence as is. A sentence that refers to the previous one
+ * ("demande-lui", "transmets-lui ça") takes the previous one along.
+ * Returns { text, said }: the task text, and the sentence quoted to the agent.
+ */
+export function composeMessage(said, prevUser) {
+  const n = ` ${norm(said).replace(/['’]/g, " ")} `;
+  if (/[^a-z](reveill|relanc|wake )/.test(n) && said.trim().split(/\s+/).length <= 7)
+    return {
+      text: "Le directeur te demande de reprendre : fais le point sur ton travail en cours, puis continue.",
+      said: "",
+    };
+  const bare =
+    /^\W*((ok|oui|ouais|alors|bah|ben|eh bien|vas y)\W+)*(demande|dis|transmets|envoie|pose)[- ]?(le[- ]|la[- ])?lui\W*((la question|ca|directement)\W*)?$/.test(
+      n.trim(),
+    );
+  if (bare && prevUser) return { text: prevUser, said: prevUser };
+  const back =
+    said.trim().split(/\s+/).length < 18 &&
+    /[^a-z](le transf|transmets[- ]le|transmets lui ca|envoie[- ]le|ce message|tout ca|la meme chose|ce que je viens de dire)/.test(
+      n,
+    );
+  if (back && prevUser)
+    return {
+      text: `${prevUser}\n\nPrécision du directeur : ${flat(said)}`,
+      said: `${prevUser} — Précision : ${flat(said)}`,
+    };
+  return { text: flat(said), said: flat(said) };
+}

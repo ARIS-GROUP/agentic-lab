@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import { composeMessage, isGhostPhrase, NO, parseRememberCommand, YES } from "../phrases.mjs";
+
+describe("parseRememberCommand", () => {
+  it("recognizes something to remember", () => {
+    expect(parseRememberCommand("Aris, retiens que le build tourne la nuit")).toEqual({
+      kind: "memory",
+      text: "le build tourne la nuit",
+    });
+    expect(parseRememberCommand("Souviens-toi que le serveur s'appelle Orion")).toEqual({
+      kind: "memory",
+      text: "le serveur s'appelle Orion",
+    });
+    expect(parseRememberCommand("note : acheter du café")).toEqual({ kind: "memory", text: "acheter du café" });
+  });
+
+  it("recognizes a new rule", () => {
+    expect(parseRememberCommand("Nouvelle règle : toujours me tutoyer")).toEqual({
+      kind: "rule",
+      text: "toujours me tutoyer",
+    });
+    expect(parseRememberCommand("Harris, regle, pas de listes à l'oral")).toEqual({
+      kind: "rule",
+      text: "pas de listes à l'oral",
+    });
+    expect(parseRememberCommand("Désormais je veux des réponses courtes")).toEqual({
+      kind: "rule",
+      text: "je veux des réponses courtes",
+    });
+  });
+
+  it("treats 'rappelle-toi' as a rule only when it states an obligation", () => {
+    expect(parseRememberCommand("Rappelle-toi que tu dois répondre court")).toEqual({
+      kind: "rule",
+      text: "tu dois répondre court",
+    });
+    expect(parseRememberCommand("Rappelle-toi que la démo est vendredi")).toEqual({
+      kind: "memory",
+      text: "la démo est vendredi",
+    });
+  });
+
+  it("collapses whitespace in the recorded text", () => {
+    expect(parseRememberCommand("retiens que   le port\n est 1440")).toEqual({
+      kind: "memory",
+      text: "le port est 1440",
+    });
+  });
+
+  it("ignores any other sentence, and commands with nothing to record", () => {
+    expect(parseRememberCommand("Quel temps fait-il ?")).toBeNull();
+    expect(parseRememberCommand("Demande à App de retenir le port")).toBeNull();
+    expect(parseRememberCommand("Remember that the build runs at night")).toBeNull();
+    expect(parseRememberCommand("retiens")).toBeNull();
+  });
+});
+
+describe("isGhostPhrase", () => {
+  it("flags what Whisper hears in silence", () => {
+    for (const heard of [
+      "Sous-titres réalisés par la communauté d'Amara.org",
+      "Merci d'avoir regardé cette vidéo !",
+      "Abonnez-vous !",
+      "Thanks for watching!",
+      "Subtitles by the community",
+      "[Musique]",
+      "(silence)",
+      "...",
+      "",
+    ])
+      expect(isGhostPhrase(heard), heard).toBe(true);
+  });
+
+  it("keeps real sentences", () => {
+    for (const heard of [
+      "Bonjour Aris",
+      "Quelle heure est-il ?",
+      "Mets de la musique",
+      "What is the status of the build?",
+    ])
+      expect(isGhostPhrase(heard), heard).toBe(false);
+  });
+});
+
+describe("YES / NO", () => {
+  it("recognizes a confirmation in French or in English", () => {
+    for (const said of [
+      "oui",
+      "Oui vas-y",
+      "ok",
+      "d'accord",
+      "vas-y",
+      "c'est bon",
+      "yes please",
+      "go ahead",
+      " Ouais envoie",
+    ])
+      expect(YES.test(said), said).toBe(true);
+    for (const said of ["ouvre le fichier", "non", "peut-être"]) expect(YES.test(said), said).toBe(false);
+  });
+
+  it("recognizes a refusal in French or in English", () => {
+    for (const said of ["non", "Non merci", "annule", "laisse tomber", "cancel", "never mind", "stop"])
+      expect(NO.test(said), said).toBe(true);
+    for (const said of ["oui", "nonobstant", "notifie-le"]) expect(NO.test(said), said).toBe(false);
+  });
+});
+
+describe("composeMessage", () => {
+  const prev = "Est-ce que le build passe ?";
+
+  it("sends the sentence as is, on one line", () => {
+    expect(composeMessage("Demande  à App\nde tester le bouton", prev)).toEqual({
+      text: "Demande à App de tester le bouton",
+      said: "Demande à App de tester le bouton",
+    });
+  });
+
+  it("sends the previous sentence for a bare 'ask him'", () => {
+    expect(composeMessage("demande-lui", prev)).toEqual({ text: prev, said: prev });
+    expect(composeMessage("Ok, pose-lui la question", prev)).toEqual({ text: prev, said: prev });
+    expect(composeMessage("demande-lui", "")).toEqual({ text: "demande-lui", said: "demande-lui" });
+  });
+
+  it("adds the sentence as a clarification when it refers to the previous one", () => {
+    expect(composeMessage("Dis-lui la même chose, mais pour demain", prev)).toEqual({
+      text: `${prev}\n\nPrécision du directeur : Dis-lui la même chose, mais pour demain`,
+      said: `${prev} — Précision : Dis-lui la même chose, mais pour demain`,
+    });
+  });
+
+  it("turns a short wake-up order into the standard resume message", () => {
+    const wake = {
+      text: "Le directeur te demande de reprendre : fais le point sur ton travail en cours, puis continue.",
+      said: "",
+    };
+    expect(composeMessage("Réveille Phys Anim", prev)).toEqual(wake);
+    expect(composeMessage("Relance-le", prev)).toEqual(wake);
+    expect(composeMessage("Wake up Gateway", prev)).toEqual(wake);
+  });
+
+  it("keeps a long order that merely mentions a restart", () => {
+    const said = "Relance le build complet du projet et dis-moi ce qui casse";
+    expect(composeMessage(said, prev)).toEqual({ text: said, said });
+  });
+});

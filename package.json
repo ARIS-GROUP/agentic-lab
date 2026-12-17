@@ -1,0 +1,48 @@
+{
+  "name": "agenticlab",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A live campus for your Claude Code sessions: see what every agent is doing, and talk to them.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ARIS-GROUP/agentic-lab.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "hooks:install": "node scripts/hooks.mjs install",
+    "hooks:uninstall": "node scripts/hooks.mjs uninstall",
+    "hooks:status": "node scripts/hooks.mjs status"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "pixi.js": "8.23.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.0.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.0.16",
+    "vitest": "^5.1.2"
+  }
+}

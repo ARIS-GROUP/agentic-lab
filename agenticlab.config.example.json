@@ -1,0 +1,56 @@
+{
+  "director": "Director",
+  "brand": {
+    "name": "AGENTIC LAB",
+    "by": ""
+  },
+  "memoryDir": "~/.agenticlab/memory",
+  "voiceDir": "tools/voice-bin",
+  "extraVoiceDirs": [],
+  "docRoots": [
+    {
+      "studio": "Game Studio",
+      "dir": "~/projects/my-game"
+    }
+  ],
+  "agentReplyStyle": "",
+  "studios": [
+    {
+      "id": "game",
+      "label": "Game Studio",
+      "tagline": "Game development",
+      "match": "game",
+      "prefix": "game-",
+      "accent": "#ff9f43",
+      "floor": ["#2a2140", "#2f2548"],
+      "wall": "#3a2d5c",
+      "desk": "#8a5a3c",
+      "decor": "arcade"
+    },
+    {
+      "id": "platform",
+      "label": "Platform",
+      "tagline": "Backend & infrastructure",
+      "match": "platform|backend",
+      "prefix": "platform-",
+      "accent": "#6fe38f",
+      "floor": ["#1c2622", "#202b26"],
+      "wall": "#2c3a33",
+      "desk": "#48544c",
+      "decor": "bunker"
+    },
+    {
+      "id": "research",
+      "label": "Research Lab",
+      "tagline": "Research & development",
+      "match": "research|lab",
+      "prefix": "research-",
+      "accent": "#5fd4ff",
+      "floor": ["#18222f", "#1c2836"],
+      "wall": "#2b3a4d",
+      "desk": "#7f93a8",
+      "decor": "lab"
+    }
+  ],
+  "searchSynonyms": {}
+}
