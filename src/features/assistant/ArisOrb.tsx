@@ -2,6 +2,7 @@
 // One click on the button (or the space bar) to talk, a second one to send. With no agent selected, you talk to Aris
 // (campus state, documentation, memory). With an agent selected in the city, the request becomes a task for it, after confirmation.
 // The "Voix" tab holds the settings (microphone, voice, rules) and the test tools.
+import type { UiCommand } from "../../lib/ui-events";
 import { VoiceListener } from "../../voice/listener";
 import { faThumbsDown, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -89,9 +90,12 @@ export function ArisOrb({
   orbKind = "ring",
   floating = false,
   micMuted = false,
+  onUi,
 }: {
   /** Microphone kill switch: Aris cannot hear, but keeps answering and working. */
   micMuted?: boolean;
+  /** Orders for the window ("open the browser"): carried out by the shell. */
+  onUi?: (ui: UiCommand) => void;
   /** "core": the Aris core (home view); "ring": the circular equalizer (city view). */
   orbKind?: "core" | "ring";
   /** Chat floating over the view (home, city): no scrollbar, width follows the content. */
@@ -329,6 +333,7 @@ export function ArisOrb({
         { role: "assistant" as const, content: String(d2.text).slice(0, 600) },
       ].slice(-20);
       patch(id, { aris: d2.text, sources: d2.sources, serverId: d2.turnId });
+      if (d2.ui) onUi?.(d2.ui as UiCommand);
       await sayAloud(d2.speech ?? d2.text); // the spoken version carries the intonation; the chat keeps the plain text
     } catch (e) {
       setTurns((t) => (t.some((x) => x.id === id) ? t : [...t, { id, you: "…", aris: null, error: null }]));

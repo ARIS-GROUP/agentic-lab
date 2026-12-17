@@ -6,9 +6,10 @@ import { BrowserPanel } from "../features/home/BrowserPanel";
 import { FloatPanel } from "../features/home/FloatPanel";
 import { CampusWidgets, SystemWidgets } from "../features/home/HomeWidgets";
 import type { Tool, Widget } from "../features/home/prefs";
-import { SettingsPanel } from "../features/home/SettingsPanel";
+import { SettingsPage } from "../features/settings/SettingsPage";
 import { ToolDock } from "../features/home/ToolDock";
 import { VideoPanel } from "../features/home/VideoPanel";
+import { VoicePicker } from "../features/voice/VoicePicker";
 import type { View } from "./navigation";
 
 /** Home view: the Aris core, the widgets, the floating panels and the tool dock. */
@@ -105,21 +106,20 @@ export function HomeView({
       >
         <VideoPanel />
       </FloatPanel>
-      <FloatPanel
-        id="settings"
-        title="Réglages"
-        open={panels.settings}
-        onClose={() => togglePanel("settings")}
-        className="float-settings"
-      >
-        <SettingsPanel
+      {panels.settings && (
+        <SettingsPage
           widgets={widgets}
           onToggleWidget={toggleWidget}
           micMuted={micMuted}
           onToggleMic={toggleMic}
-          onOpenVoice={() => switchView("voice")}
+          onOpenVoice={() => {
+            togglePanel("settings");
+            switchView("voice");
+          }}
+          onClose={() => togglePanel("settings")}
         />
-      </FloatPanel>
+      )}
+      <VoicePicker />
       {/* Tool dock, macOS style: opens and closes the panels above. */}
       <ToolDock panels={panels} togglePanel={togglePanel} />
     </main>

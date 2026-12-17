@@ -1,3 +1,4 @@
+import { openUrlIn } from "../lib/ui-events";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -42,7 +43,7 @@ export function App() {
   const [micMuted, setMicMuted] = useState(() => localStorage.getItem(MIC_KEY) === "1");
   const toggleMic = () => setMicMuted((m) => (localStorage.setItem(MIC_KEY, m ? "0" : "1"), !m));
   // Home tools opened from the dock (each one remembers whether it is open).
-  const { panels, togglePanel, widgets, toggleWidget } = useHomePanels();
+  const { panels, togglePanel, setPanel, widgets, toggleWidget } = useHomePanels();
   const [view, setView] = useState<View>(() => {
     const v = localStorage.getItem(VIEW_KEY);
     return v === "console" || v === "voice" || v === "activity" || v === "city" ? v : "home";
@@ -307,6 +308,15 @@ export function App() {
         chatHost={chatHost}
         floating={!isBeta}
         micMuted={micMuted}
+        onUi={(ui) => {
+          // Panels live on the home view: go there first.
+          if (view !== "home") switchView("home");
+          setPanel(ui.panel, ui.open);
+          if (ui.url && (ui.panel === "browser" || ui.panel === "video")) {
+            const panel = ui.panel;
+            setTimeout(() => openUrlIn(panel, ui.url!), 60);
+          }
+        }}
       />
     </div>
   );

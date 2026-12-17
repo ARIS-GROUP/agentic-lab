@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { onOpenUrl } from "../../lib/ui-events";
+import { useEffect, useState } from "react";
 import { withScheme } from "../../lib/url";
 
 /** YouTube link → privacy-friendly embed address; any other address is played as a media file. */
@@ -14,6 +15,15 @@ export function VideoPanel() {
   const [url, setUrl] = useState(() => localStorage.getItem("agenticlab.video.url.v1") ?? "");
   const [input, setInput] = useState(url);
   const src = videoSource(url);
+  useEffect(
+    () =>
+      onOpenUrl("video", (raw) => {
+        localStorage.setItem("agenticlab.video.url.v1", raw.trim());
+        setUrl(raw.trim());
+        setInput(raw.trim());
+      }),
+    [],
+  );
   const go = (e: React.FormEvent) => {
     e.preventDefault();
     localStorage.setItem("agenticlab.video.url.v1", input.trim());

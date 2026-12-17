@@ -35,5 +35,12 @@ export function useHomePanels() {
       localStorage.setItem(PANELS_KEY, JSON.stringify(next));
       return next;
     });
-  return { panels, togglePanel, widgets, toggleWidget };
+  const setPanel = (id: Tool, open: boolean) =>
+    setPanels((p) => {
+      if (p[id] === open) return p;
+      const next = { ...p, [id]: open };
+      localStorage.setItem(PANELS_KEY, JSON.stringify(next));
+      return next;
+    });
+  return { panels, togglePanel, setPanel, widgets, toggleWidget };
 }

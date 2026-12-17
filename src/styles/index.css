@@ -17,6 +17,8 @@
 @import "./tasks.css";
 @import "./activity.css";
 @import "./images.css";
+@import "./voice-picker.css";
+@import "./settings-page.css";
 @import "./assistant/orb.css";
 @import "./shell/titlebar-frame.css";
 @import "./assistant/orb-sizes.css";
@@ -36,4 +38,3 @@
 @import "./home/tool-dock.css";
 @import "./shell/titlebar.css";
 @import "./assistant/chat-verdict.css";
-@import "./home/settings.css";
