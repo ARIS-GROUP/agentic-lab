@@ -248,7 +248,7 @@ export function ArisOrb({
       listenerFailed.current = true;
       setMicErr(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Accès au micro refusé : autorise-le puis réessaie."
+          ? "Accès au micro refusé : vérifie Réglages, Micro et écoute."
           : "Écoute automatique indisponible : enregistrement manuel.",
       );
     }
@@ -266,7 +266,7 @@ export function ArisOrb({
     } catch (e) {
       setMicErr(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Accès au micro refusé : autorise-le puis réessaie."
+          ? "Accès au micro refusé : vérifie Réglages, Micro et écoute."
           : "Micro indisponible.",
       );
       return false;

@@ -1,6 +1,7 @@
 // Settings, as a full page in the style of GNOME / Ubuntu Settings: categories on the left,
 // grouped rows ("boxed lists") on the right. Every change applies at once.
 import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -202,11 +203,79 @@ function MicPage({ micMuted, onToggleMic }: { micMuted: boolean; onToggleMic: ()
           <Switch on={wake} onChange={toggleWake} label="Mot d'éveil" />
         </Row>
       </Group>
+      <MicAccess />
       <Group
         title="Fin de phrase"
         hint="L'écoute s'arrête seule environ 0,8 seconde après ta dernière parole, si le modèle de détection est installé."
       />
     </>
+  );
+}
+
+interface WindowsMic {
+  device: boolean | null;
+  apps: boolean | null;
+  desktop: boolean | null;
+}
+
+/** Who lets Aris use the microphone: the app itself (no prompt at every launch), and Windows. */
+function MicAccess() {
+  const [auto, setAuto] = useState<boolean | null>(null);
+  const [win, setWin] = useState<WindowsMic | null>(null);
+  const check = () => {
+    invoke<boolean>("mic_auto").then(setAuto, () => setAuto(null));
+    invoke<WindowsMic>("mic_windows_status").then(setWin, () => setWin(null));
+  };
+  useEffect(check, []);
+  const toggle = () => {
+    const next = !auto;
+    invoke("set_mic_auto", { value: next }).then(
+      () => setAuto(next),
+      () => {},
+    );
+  };
+  const blocked = win
+    ? [
+        win.device === false && "l'accès au micro de l'appareil",
+        win.apps === false && "l'accès des applications au micro",
+        win.desktop === false && "l'accès des applications de bureau au micro",
+      ].filter(Boolean)
+    : [];
+  return (
+    <Group
+      title="Autorisations"
+      hint="Ces réglages n'existent que dans l'application de bureau, pas dans un navigateur."
+    >
+      <Row
+        title="Donner le micro à Aris sans demander"
+        subtitle="AgenticLab autorise lui-même le micro pour sa propre page : la fenêtre de demande ne revient plus à chaque lancement."
+      >
+        {auto === null ? (
+          <span className="dim">indisponible</span>
+        ) : (
+          <Switch on={auto} onChange={toggle} label="Micro sans demander" />
+        )}
+      </Row>
+      <Row
+        title="Windows"
+        subtitle={
+          !win
+            ? "État inconnu."
+            : blocked.length
+              ? `Bloqué par Windows : ${blocked.join(", ")}. Active-le dans les réglages de confidentialité.`
+              : "Windows autorise le micro pour AgenticLab."
+        }
+      >
+        <span className="pref-actions">
+          <button className="tool" onClick={check}>
+            Vérifier
+          </button>
+          <button className="tool" onClick={() => invoke("open_mic_settings").catch(() => {})}>
+            Réglages Windows
+          </button>
+        </span>
+      </Row>
+    </Group>
   );
 }
 

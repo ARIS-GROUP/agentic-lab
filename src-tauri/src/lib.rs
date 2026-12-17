@@ -1,3 +1,4 @@
+mod mic;
 mod model;
 mod monitor;
 
@@ -43,8 +44,19 @@ pub fn run() {
                 .build(),
         )
         .manage(shared)
-        .invoke_handler(tauri::generate_handler![get_snapshot, set_always_on_top])
+        .invoke_handler(tauri::generate_handler![
+            get_snapshot,
+            set_always_on_top,
+            mic::mic_auto,
+            mic::set_mic_auto,
+            mic::mic_windows_status,
+            mic::open_mic_settings
+        ])
         .setup(move |app| {
+            // The microphone is granted to the app's own page: no WebView2 prompt at every launch.
+            if let Some(w) = app.get_webview_window("main") {
+                mic::grant_own_microphone(&w);
+            }
             let show = MenuItem::with_id(app, "show", "Afficher AgenticLab", true, None::<&str>)?;
             let top = CheckMenuItem::with_id(
                 app,

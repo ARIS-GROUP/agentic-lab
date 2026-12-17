@@ -28,6 +28,11 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 sysinfo = { version = "0.40.3", default-features = false, features = ["system"] }
 
+# Same versions as Tauri's own: the microphone permission of the WebView2 page, the Windows privacy settings.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Registry"] }
+
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

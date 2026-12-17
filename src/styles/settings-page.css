@@ -288,3 +288,9 @@
   font-weight: 700;
   color: var(--a-text);
 }
+
+.pref-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
