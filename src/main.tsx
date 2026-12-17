@@ -6,6 +6,10 @@ import { SettingsWindow } from "./app/SettingsWindow";
 import { WebBar } from "./app/WebBar";
 import type { SettingsPageId } from "./features/settings/SettingsPage";
 import { loadAppConfig } from "./core/config";
+import { followTheme } from "./core/theme";
+
+// Colours of the chosen theme, before the first render (and in step with the other windows).
+followTheme();
 import "./styles/index.css";
 
 // Studios, director name and brand come from the local configuration: load it before the first render.

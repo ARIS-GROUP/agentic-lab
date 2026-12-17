@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { appConfig } from "../../core/config";
 import { MAX_LOGO, readBrand, saveBrand, useBrand } from "../../core/brand";
+import { saveTheme, THEMES, useTheme } from "../../core/theme";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -691,6 +692,52 @@ function ModelPage() {
   );
 }
 
+/** Theme of the app: a set of colours that go together, and the accent on its own if wanted. */
+function ThemeGroup() {
+  const choice = useTheme();
+  const current = THEMES.find((t) => t.id === choice.id) ?? THEMES[0];
+  return (
+    <Group title="Thème" hint="Fond, panneaux, barre de titre, textes et boutons changent ensemble, tout de suite.">
+      <div className="theme-grid">
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            className={`theme-card ${t.id === current.id ? "on" : ""}`}
+            onClick={() => saveTheme({ id: t.id, accent: "" })}
+            aria-pressed={t.id === current.id}
+            style={{ background: t.bg, color: t.text, borderColor: t.id === current.id ? t.accent : t.border }}
+          >
+            <span className="theme-bar" style={{ background: t.topbar }} />
+            <span className="theme-body">
+              <span className="theme-panel" style={{ background: t.surface2, borderColor: t.border }}>
+                <i style={{ background: t.accent }} />
+                <i style={{ background: t.muted }} />
+              </span>
+            </span>
+            <span className="theme-name">{t.label}</span>
+          </button>
+        ))}
+      </div>
+      <Row title="Couleur d'accent" subtitle={choice.accent ? "Choisie à la main" : `Celle du thème ${current.label}`}>
+        <span className="pref-actions">
+          <input
+            type="color"
+            className="pref-color"
+            value={choice.accent || current.accent}
+            onChange={(e) => saveTheme({ id: current.id, accent: e.target.value })}
+            aria-label="Couleur d'accent"
+          />
+          {choice.accent && (
+            <button className="pref-button" onClick={() => saveTheme({ id: current.id, accent: "" })}>
+              Celle du thème
+            </button>
+          )}
+        </span>
+      </Row>
+    </Group>
+  );
+}
+
 /** Personalisation: the app's name and logo, shown in the title bar. Applied at once. */
 function CustomPage() {
   const brand = useBrand();
@@ -750,12 +797,16 @@ function CustomPage() {
           />
         </Row>
         {err && <p className="pref-hint pref-err">{err}</p>}
-        <Row title="Revenir aux valeurs d'origine">
+      </Group>
+      <ThemeGroup />
+      <Group>
+        <Row title="Revenir aux valeurs d'origine" subtitle="Nom, logo et thème">
           <button
             className="pref-button"
             onClick={() => {
               setName("");
               saveBrand({ name: "", logo: "" });
+              saveTheme({ id: "nuit", accent: "" });
             }}
           >
             Réinitialiser

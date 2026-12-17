@@ -462,7 +462,7 @@
 }
 
 .eq {
-  --eq: #4c9dff;
+  --eq: var(--a-accent);
   min-width: 0;
   overflow: hidden;
   display: grid;
