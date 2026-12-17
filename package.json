@@ -1,7 +1,7 @@
 {
   "name": "agenticlab",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "A live campus for your Claude Code sessions: see what every agent is doing, and talk to them.",
   "license": "MIT",
   "repository": {

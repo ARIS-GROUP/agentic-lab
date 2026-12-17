@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-17
+
+### Changed
+
+- Aris is more communicative: a soft chime as soon as he takes a request, a wait sentence after 650 ms in
+  French or English, spoken steps for the campus, tasks, documentation, time and weather, and a composed,
+  lively style that says what he checked and offers the next step.
+
+### Fixed
+
+- "Add a rule that …" and "ajoute une règle : …" are saved as rules instead of only being claimed.
+- The Home chat panel fits its tables to its width instead of cutting them, and opens larger.
+
 ## [0.3.1] - 2026-12-17
 
 ### Fixed
