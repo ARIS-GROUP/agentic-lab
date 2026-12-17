@@ -136,3 +136,28 @@ export function parseMoveOrder(said) {
     );
   return m ? { lab: m[6].trim() } : null;
 }
+
+/**
+ * The city named at the end of a question ("quelle heure est-il à New York ?", "what time is it in Tokyo"),
+ * or "" when none is named.
+ */
+export function cityIn(said) {
+  const m =
+    /(?:(?:^|\s)(?:à|a|au|aux|en|de|sur|pour|in|at|for)\s+)([A-ZÀ-Ý][\p{L}'’-]+(?:[ -][A-ZÀ-Ý][\p{L}'’-]+){0,3})\s*[?.!]*\s*$/u.exec(
+      String(said ?? "").trim(),
+    );
+  return m?.[1] ?? "";
+}
+
+/** "Parle avec la voix de Will", "prends la voix de Sarah", "use Brian's voice": the voice name, or null. */
+export function parseVoiceRequest(said) {
+  const s = String(said ?? "").trim();
+  const m =
+    /\b(?:voix|voice)\s+(?:de\s+|d['’]\s*|of\s+)?([\p{L}][\p{L}'’-]{1,24})/iu.exec(s) ||
+    /\b(?:use|take|switch to)\s+([\p{L}][\p{L}'’-]{1,24})['’]s\s+voice\b/iu.exec(s);
+  if (!m) return null;
+  const name = m[1];
+  // "la voix de ton choix", "voice of yours": not a name.
+  if (/^(la|le|les|ton|ta|tes|ma|mon|sa|son|une|un|the|a|your|my|his|her|yours)$/i.test(name)) return null;
+  return name;
+}

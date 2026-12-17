@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weatherLabel, weatherSentence } from "../weather.mjs";
+import { timeSentence, weatherLabel, weatherSentence } from "../weather.mjs";
 
 describe("weatherLabel", () => {
   it("describes a WMO code in French or in English", () => {
@@ -32,6 +32,17 @@ describe("weatherSentence", () => {
     );
     expect(weatherSentence("Lyon", forecast, true)).toBe(
       "In Lyon it is 12 degrees, light rain, feels like 9, wind 14 km/h. Today 5 to 12, 70% chance of rain. Tomorrow: variable, 4 to 10.",
+    );
+  });
+});
+
+describe("timeSentence", () => {
+  const at = new Date("2026-12-17T21:58:00Z");
+  it("gives the time of the city's time zone, not the PC's", () => {
+    expect(timeSentence("Toronto", "America/Toronto", true, at)).toBe("In Toronto it is 16:58.");
+    expect(timeSentence("Toronto", "America/Toronto", false, at)).toBe("À Toronto, il est 16 heures 58.");
+    expect(timeSentence("Tokyo", "Asia/Tokyo", false, new Date("2026-12-17T21:00:00Z"))).toBe(
+      "À Tokyo, il est 6 heures.",
     );
   });
 });

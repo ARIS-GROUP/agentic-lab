@@ -8,6 +8,8 @@ import {
   parseFeedback,
   parseMoveOrder,
   parseUiCommand,
+  cityIn,
+  parseVoiceRequest,
 } from "../phrases.mjs";
 
 describe("parseRememberCommand", () => {
@@ -216,4 +218,25 @@ describe("parseMoveOrder", () => {
     "not a move: %s",
     (said) => expect(parseMoveOrder(said)).toBeNull(),
   );
+});
+
+describe("cityIn", () => {
+  it("finds the city at the end of a question", () => {
+    expect(cityIn("What time is it in Toronto?")).toBe("Toronto");
+    expect(cityIn("Quelle heure est-il à New York ?")).toBe("New York");
+    expect(cityIn("quelle heure est-il")).toBe("");
+  });
+});
+
+describe("parseVoiceRequest", () => {
+  it("reads the name of the voice asked for", () => {
+    expect(parseVoiceRequest("Je veux que tu parles avec la voix de Will et en anglais.")).toBe("Will");
+    expect(parseVoiceRequest("Prends la voix d'Alice")).toBe("Alice");
+    expect(parseVoiceRequest("Use Brian's voice")).toBe("Brian");
+    expect(parseVoiceRequest("Switch to the voice of Sarah")).toBe("Sarah");
+  });
+  it("ignores sentences that name no voice", () => {
+    expect(parseVoiceRequest("Mets la voix de ton choix")).toBeNull();
+    expect(parseVoiceRequest("Quelle heure est-il ?")).toBeNull();
+  });
 });

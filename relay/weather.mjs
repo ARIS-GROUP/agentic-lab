@@ -73,15 +73,33 @@ export function weatherSentence(place, w, en) {
     : `À ${place}, il fait ${r(c.temperature_2m)} degrés, ${weatherLabel(c.weather_code, en) ?? "temps variable"}, ressenti ${r(c.apparent_temperature)}, vent ${r(c.wind_speed_10m)} km/h. Aujourd'hui de ${r(d.temperature_2m_min[0])} à ${r(d.temperature_2m_max[0])}, ${d.precipitation_probability_max[0]} % de risque de pluie. Demain : ${weatherLabel(d.weather_code[1], en) ?? "temps variable"}, de ${r(d.temperature_2m_min[1])} à ${r(d.temperature_2m_max[1])}.`;
 }
 
-/** Forecast for a city: { place, text }, or null when the city is unknown. */
-export async function weatherFor(city, en) {
+/** A city's position and time zone (Open-Meteo geocoding), or null when it is unknown. */
+async function placeOf(city, en) {
   const g = await (
     await fetch(
       `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=${en ? "en" : "fr"}`,
       { signal: AbortSignal.timeout(8000) },
     )
   ).json();
-  const loc = g.results?.[0];
+  return g.results?.[0] ?? null;
+}
+
+/** The time in a time zone, as Aris says it. */
+export function timeSentence(place, timeZone, en, now = new Date()) {
+  const hm = now.toLocaleTimeString(en ? "en-GB" : "fr-FR", { hour: "numeric", minute: "2-digit", timeZone });
+  return en ? `In ${place} it is ${hm}.` : `À ${place}, il est ${hm.replace(":", " heures ").replace(/ 00$/, "")}.`;
+}
+
+/** The time in a city: { place, text }, or null when the city is unknown. */
+export async function timeIn(city, en) {
+  const loc = await placeOf(city, en);
+  if (!loc?.timezone) return null;
+  return { place: loc.name, text: timeSentence(loc.name, loc.timezone, en) };
+}
+
+/** Forecast for a city: { place, text }, or null when the city is unknown. */
+export async function weatherFor(city, en) {
+  const loc = await placeOf(city, en);
   if (!loc) return null;
   const w = await (
     await fetch(

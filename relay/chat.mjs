@@ -23,14 +23,24 @@ import {
   searchImages,
   searchVideos,
 } from "./media.mjs";
-import { arisSettings, memoryForAris, rememberCommand, saveArisSettings, voicePref } from "./memory.mjs";
+import { arisSettings, memoryForAris, rememberCommand, saveArisSettings, saveVoicePref, voicePref } from "./memory.mjs";
 import { namedIn, resolveAgents } from "./names.mjs";
-import { composeMessage, NO, YES, parseFeedback, parseMoveOrder, parseUiCommand } from "./phrases.mjs";
+import {
+  cityIn,
+  composeMessage,
+  NO,
+  YES,
+  parseFeedback,
+  parseMoveOrder,
+  parseUiCommand,
+  parseVoiceRequest,
+} from "./phrases.mjs";
+import { elevenFetch } from "./speech.mjs";
 import { siteOf, systemPrompt } from "./prompt.mjs";
 import { addTaskFor, dispatchTasks, saveTasks } from "./tasks.mjs";
 import { flat, norm, oneLine, tokens } from "./text.mjs";
 import { machineState, searchKey, webSearch } from "./tools.mjs";
-import { weatherFor } from "./weather.mjs";
+import { timeIn, weatherFor } from "./weather.mjs";
 
 // ───────────────────────── Conversation state ─────────────────────────
 /** Aris as conductor: a send to several agents waits for the director's "yes" before leaving. */
@@ -114,13 +124,31 @@ async function personalAssistant({ said, en, tr, dry, reply }) {
   const q = ` ${norm(said).replace(/['’-]/g, " ")} `;
   const now = new Date(),
     loc = en ? "en-GB" : "fr-FR";
-  if (/ (quelle heure|il est quelle heure|l heure qu il est|what time|what s the time) /.test(q))
+  if (/ (quelle heure|il est quelle heure|l heure qu il est|what time|what s the time) /.test(q)) {
+    // "Quelle heure est-il à Toronto ?": the time over there, not the PC's.
+    const place = cityIn(said);
+    if (place)
+      try {
+        const t = await timeIn(place, en);
+        return reply(
+          t ? t.text : tr(`Je ne trouve pas la ville ${place}.`, `I can't find the city ${place}.`),
+          {},
+          t ? "" : "desole",
+        );
+      } catch {
+        return reply(
+          tr("Je n'arrive pas à trouver l'heure de cette ville.", "I can't get the time of that city."),
+          {},
+          "desole",
+        );
+      }
     return reply(
       tr(
         `Il est ${now.toLocaleTimeString(loc, { hour: "numeric", minute: "2-digit" }).replace(":", " heures ").replace(/ 00$/, "")}.`,
         `It is ${now.toLocaleTimeString(loc, { hour: "numeric", minute: "2-digit" })}.`,
       ),
     );
+  }
   if (/ (quel jour|quelle date|on est le combien|what day|what s the date|today s date) /.test(q))
     return reply(
       tr(
@@ -140,11 +168,7 @@ async function personalAssistant({ said, en, tr, dry, reply }) {
     );
   const bareCity = Date.now() - askedCity < 60_000 && said.trim().split(/\s+/).length <= 4;
   if (!wantsWeather && !bareCity) return null;
-  const m =
-    /(?:(?:^|\s)(?:à|a|au|aux|en|de|sur|pour|in|at|for)\s+)([A-ZÀ-Ý][\p{L}'’-]+(?:[ -][A-ZÀ-Ý][\p{L}'’-]+){0,3})\s*[?.!]*\s*$/u.exec(
-      said.trim(),
-    );
-  const city = m?.[1] || (bareCity ? said.trim().replace(/[?.!]+$/, "") : "") || arisSettings().ville || "";
+  const city = cityIn(said) || (bareCity ? said.trim().replace(/[?.!]+$/, "") : "") || arisSettings().ville || "";
   if (!city) {
     askedCity = Date.now();
     return reply(tr("Pour quelle ville ?", "For which city?"), {}, "curieux");
@@ -158,6 +182,36 @@ async function personalAssistant({ said, en, tr, dry, reply }) {
   } catch {
     return reply(tr("Le service météo ne répond pas.", "The weather service is not answering."), {}, "desole");
   }
+}
+
+/** "Parle avec la voix de Will": the ElevenLabs voice of that name becomes Aris's voice, at once. */
+async function switchVoice({ said, tr, dry, reply }) {
+  const wanted = parseVoiceRequest(said);
+  if (!wanted) return null;
+  let voices;
+  try {
+    const r = await elevenFetch("/v1/voices");
+    voices = (await r.json()).voices || [];
+  } catch {
+    return reply(
+      tr("Je n'arrive pas à joindre les voix ElevenLabs.", "I can't reach the ElevenLabs voices."),
+      {},
+      "desole",
+    );
+  }
+  const key = norm(wanted);
+  const first = (v) => norm(String(v.name || "").split(/[\s-]/)[0]);
+  const v = voices.find((x) => first(x) === key) || voices.find((x) => norm(String(x.name || "")).startsWith(key));
+  if (!v)
+    return reply(tr(`Je n'ai pas de voix qui s'appelle ${wanted}.`, `I have no voice called ${wanted}.`), {}, "desole");
+  const name = String(v.name).split(/[\s-]/)[0];
+  if (!dry) saveVoicePref({ voice: `elevenlabs:${v.voice_id}`, name });
+  return reply(
+    tr(`C'est fait, je parle maintenant avec la voix de ${name}.`, `Done, I now speak with ${name}'s voice.`),
+    {
+      voice: name,
+    },
+  );
 }
 
 /** "Remember that …" / "New rule: …": written down as is. */
@@ -709,6 +763,7 @@ async function answer(turn) {
     ["media", () => media(turn)],
     ["ui", () => uiCommand(turn)],
     ["tools", () => personalAssistant(turn)],
+    ["voice", () => switchVoice(turn)],
     ["remember", () => remember(turn)],
   ];
   for (const [step, run] of early) {
