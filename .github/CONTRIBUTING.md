@@ -27,6 +27,13 @@ cargo test --manifest-path src-tauri/Cargo.toml   # when Rust code changed
 
 `pnpm format` fixes formatting for you.
 
+## Versions
+
+The version lives in the `VERSION` file at the root (kept equal in `package.json`, `src-tauri/Cargo.toml`
+and `src-tauri/tauri.conf.json`). Every release raises it and adds a section to `docs/changelog.md`.
+Running copies compare it with the published one and show an update button in the title bar; updating
+stays manual (`git pull`, then `pnpm install`).
+
 ## What makes a change easy to merge
 
 - **One purpose per pull request.** A bug fix, a feature or a refactor, not all three.

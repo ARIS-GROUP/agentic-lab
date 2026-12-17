@@ -29,6 +29,7 @@ import {
 import { addTask, applyTaskAction, dispatchTasks, saveTasks, tasks } from "./tasks.mjs";
 import { oneLine } from "./text.mjs";
 import { searchKey } from "./tools.mjs";
+import { versionStatus } from "./version.mjs";
 
 const readBody = (req, max = 20_000_000) =>
   new Promise((resolve, reject) => {
@@ -233,6 +234,7 @@ const ROUTES = [
       placements: CONFIG.placements && typeof CONFIG.placements === "object" ? CONFIG.placements : {},
     }),
   ],
+  ["/version", null, versionStatus],
   ["/warm", null, () => (void warmChat(), { ok: true })],
   ["/search", null, search],
   ["/clienterror", "POST", clientError],

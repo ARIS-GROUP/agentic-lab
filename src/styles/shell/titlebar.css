@@ -158,6 +158,71 @@
   color: var(--a-danger);
 }
 
+/* Update: a green arrow when a newer version is published; the panel tells how to update. */
+.tb-update {
+  position: relative;
+}
+
+.tb-icon.update {
+  color: var(--a-ok);
+  background: color-mix(in srgb, var(--a-ok) 16%, transparent);
+  animation: tb-update 2.4s ease-in-out infinite;
+}
+
+@keyframes tb-update {
+  50% {
+    background: color-mix(in srgb, var(--a-ok) 28%, transparent);
+  }
+}
+
+.tb-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  width: 320px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(12, 16, 23, 0.97);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--a-ink) / 0.08),
+    0 16px 40px rgba(0, 0, 0, 0.5);
+  color: var(--a-text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tb-pop p {
+  margin: 0;
+  color: var(--a-muted);
+}
+
+.tb-pop pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  user-select: text;
+}
+
+.tb-pop-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-icon.update {
+    animation: none;
+  }
+}
+
 .titlebar .winctl {
   margin-left: 0;
 }

@@ -12,6 +12,7 @@ import { appConfig } from "../core/config";
 import type { AgentView } from "../core/types";
 import { clock } from "../lib/format";
 import { WindowControls } from "../components/WindowControls";
+import { UpdateButton } from "./UpdateButton";
 import { BETA_KEY, type View } from "../views/navigation";
 
 /** Top bar of the frameless window: brand, section tabs, summary, tools and window buttons. */
@@ -124,6 +125,7 @@ export function TitleBar({
         >
           <FontAwesomeIcon icon={faThumbtack} />
         </button>
+        <UpdateButton />
       </div>
       <WindowControls />
     </header>

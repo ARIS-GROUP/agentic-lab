@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+### Added
+
+- Aris shows images found on the web, numbered and driven by voice, and plays music or videos from YouTube
+  (pause, resume, volume), with the music lowered while you talk to him.
+- Aris moves an agent to another lab by voice; the agent walks there on the map. Aris stands next to the
+  director as the relay.
+- The microphone is granted by the app itself: no permission prompt at every launch (can be turned off).
+- Large clock (digital or analog), a tabbed campus card, resizable floating panels.
+- A `VERSION` file, and a title bar button that tells when a newer version is published.
+- `placements` in the configuration file puts an agent in a lab by session name.
+
+### Changed
+
+- Studios are called labs. Agents stay at their desks, including when their session is closed.
+- Vehicles come in five models and drive to the edge of the land.
+
+## [0.1.0] - 2026-12-16
+
+
 ### Added
 
 - First open-source release under the MIT license.
