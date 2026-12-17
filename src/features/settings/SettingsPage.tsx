@@ -1,13 +1,16 @@
 // Settings, as a full page in the style of GNOME / Ubuntu Settings: categories on the left,
 // grouped rows ("boxed lists") on the right. Every change applies at once.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { appConfig } from "../../core/config";
+import { MAX_LOGO, readBrand, saveBrand, useBrand } from "../../core/brand";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCircleInfo,
   faHouse,
   faMicrochip,
+  faPalette,
   faMicrophone,
   faScrewdriverWrench,
   faUpRightFromSquare,
@@ -20,10 +23,11 @@ import { saveMachinePrefs, useMachinePrefs } from "../home/machinePrefs";
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
 
-export type SettingsPageId = "home" | "voice" | "model" | "tools" | "mic" | "about";
+export type SettingsPageId = "home" | "custom" | "voice" | "model" | "tools" | "mic" | "about";
 type Page = SettingsPageId;
 const PAGES: { id: Page; label: string; icon: IconDefinition }[] = [
   { id: "home", label: "Accueil", icon: faHouse },
+  { id: "custom", label: "Personnalisation", icon: faPalette },
   { id: "voice", label: "Voix d'Aris", icon: faWaveSquare },
   { id: "model", label: "Modèle d'Aris", icon: faMicrochip },
   { id: "tools", label: "Outils de la voix", icon: faScrewdriverWrench },
@@ -122,6 +126,7 @@ export function SettingsPage({
             ) : (
               <>
                 {page === "home" && <HomePage widgets={widgets} onToggleWidget={onToggleWidget} />}
+                {page === "custom" && <CustomPage />}
                 {page === "voice" && <VoicePage onOpenVoice={() => go("tools")} />}
                 {page === "model" && <ModelPage />}
                 {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
@@ -457,6 +462,11 @@ const SETTINGS_INDEX: { page: Page; title: string; words: string }[] = [
   { page: "home", title: "Format 12 heures, secondes, date", words: "heure am pm secondes date" },
   { page: "home", title: "Widget Machine : carte graphique, disques", words: "gpu disque processeur memoire" },
   { page: "home", title: "Position des panneaux", words: "replacer panneaux fenetres position" },
+  {
+    page: "custom",
+    title: "Personnalisation : nom et logo de l'application",
+    words: "nom logo marque studio lab titre image personnaliser",
+  },
   { page: "voice", title: "Voix d'Aris : choisir une voix", words: "voix homme femme elevenlabs parler" },
   {
     page: "model",
@@ -659,6 +669,81 @@ function ModelPage() {
           ))}
         </Group>
       )}
+    </>
+  );
+}
+
+/** Personalisation: the app's name and logo, shown in the title bar. Applied at once. */
+function CustomPage() {
+  const brand = useBrand();
+  const [name, setName] = useState(brand.name);
+  const [err, setErr] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const pick = (f: File | undefined) => {
+    if (!f) return;
+    if (!/^image\/(png|jpeg|webp|svg\+xml|gif)$/.test(f.type))
+      return setErr("Choisis une image PNG, JPG, WebP, SVG ou GIF.");
+    const r = new FileReader();
+    r.onload = () => {
+      const url = String(r.result ?? "");
+      if (url.length > MAX_LOGO) return setErr("Image trop lourde : 400 Ko au plus.");
+      setErr(null);
+      saveBrand({ ...readBrand(), logo: url });
+    };
+    r.readAsDataURL(f);
+  };
+  return (
+    <>
+      <Group title="Application" hint="Le nom et le logo s'affichent en haut à gauche de la fenêtre.">
+        <Row title="Nom" subtitle={`Par défaut : ${appConfig.brand.name}`}>
+          <input
+            className="pref-input"
+            value={name}
+            maxLength={32}
+            placeholder={appConfig.brand.name}
+            aria-label="Nom de l'application"
+            onChange={(e) => {
+              setName(e.target.value);
+              saveBrand({ ...readBrand(), name: e.target.value });
+            }}
+          />
+        </Row>
+        <Row title="Logo" subtitle="Une image carrée de préférence, 400 Ko au plus">
+          <span className="pref-actions">
+            {brand.logo && <img className="pref-logo" src={brand.logo} alt="Logo actuel" />}
+            <button className="pref-button" onClick={() => file.current?.click()}>
+              {brand.logo ? "Changer" : "Envoyer un logo"}
+            </button>
+            {brand.logo && (
+              <button className="pref-button" onClick={() => saveBrand({ ...readBrand(), logo: "" })}>
+                Retirer
+              </button>
+            )}
+          </span>
+          <input
+            ref={file}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+            hidden
+            onChange={(e) => {
+              pick(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </Row>
+        {err && <p className="pref-hint pref-err">{err}</p>}
+        <Row title="Revenir aux valeurs d'origine">
+          <button
+            className="pref-button"
+            onClick={() => {
+              setName("");
+              saveBrand({ name: "", logo: "" });
+            }}
+          >
+            Réinitialiser
+          </button>
+        </Row>
+      </Group>
     </>
   );
 }

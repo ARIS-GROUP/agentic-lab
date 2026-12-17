@@ -307,3 +307,11 @@
     transition: none;
   }
 }
+
+/* The logo chosen in Settings > Personnalisation, left of the app's name. */
+.tb-brand .brand-logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 4px;
+}

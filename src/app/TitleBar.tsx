@@ -11,6 +11,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { appConfig } from "../core/config";
+import { brandName, useBrand } from "../core/brand";
 import type { AgentView } from "../core/types";
 import { clock } from "../lib/format";
 import { WindowControls } from "../components/WindowControls";
@@ -44,6 +45,7 @@ export function TitleBar({
   onTop: boolean;
   toggleTop: () => void;
 }) {
+  const brand = useBrand();
   // Sections of the application, shown as full-height tabs in the title bar.
   const sections: { id: string; label: string; hint: string; on: boolean; go: () => void; icon: IconDefinition }[] = [
     {
@@ -82,13 +84,9 @@ export function TitleBar({
   return (
     <header className="titlebar" data-tauri-drag-region>
       <div className="tb-brand" data-tauri-drag-region>
-        <svg viewBox="0 0 200 200" className="brand-mark" aria-hidden data-tauri-drag-region>
-          <circle cx="100" cy="100" r="74" className="core-ring core-ring-outer" />
-          <circle cx="100" cy="100" r="46" className="core-ring core-ring-inner" />
-          <circle cx="100" cy="100" r="22" className="core-heart" />
-        </svg>
+        {brand.logo && <img className="brand-logo" src={brand.logo} alt="" data-tauri-drag-region />}
         <span className="brand-name" data-tauri-drag-region>
-          {appConfig.brand.name}
+          {brandName(brand)}
         </span>
         {appConfig.brand.by && (
           <span className="brand-by" data-tauri-drag-region>
