@@ -81,7 +81,7 @@ export function TitleBar({
     },
   ];
   return (
-    <header className="titlebar" data-tauri-drag-region>
+    <header className={`titlebar ${brand.logo ? "with-logo" : ""}`} data-tauri-drag-region>
       <div className="tb-brand" data-tauri-drag-region>
         {/* The logo when one is set, otherwise the name: never both. */}
         {brand.logo ? (

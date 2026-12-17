@@ -309,9 +309,16 @@
 }
 
 /* The logo chosen in Settings > Personnalisation, left of the app's name. */
+/* With a logo, the bar grows to give it room above and below; the buttons still fill its height. */
+.titlebar.with-logo {
+  height: auto;
+  min-height: 44px;
+}
+
 .tb-brand .brand-logo {
   display: block;
-  height: 30px;
+  height: 26px;
+  margin: 9px 0;
   width: auto;
   max-width: 220px;
   object-fit: contain;

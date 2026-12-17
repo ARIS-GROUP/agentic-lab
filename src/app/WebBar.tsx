@@ -12,7 +12,7 @@ export function WebBar({ url }: { url: string }) {
     /* keep the raw text */
   }
   return (
-    <header className="titlebar webbar" data-tauri-drag-region>
+    <header className={`titlebar webbar ${brand.logo ? "with-logo" : ""}`} data-tauri-drag-region>
       <div className="tb-brand" data-tauri-drag-region>
         {/* The logo when one is set, otherwise the name: never both. */}
         {brand.logo ? (
