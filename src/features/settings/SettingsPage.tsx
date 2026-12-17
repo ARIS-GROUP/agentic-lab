@@ -691,7 +691,7 @@ function AboutPage() {
   return (
     <>
       <div className="about-card">
-        <div className="about-name">AgenticLab</div>
+        <div className="about-name brand-name">AgenticLab</div>
         <p className="about-text">
           Un campus vivant pour tes sessions Claude Code : chaque session est un agent à son bureau, rangé dans son lab.
           Aris, l'assistant vocal local, te dit ce qu'ils font et leur transmet tes demandes.
