@@ -50,7 +50,10 @@ export function FloatPanel({
     e.preventDefault();
     const x0 = e.clientX,
       y0 = e.clientY;
-    const move = (m: PointerEvent) => step(m.clientX - x0, m.clientY - y0);
+    // The home view is scaled to the window (CSS zoom): pointer moves are on screen, sizes are not.
+    const el = box.current;
+    const z = el && el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth || 1 : 1;
+    const move = (m: PointerEvent) => step((m.clientX - x0) / z, (m.clientY - y0) / z);
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);

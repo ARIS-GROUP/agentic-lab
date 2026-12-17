@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCircleInfo,
   faHouse,
+  faMicrochip,
   faMicrophone,
   faScrewdriverWrench,
   faUpRightFromSquare,
@@ -19,11 +20,12 @@ import { saveMachinePrefs, useMachinePrefs } from "../home/machinePrefs";
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
 
-export type SettingsPageId = "home" | "voice" | "tools" | "mic" | "about";
+export type SettingsPageId = "home" | "voice" | "model" | "tools" | "mic" | "about";
 type Page = SettingsPageId;
 const PAGES: { id: Page; label: string; icon: IconDefinition }[] = [
   { id: "home", label: "Accueil", icon: faHouse },
   { id: "voice", label: "Voix d'Aris", icon: faWaveSquare },
+  { id: "model", label: "Modèle d'Aris", icon: faMicrochip },
   { id: "tools", label: "Outils de la voix", icon: faScrewdriverWrench },
   { id: "mic", label: "Micro et écoute", icon: faMicrophone },
   { id: "about", label: "À propos", icon: faCircleInfo },
@@ -57,7 +59,11 @@ export function SettingsPage({
   onDetach?: (page: Page) => void;
   onClose: () => void;
 }) {
-  const [page, setPage] = useState<Page>(() => start || (localStorage.getItem(PAGE_KEY) as Page | null) || "home");
+  const [page, setPage] = useState<Page>(() => {
+    // A page that no longer exists (an older version) falls back to the first one.
+    const saved = localStorage.getItem(PAGE_KEY) as Page | null;
+    return start || (saved && PAGES.some((p) => p.id === saved) ? saved : "home");
+  });
   const go = (p: Page) => {
     localStorage.setItem(PAGE_KEY, p);
     setPage(p);
@@ -117,6 +123,7 @@ export function SettingsPage({
               <>
                 {page === "home" && <HomePage widgets={widgets} onToggleWidget={onToggleWidget} />}
                 {page === "voice" && <VoicePage onOpenVoice={() => go("tools")} />}
+                {page === "model" && <ModelPage />}
                 {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
                 {page === "mic" && <MicPage micMuted={micMuted} onToggleMic={onToggleMic} />}
                 {page === "about" && <AboutPage />}
@@ -452,6 +459,11 @@ const SETTINGS_INDEX: { page: Page; title: string; words: string }[] = [
   { page: "home", title: "Position des panneaux", words: "replacer panneaux fenetres position" },
   { page: "voice", title: "Voix d'Aris : choisir une voix", words: "voix homme femme elevenlabs parler" },
   {
+    page: "model",
+    title: "Modèle d'Aris : choisir, installer",
+    words: "modele ollama gemma qwen vram carte graphique llm ia",
+  },
+  {
     page: "tools",
     title: "Outils de la voix : moteurs, essais, modèle local",
     words: "whisper ollama test diagnostic moteur",
@@ -499,6 +511,155 @@ function SearchResults({ found, onPick }: { found: typeof SETTINGS_INDEX; onPick
         </button>
       ))}
     </Group>
+  );
+}
+
+interface ModelInfo {
+  tag: string;
+  label: string;
+  sizeGB: number;
+  vramGB: number;
+  vramSource: string;
+  tier: string;
+  note: string;
+}
+interface ModelsState {
+  active: string;
+  cpuOnly: boolean;
+  ollama: boolean;
+  installed: { name: string; size: number; params: string }[];
+  vramGB: number | null;
+  catalog: ModelInfo[];
+  pulls: Record<string, { status: string; done: number; total: number; error?: string }>;
+}
+
+const FIT_TEXT = { ok: "Tient sur ta carte", tight: "Juste", no: "Trop gros pour ta carte", unknown: "" };
+
+/** The language model of Aris: what fits this machine, switched at once, installed from here. */
+function ModelPage() {
+  const [st, setSt] = useState<ModelsState | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = () =>
+    fetch("/__agenticlab/voice/models")
+      .then((r) => r.json())
+      .then((d: ModelsState) => setSt(d))
+      .catch(() => setErr("Le relais ne répond pas."));
+  useEffect(() => {
+    void load();
+  }, []);
+  // While something downloads, follow its progress.
+  const pulling = !!st && Object.values(st.pulls).some((p) => p.status === "pulling");
+  useEffect(() => {
+    if (!pulling) return;
+    const id = setInterval(() => void load(), 1500);
+    return () => clearInterval(id);
+  }, [pulling]);
+  const post = (what: "use" | "pull", name: string) =>
+    fetch(`/__agenticlab/voice/models/${what}`, { method: "POST", body: JSON.stringify({ name }) })
+      .then((r) => r.json())
+      .then((d: { error?: string }) => {
+        setErr(d.error ?? null);
+        void load();
+      })
+      .catch(() => setErr("Le relais ne répond pas."));
+  if (!st) return <p className="pref-hint">{err ?? "Lecture des modèles…"}</p>;
+  const has = (tag: string) => st.installed.some((m) => m.name === tag);
+  const fit = (m: ModelInfo): keyof typeof FIT_TEXT =>
+    st.vramGB === null ? "unknown" : m.vramGB <= st.vramGB - 0.5 ? "ok" : m.vramGB <= st.vramGB + 1 ? "tight" : "no";
+  const others = st.installed.filter((m) => !st.catalog.some((c) => c.tag === m.name));
+  return (
+    <>
+      <Group
+        hint={
+          st.vramGB
+            ? `Ta carte graphique a ${st.vramGB} Go de mémoire vidéo. Le changement s'applique à la phrase suivante d'Aris.`
+            : "Carte graphique non détectée : les petits modèles tournent aussi sur le processeur, plus lentement."
+        }
+      >
+        <Row
+          title="Modèle utilisé"
+          subtitle={st.ollama ? "Ollama, en local" : "Ollama ne répond pas : lance-le pour changer de modèle"}
+        >
+          <span className="mono">{st.active}</span>
+        </Row>
+      </Group>
+      <Group title="Mode jeu">
+        <Row
+          title="Aris sur le processeur"
+          subtitle="Le modèle tourne sur le processeur et la mémoire vive : la carte graphique reste libre pour tes jeux. Réponses un peu plus lentes ; un petit modèle (Ministral 3 3B, Qwen 3.5 2B) est conseillé."
+        >
+          <Switch
+            on={st.cpuOnly}
+            onChange={() =>
+              void fetch("/__agenticlab/voice/models/game", {
+                method: "POST",
+                body: JSON.stringify({ on: !st.cpuOnly }),
+              })
+                .then((r) => r.json())
+                .then((d: ModelsState) => setSt(d))
+                .catch(() => setErr("Le relais ne répond pas."))
+            }
+            label="Mode jeu"
+          />
+        </Row>
+      </Group>
+      {err && <p className="pref-hint pref-err">{err}</p>}
+      <Group
+        title="Modèles conseillés"
+        hint="Du plus léger au plus gros. La mémoire indiquée compte une conversation longue."
+      >
+        {st.catalog.map((m) => {
+          const p = st.pulls[m.tag];
+          const f = fit(m);
+          return (
+            <div key={m.tag} className="pref-row model-row" data-fit={f}>
+              <span className="pref-text">
+                {m.label} <span className="mono dim">{m.tag}</span>
+                <small>
+                  {m.note} · {m.sizeGB} Go à télécharger · environ {m.vramGB} Go de mémoire vidéo
+                  {m.vramSource === "estimated" ? " (estimé)" : ""}
+                </small>
+                {FIT_TEXT[f] && <small className="model-fit">{FIT_TEXT[f]}</small>}
+              </span>
+              {st.active === m.tag ? (
+                <span className="pref-state" data-ok>
+                  Utilisé
+                </span>
+              ) : has(m.tag) ? (
+                <button className="pref-button" onClick={() => void post("use", m.tag)}>
+                  Utiliser
+                </button>
+              ) : p?.status === "pulling" ? (
+                <span className="model-progress" aria-label="Téléchargement">
+                  <i style={{ width: `${p.total ? (p.done / p.total) * 100 : 3}%` }} />
+                </span>
+              ) : (
+                <button className="pref-button" disabled={!st.ollama} onClick={() => void post("pull", m.tag)}>
+                  {p?.status === "error" ? "Réessayer" : "Installer"}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </Group>
+      {!!others.length && (
+        <Group title="Autres modèles installés">
+          {others.map((m) => (
+            <Row key={m.name} title={m.name} subtitle={`${m.params} · ${(m.size / 1e9).toFixed(1)} Go`}>
+              {st.active === m.name ? (
+                <span className="pref-state" data-ok>
+                  Utilisé
+                </span>
+              ) : (
+                <button className="pref-button" onClick={() => void post("use", m.name)}>
+                  Utiliser
+                </button>
+              )}
+            </Row>
+          ))}
+        </Group>
+      )}
+    </>
   );
 }
 

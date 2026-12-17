@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { AgentView, SystemSample } from "../core/types";
 import type { Group } from "../core/groups";
 import type { History } from "../core/history";
@@ -10,6 +11,22 @@ import { ToolDock } from "../features/home/ToolDock";
 import { ImagesPanel } from "../features/home/ImagesPanel";
 import { VideoPanel } from "../features/home/VideoPanel";
 import { VoicePicker } from "../features/voice/VoicePicker";
+
+/**
+ * Scale of the home view: widgets, panels, texts and dock grow on a large screen and shrink on a small one,
+ * so that everything fits without scrolling. Reference: a 1600 x 950 work area.
+ */
+function useUiScale() {
+  const calc = () =>
+    Math.max(0.72, Math.min(1.35, Math.min(window.innerWidth / 1600, (window.innerHeight - 60) / 950)));
+  const [scale, setScale] = useState(calc);
+  useEffect(() => {
+    const onResize = () => setScale(calc());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return Math.round(scale * 100) / 100;
+}
 
 /** Home view: the Aris core, the widgets, the floating panels and the tool dock. */
 export function HomeView({
@@ -46,7 +63,7 @@ export function HomeView({
   memPct: number;
 }) {
   return (
-    <main className="workspace">
+    <main className="workspace" style={{ zoom: useUiScale() }}>
       {/* The Aris core in the centre: one click to talk, one click to send. */}
       <div ref={setOrbHost} />
       {widgets.campus && (

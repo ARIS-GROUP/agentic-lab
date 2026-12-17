@@ -30,6 +30,7 @@ import { addTask, applyTaskAction, dispatchTasks, saveTasks, tasks } from "./tas
 import { oneLine } from "./text.mjs";
 import { machineDetails, searchKey } from "./tools.mjs";
 import { versionStatus } from "./version.mjs";
+import { modelsState, pullModel, setGameMode, useModel } from "./models.mjs";
 
 const readBody = (req, max = 20_000_000) =>
   new Promise((resolve, reject) => {
@@ -236,6 +237,10 @@ const ROUTES = [
   ],
   ["/version", null, versionStatus],
   ["/machine", null, machineDetails],
+  ["/models", "GET", modelsState],
+  ["/models/use", "POST", async ({ req }) => useModel(String((await readJson(req, 2000)).name ?? ""))],
+  ["/models/game", "POST", async ({ req }) => setGameMode((await readJson(req, 2000)).on === true)],
+  ["/models/pull", "POST", async ({ req }) => pullModel(String((await readJson(req, 2000)).name ?? ""))],
   ["/warm", null, () => (void warmChat(), { ok: true })],
   ["/search", null, search],
   ["/clienterror", "POST", clientError],

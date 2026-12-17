@@ -1,5 +1,6 @@
 // Small jobs given to the local language model (Ollama): nothing leaves the machine.
-import { CHAT_MODEL, KEEP, OLLAMA } from "./config.mjs";
+import { KEEP, OLLAMA } from "./config.mjs";
+import { activeModel, gpuOptions } from "./models.mjs";
 import { push } from "./events.mjs";
 import { logHandoff, persistFeed } from "./feed.mjs";
 import { oneLine } from "./text.mjs";
@@ -9,11 +10,11 @@ export const warmChat = () =>
   fetch(`${OLLAMA}/api/chat`, {
     method: "POST",
     body: JSON.stringify({
-      model: CHAT_MODEL,
+      model: activeModel(),
       stream: false,
       think: false,
       keep_alive: KEEP,
-      options: { num_predict: 1, num_ctx: 16384 },
+      options: { ...gpuOptions(), num_predict: 1, num_ctx: 16384 },
       messages: [{ role: "user", content: "ok" }],
     }),
   }).catch(() => {});
@@ -22,7 +23,7 @@ export const warmChat = () =>
 export const chatLoaded = async () => {
   try {
     const d = await (await fetch(`${OLLAMA}/api/ps`, { signal: AbortSignal.timeout(1500) })).json();
-    return (d.models ?? []).some((m) => m.name === CHAT_MODEL);
+    return (d.models ?? []).some((m) => m.name === activeModel());
   } catch {
     return false;
   }
@@ -44,11 +45,11 @@ export async function shortSpoken(request, answer) {
     const r = await fetch(`${OLLAMA}/api/chat`, {
       method: "POST",
       body: JSON.stringify({
-        model: CHAT_MODEL,
+        model: activeModel(),
         stream: false,
         think: false,
         keep_alive: KEEP,
-        options: { temperature: 0.1, num_predict: 110, num_ctx: 16384 },
+        options: { ...gpuOptions(), temperature: 0.1, num_predict: 110, num_ctx: 16384 },
         messages: [
           {
             role: "system",
@@ -82,11 +83,11 @@ export async function summarize(item) {
     const r = await fetch(`${OLLAMA}/api/chat`, {
       method: "POST",
       body: JSON.stringify({
-        model: CHAT_MODEL,
+        model: activeModel(),
         stream: false,
         think: false,
         keep_alive: KEEP,
-        options: { temperature: 0.1, num_predict: 70, num_ctx: 16384 }, // same context size as the chat: the model is not reloaded
+        options: { ...gpuOptions(), temperature: 0.1, num_predict: 70, num_ctx: 16384 }, // same context size as the chat: the model is not reloaded
         messages: [
           {
             role: "system",

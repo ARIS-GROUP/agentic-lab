@@ -4,7 +4,8 @@
 import { recordFeedback, recordTurn } from "./journal.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { CFG_STUDIOS, CHAT_MODEL, CONVERSATIONS_DIR, DIRECTOR, KEEP, OLLAMA, today } from "./config.mjs";
+import { CFG_STUDIOS, CONVERSATIONS_DIR, DIRECTOR, KEEP, OLLAMA, today } from "./config.mjs";
+import { activeModel, gpuOptions } from "./models.mjs";
 import { searchDocs, STUDIO_WORDS } from "./docs.mjs";
 import { push } from "./events.mjs";
 import { feed } from "./feed.mjs";
@@ -443,7 +444,7 @@ async function askModel(turn, web) {
   const r = await fetch(`${OLLAMA}/api/chat`, {
     method: "POST",
     body: JSON.stringify({
-      model: typeof modelIn === "string" && modelIn ? modelIn : CHAT_MODEL, // another model can be tried without changing the setting
+      model: typeof modelIn === "string" && modelIn ? modelIn : activeModel(), // another model can be tried without changing the setting
       stream: false,
       think: false,
       keep_alive: KEEP,
@@ -458,7 +459,7 @@ async function askModel(turn, web) {
         },
         required: ["reponse", "ton", "action", "agents", "message"],
       },
-      options: { temperature: 0.2, num_predict: 420, num_ctx: 16384 },
+      options: { ...gpuOptions(), temperature: 0.2, num_predict: 420, num_ctx: 16384 },
       messages: [
         { role: "system", content: system },
         ...(Array.isArray(messages) ? messages.slice(-20) : []).map((m, i, all) =>

@@ -3,8 +3,8 @@
 /* Settings: a floating window, dragged by its header and resized like the home panels, over any tab. */
 .float-panel.float-settings {
   top: 48px;
-  left: calc(50% - 470px);
-  width: 940px;
+  left: max(16px, calc(50% - 470px));
+  width: min(940px, calc(100% - 32px));
   height: min(680px, calc(100% - 120px));
   z-index: 20;
 }
@@ -396,4 +396,37 @@
   inset: 0;
   display: flex;
   background: #10141b;
+}
+
+/* Model page: what fits the graphics card, and the download progress. */
+.model-row .model-fit {
+  color: var(--a-ok);
+}
+
+.model-row[data-fit="tight"] .model-fit {
+  color: var(--a-warn);
+}
+
+.model-row[data-fit="no"] .model-fit {
+  color: var(--a-danger);
+}
+
+.model-progress {
+  width: 90px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--a-ink) / 0.1);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.model-progress i {
+  display: block;
+  height: 100%;
+  background: #4c9dff;
+  transition: width 0.4s ease;
+}
+
+.pref-err {
+  color: var(--a-danger);
 }
