@@ -1,3 +1,18 @@
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import {
+  faCirclePlay,
+  faCity,
+  faComments,
+  faFlask,
+  faGlobe,
+  faHouse,
+  faListCheck,
+  faMicrochip,
+  faMicrophone,
+  faMicrophoneSlash,
+  faThumbtack,
+} from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -26,8 +41,7 @@ import "./App.css";
 
 type View = "home" | "city" | "console" | "activity" | "voice";
 const BETA: View[] = ["console", "activity", "voice"];
-const NAV_KEY = "agenticlab.nav.open.v1",
-  BETA_KEY = "agenticlab.beta.last.v1";
+const BETA_KEY = "agenticlab.beta.last.v1";
 const VIEW_KEY = "agenticlab.view.v2"; // v2: the home view is the default view
 
 const STALE_MS = 6000;
@@ -145,7 +159,6 @@ export default function App() {
     const v = localStorage.getItem(VIEW_KEY);
     return v === "console" || v === "voice" || v === "activity" || v === "city" ? v : "home";
   });
-  const [navOpen, setNavOpen] = useState(() => localStorage.getItem(NAV_KEY) === "1");
   const isBeta = BETA.includes(view);
   // State of the voice engines, for the status bar
   const [engines, setEngines] = useState<{ llm: boolean; stt: boolean; tts: boolean; web: boolean } | null>(null);
@@ -165,15 +178,6 @@ export default function App() {
     void load();
     const id = setInterval(load, 30_000);
     return () => clearInterval(id);
-  }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code !== "KeyB" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.repeat) return;
-      e.preventDefault();
-      setNavOpen((o) => (localStorage.setItem(NAV_KEY, o ? "0" : "1"), !o));
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   }, []);
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<OfficeScene | null>(null);
@@ -359,14 +363,15 @@ export default function App() {
   const busyCount = count(agents, "busy"),
     waitCount = count(agents, "waiting");
   const openTasks = tasks.filter((t) => t.status !== "faite");
-  const navItems: { id: string; label: string; hint: string; on: boolean; go: () => void; icon: React.ReactNode }[] = [
+  // Sections of the application, shown as full-height tabs in the title bar.
+  const sections: { id: string; label: string; hint: string; on: boolean; go: () => void; icon: IconDefinition }[] = [
     {
       id: "home",
       label: "Accueil",
-      hint: "Aris, le campus en un coup d'œil",
+      hint: "Aris et le campus en un coup d'œil",
       on: view === "home",
       go: () => switchView("home"),
-      icon: <path d="M3 9.5 10 3l7 6.5V17h-4.5v-5h-5v5H3z" />,
+      icon: faHouse,
     },
     {
       id: "city",
@@ -374,45 +379,17 @@ export default function App() {
       hint: "Le campus en vue isométrique",
       on: view === "city",
       go: () => switchView("city"),
-      icon: <path d="M3 17V8l4-2v11M7 17V4l6 3v10M13 17v-7l4 2v5M2 17h16" />,
+      icon: faCity,
+    },
+    {
+      id: "beta",
+      label: "Bêta",
+      hint: "Console, activité et réglages de la voix",
+      on: isBeta,
+      go: () => switchView((localStorage.getItem(BETA_KEY) as View) || "console"),
+      icon: faFlask,
     },
   ];
-  const betaItem = {
-    id: "beta",
-    label: "Bêta",
-    hint: "Console, activité et réglages de la voix",
-    on: isBeta,
-    go: () => switchView((localStorage.getItem(BETA_KEY) as View) || "console"),
-    icon: <path d="M8 3h4M9 3v5l-4.5 7.5A1.5 1.5 0 0 0 5.8 18h8.4a1.5 1.5 0 0 0 1.3-2.5L11 8V3M6.5 13h7" />,
-  };
-  const NavBtn = ({ it }: { it: (typeof navItems)[number] }) => (
-    <li>
-      <button
-        className="sidebar-item"
-        data-open={it.on || undefined}
-        data-tip={navOpen ? undefined : it.label}
-        title={navOpen ? it.hint : undefined}
-        aria-label={it.label}
-        onClick={it.go}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          {it.icon}
-        </svg>
-        {navOpen && <span className="sidebar-title">{it.label}</span>}
-        {it.on && <span className="sidebar-dot" aria-hidden />}
-      </button>
-    </li>
-  );
   const docks = (withChat: boolean) => (
     <aside className="side">
       {withChat && (
@@ -527,8 +504,8 @@ export default function App() {
     <div className="shell" data-view={isBeta ? "beta" : view}>
       {/* Top bar (window without native decorations): only the areas marked
           data-tauri-drag-region drag the window. */}
-      <header className="topbar" data-tauri-drag-region>
-        <div className="brand" data-tauri-drag-region>
+      <header className="titlebar" data-tauri-drag-region>
+        <div className="tb-brand" data-tauri-drag-region>
           <svg viewBox="0 0 200 200" className="brand-mark" aria-hidden data-tauri-drag-region>
             <circle cx="100" cy="100" r="74" className="core-ring core-ring-outer" />
             <circle cx="100" cy="100" r="46" className="core-ring core-ring-inner" />
@@ -543,107 +520,49 @@ export default function App() {
             </span>
           )}
         </div>
-        <div className="topbar-center" data-tauri-drag-region>
-          <span className="scope" data-tauri-drag-region>
-            Campus
-          </span>
-          <span className="project-select" data-tauri-drag-region>
+        <nav className="tb-switch" role="tablist" aria-label="Sections">
+          {sections.map((it) => (
+            <button key={it.id} className="tb-tab" role="tab" aria-selected={it.on} title={it.hint} onClick={it.go}>
+              <FontAwesomeIcon icon={it.icon} />
+              <span>{it.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="tb-spacer" data-tauri-drag-region>
+          <span className="tb-summary" data-tauri-drag-region>
             {agents.length} agent{agents.length > 1 ? "s" : ""} · {busyCount} occupé{busyCount > 1 ? "s" : ""}
             {waitCount > 0 && <b className="warn"> · {waitCount} en attente de toi</b>}
           </span>
         </div>
-        <div className="topbar-right">
+        <div className="tb-tools">
+          <span className="tb-clock" data-tauri-drag-region>
+            {clock(now)}
+          </span>
           <button
-            className={`mic-switch ${micMuted ? "off" : ""}`}
+            className={`tb-icon ${micMuted ? "danger on" : "listen"}`}
             onClick={toggleMic}
             aria-pressed={micMuted}
+            aria-label={micMuted ? "Rétablir le micro" : "Couper le micro"}
             title={
               micMuted
                 ? "Micro coupé : Aris ne t'entend plus (il continue de répondre et de travailler)"
                 : "Couper le micro"
             }
           >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              aria-hidden
-            >
-              <rect x="7.5" y="2.5" width="5" height="9" rx="2.5" />
-              <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
-              {micMuted && <path d="M3 3l14 14" />}
-            </svg>
-            <span>{micMuted ? "Micro coupé" : "Micro"}</span>
+            <FontAwesomeIcon icon={micMuted ? faMicrophoneSlash : faMicrophone} />
           </button>
-          <span className="mono dim" data-tauri-drag-region>
-            {clock(now)}
-          </span>
           <button
-            className={`focus-toggle ${onTop ? "on" : ""}`}
+            className={`tb-icon ${onTop ? "on" : ""}`}
             onClick={toggleTop}
             aria-pressed={onTop}
+            aria-label="Premier plan"
             title="Garder la fenêtre au premier plan"
           >
-            Premier plan
+            <FontAwesomeIcon icon={faThumbtack} />
           </button>
-          <WindowControls />
         </div>
+        <WindowControls />
       </header>
-
-      {/* Floating side rail: collapsed = icons, expanded = icons and labels. Ctrl+B toggles it. */}
-      <nav className="sidebar" data-open={navOpen} aria-label="Navigation">
-        <div className="sidebar-rail">
-          <div className="sidebar-brand" aria-hidden>
-            <svg viewBox="0 0 200 200" className="sidebar-mark">
-              <circle cx="100" cy="100" r="74" className="core-ring core-ring-outer" />
-              <circle cx="100" cy="100" r="46" className="core-ring core-ring-inner" />
-              <circle cx="100" cy="100" r="22" className="core-heart" />
-            </svg>
-            {navOpen && <span className="sidebar-name">ARIS</span>}
-          </div>
-          <div className="sidebar-scroll">
-            <section className="sidebar-group">
-              {navOpen && <h3 className="sidebar-section">Assistant</h3>}
-              <ul className="sidebar-list">
-                {navItems.map((it) => (
-                  <NavBtn key={it.id} it={it} />
-                ))}
-              </ul>
-            </section>
-            <section className="sidebar-group">
-              {navOpen && <h3 className="sidebar-section">Système</h3>}
-              <ul className="sidebar-list">
-                <NavBtn it={betaItem} />
-              </ul>
-            </section>
-          </div>
-          <div className="sidebar-foot">
-            <button
-              className="sidebar-toggle"
-              aria-expanded={navOpen}
-              aria-label={navOpen ? "Réduire le menu" : "Ouvrir le menu"}
-              data-tip={navOpen ? undefined : "Ouvrir le menu · Ctrl+B"}
-              onClick={() => setNavOpen((o) => (localStorage.setItem(NAV_KEY, o ? "0" : "1"), !o))}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden
-              >
-                <path d={navOpen ? "M12 5l-5 5 5 5" : "M8 5l5 5-5 5"} />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </nav>
 
       <div className="work">
         {view === "home" && (
@@ -780,22 +699,13 @@ export default function App() {
                   className="tooldock-btn"
                   data-on={panels[t.id] || undefined}
                   aria-pressed={panels[t.id]}
-                  title={t.label}
+                  aria-label={t.label}
+                  style={{ "--tool-from": t.from, "--tool-to": t.to } as React.CSSProperties}
                   onClick={() => togglePanel(t.id)}
                 >
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d={t.icon} />
-                  </svg>
+                  <span className="tooldock-tile">
+                    <FontAwesomeIcon icon={t.icon} />
+                  </span>
                   <span className="tooldock-tip">{t.label}</span>
                   <i className="tooldock-dot" aria-hidden />
                 </button>
@@ -1073,17 +983,14 @@ const DEFAULT_PANELS: Record<Tool, boolean> = {
   browser: false,
   video: false,
 };
-const TOOLS: { id: Tool; label: string; icon: string }[] = [
-  { id: "chat", label: "Conversation", icon: "M4 5h16v11H9l-5 4z" },
-  { id: "tasks", label: "Tâches", icon: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" },
-  {
-    id: "browser",
-    label: "Navigateur",
-    icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
-  },
-  { id: "video", label: "Vidéo", icon: "M4 6h12v12H4zM16 10l4-2v8l-4-2" },
-  { id: "campus", label: "Campus", icon: "M4 20V9l5-3v14M9 20V5l6 3v12M15 20v-8l5 2v6M3 20h18" },
-  { id: "system", label: "Machine", icon: "M4 5h16v11H4zM9 20h6M12 16v4" },
+/** Each tool has its own colour pair, like app icons in a macOS dock. */
+const TOOLS: { id: Tool; label: string; icon: IconDefinition; from: string; to: string }[] = [
+  { id: "chat", label: "Conversation", icon: faComments, from: "#5ac8fa", to: "#2f7fe6" },
+  { id: "tasks", label: "Tâches", icon: faListCheck, from: "#6fe3a4", to: "#1f9d6b" },
+  { id: "browser", label: "Navigateur", icon: faGlobe, from: "#8f9dff", to: "#5b54d6" },
+  { id: "video", label: "Vidéo", icon: faCirclePlay, from: "#ff7a8a", to: "#d63a5a" },
+  { id: "campus", label: "Campus", icon: faCity, from: "#ffbe5c", to: "#e8862e" },
+  { id: "system", label: "Machine", icon: faMicrochip, from: "#b8c4d6", to: "#6f7f96" },
 ];
 
 /** A floating panel of the home view: dragged by its header, position remembered, optionally resizable. */

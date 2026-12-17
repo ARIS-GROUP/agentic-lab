@@ -2010,25 +2010,16 @@ code {
 
 .shell {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 44px minmax(0, 1fr) 26px;
   grid-template-areas:
-    "top top"
-    "side work"
-    "status status";
+    "top"
+    "work"
+    "status";
   height: 100%;
 }
 
 /* ── Top bar ── */
-
-.topbar {
-  grid-area: top;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 0 0 16px;
-  background: var(--a-topbar-bg);
-}
 
 .brand {
   display: flex;
@@ -2050,259 +2041,13 @@ code {
   letter-spacing: 0.04em;
 }
 
-.topbar-center {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-}
-
-.scope {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  color: var(--a-accent);
-  background: var(--a-accent-soft);
-}
-
-.project-select {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--a-surface-2);
-  color: var(--a-muted);
-}
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 100%;
-}
-
 /* ── Sidebar ── */
 
-.sidebar {
-  grid-area: side;
-  /* Stays above panels that overflow the workspace. */
-  position: relative;
-  z-index: 150000;
-  min-height: 0;
-  padding: 10px 0 10px 10px;
-  transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.sidebar-rail {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  border-radius: 18px;
-  background: var(--a-rail-bg);
-  backdrop-filter: blur(10px) saturate(130%);
-  box-shadow:
-    0 8px 24px rgb(var(--a-shade) / calc(0.22 * var(--a-shade-k))),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.sidebar-brand {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 56px;
-  padding: 0 13px;
-}
-
-.sidebar-mark {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  overflow: visible;
-}
-
-.sidebar-name {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  white-space: nowrap;
-}
-
-.sidebar-scroll {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px 8px;
-  overflow: hidden auto;
-}
-
 /* Collapsed: tooltips overflow the rail. */
-.sidebar[data-open="false"] .sidebar-scroll {
-  overflow: visible;
-}
-
-.sidebar-group + .sidebar-group {
-  padding-top: 6px;
-}
-
-.sidebar-section {
-  margin: 4px 10px 6px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--a-faint);
-  white-space: nowrap;
-}
-
-.sidebar-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sidebar-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: 40px;
-  padding: 0 11px;
-  border: none;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--a-muted);
-  font: inherit;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 140ms ease,
-    color 140ms ease;
-}
-
-.sidebar-item svg {
-  flex: none;
-}
-
-.sidebar-item:hover {
-  background: rgb(var(--a-ink) / 0.05);
-  color: var(--a-text);
-}
-
-.sidebar-item:focus-visible {
-  outline: 2px solid var(--a-accent);
-  outline-offset: -2px;
-}
 
 /* Open panel: tinted background and accent icon. */
-.sidebar-item[data-open] {
-  background: var(--a-accent-soft);
-  color: var(--a-text);
-}
-
-.sidebar-item[data-open] svg {
-  color: var(--a-accent);
-}
-
-.sidebar-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.sidebar-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--a-accent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--a-accent) 45%, transparent);
-}
-
-.sidebar[data-open="false"] .sidebar-dot {
-  position: absolute;
-  top: 8px;
-  right: 7px;
-}
 
 /* Collapsed: tooltip on hover or focus, to the right of the rail. */
-.sidebar [data-tip]::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: calc(100% + 14px);
-  top: 50%;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--a-surface-2);
-  box-shadow: var(--a-shadow);
-  color: var(--a-text);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-4px, -50%);
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease;
-}
-
-.sidebar [data-tip]:hover::after,
-.sidebar [data-tip]:focus-visible::after {
-  opacity: 1;
-  transform: translate(0, -50%);
-}
-
-.sidebar-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 8px;
-}
-
-.sidebar[data-open="false"] .sidebar-foot {
-  justify-content: center;
-}
-
-.sidebar-toggle {
-  position: relative;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: rgb(var(--a-ink) / 0.03);
-  color: var(--a-muted);
-  cursor: pointer;
-  transition:
-    color 120ms ease,
-    background 120ms ease;
-}
-
-.sidebar-toggle:hover {
-  background: rgb(var(--a-ink) / 0.07);
-  color: var(--a-text);
-}
-
-.sidebar-toggle:focus-visible {
-  outline: 2px solid var(--a-accent);
-  outline-offset: 2px;
-}
 
 /* ── Workspace ── */
 
@@ -2675,80 +2420,6 @@ code {
   color: var(--a-text);
 }
 
-.topbar {
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.topbar .brand {
-  align-items: center;
-  min-width: 0;
-  height: 100%;
-  gap: 10px;
-  padding-right: 0;
-}
-
-.topbar .brand-mark {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  overflow: visible;
-}
-
-.topbar-center {
-  min-width: 0;
-  height: 100%;
-}
-
-.project-select {
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.project-select .warn {
-  color: var(--a-warn);
-  font-weight: 500;
-}
-
-.topbar-right .mono {
-  color: var(--a-muted);
-}
-
-.focus-toggle {
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--a-surface-2);
-  color: var(--a-muted);
-  font: inherit;
-  font-size: 12px;
-  transition:
-    background 140ms ease,
-    color 140ms ease;
-}
-
-.focus-toggle:hover {
-  color: var(--a-text);
-}
-
-.focus-toggle.on {
-  background: var(--a-accent-soft);
-  color: var(--a-accent);
-}
-
-.sidebar {
-  width: 66px;
-}
-
-.sidebar[data-open="true"] {
-  width: 212px;
-}
-
-.sidebar-item {
-  cursor: pointer;
-}
-
 .work {
   grid-area: work;
   min-width: 0;
@@ -3060,32 +2731,6 @@ code {
 
 /* ── Top bar: microphone kill switch ── */
 
-.mic-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--a-surface-2);
-  color: var(--a-listen);
-  font: inherit;
-  font-size: 12px;
-  transition:
-    background 140ms ease,
-    color 140ms ease;
-}
-
-.mic-switch:hover {
-  background: var(--a-surface-3);
-}
-
-.mic-switch.off {
-  background: color-mix(in srgb, var(--a-danger) 18%, transparent);
-  color: var(--a-danger);
-}
-
 /* ── Home: widget columns ── */
 
 .widgets[data-side="left"] {
@@ -3276,19 +2921,19 @@ code {
 .tooldock {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  bottom: 64px;
   z-index: 6;
   display: flex;
   align-items: flex-end;
-  gap: 6px;
-  padding: 7px 9px;
-  border: 1px solid rgb(255 255 255 / 0.07);
-  border-radius: 18px;
-  background: rgba(16, 22, 31, 0.55);
-  backdrop-filter: blur(16px) saturate(140%);
+  gap: 10px;
+  padding: 8px 10px 10px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03));
+  backdrop-filter: blur(22px) saturate(160%);
   box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgb(255 255 255 / 0.05);
+    0 14px 36px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
   transform: translateX(-50%);
 }
 
@@ -3296,43 +2941,81 @@ code {
   position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
+  padding: 0;
   border: 0;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.04);
-  color: var(--a-muted);
+  background: none;
+  transform-origin: 50% 100%;
+  transition: transform 180ms cubic-bezier(0.2, 0.9, 0.2, 1.2);
+}
+
+/* The coloured tile: a soft gradient with a top highlight, like an app icon. */
+.tooldock-tile {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 46%),
+    linear-gradient(160deg, var(--tool-from), var(--tool-to));
+  color: #fff;
+  font-size: 23px;
+  box-shadow:
+    0 6px 14px color-mix(in srgb, var(--tool-to) 45%, transparent),
+    inset 0 -2px 4px rgb(0 0 0 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+  filter: saturate(0.75) brightness(0.9);
   transition:
-    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    background 140ms ease,
-    color 140ms ease;
+    filter 160ms ease,
+    box-shadow 160ms ease;
 }
 
+.tooldock-tile svg {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+}
+
+/* Hover lifts and magnifies the icon; its neighbours follow a little, as on macOS. */
 .tooldock-btn:hover {
-  background: rgb(255 255 255 / 0.09);
-  color: var(--a-text);
-  transform: translateY(-4px) scale(1.12);
+  transform: translateY(-10px) scale(1.28);
 }
 
-.tooldock-btn:focus-visible {
-  outline: 2px solid var(--a-accent);
+.tooldock-btn:hover + .tooldock-btn,
+.tooldock-btn:has(+ .tooldock-btn:hover) {
+  transform: translateY(-4px) scale(1.1);
+}
+
+.tooldock-btn:hover .tooldock-tile,
+.tooldock-btn[data-on] .tooldock-tile {
+  filter: none;
+}
+
+.tooldock-btn:active {
+  transform: translateY(-6px) scale(1.16);
+}
+
+.tooldock-btn:active .tooldock-tile {
+  filter: brightness(0.82);
+}
+
+.tooldock-btn:focus-visible .tooldock-tile {
+  outline: 2px solid #fff;
   outline-offset: 2px;
-}
-
-.tooldock-btn[data-on] {
-  color: var(--a-accent);
 }
 
 .tooldock-dot {
   position: absolute;
-  bottom: 3px;
+  bottom: -6px;
   left: 50%;
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--a-accent);
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: 0 0 6px var(--tool-from);
   opacity: 0;
   transform: translateX(-50%);
+  transition: opacity 140ms ease;
 }
 
 .tooldock-btn[data-on] .tooldock-dot {
@@ -3341,17 +3024,18 @@ code {
 
 .tooldock-tip {
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 12px);
   left: 50%;
-  padding: 3px 9px;
+  padding: 3px 10px;
+  border: 1px solid rgb(255 255 255 / 0.08);
   border-radius: 8px;
-  background: var(--a-surface-3);
+  background: rgba(20, 27, 38, 0.92);
   color: var(--a-text);
   font-size: 11.5px;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(-50%);
+  transform: translateX(-50%) scale(0.8);
   transition: opacity 120ms ease;
 }
 
@@ -3364,7 +3048,181 @@ code {
     transition: none;
   }
 
-  .tooldock-btn:hover {
+  .tooldock-btn:hover,
+  .tooldock-btn:hover + .tooldock-btn,
+  .tooldock-btn:has(+ .tooldock-btn:hover),
+  .tooldock-btn:active {
     transform: none;
+  }
+}
+
+/* ── Title bar: brand, section tabs, summary, tools, window controls ── */
+
+.titlebar {
+  grid-area: top;
+  position: relative;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  height: 44px;
+  background: var(--a-topbar-bg);
+  user-select: none;
+}
+
+.tb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 4px 0 16px;
+}
+
+.tb-brand .brand-mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.tb-brand .brand-name {
+  font-weight: 300;
+  font-size: 15px;
+  letter-spacing: 0.38em;
+  white-space: nowrap;
+  color: var(--a-brand);
+}
+
+.tb-brand .brand-by {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--a-muted);
+}
+
+/* Section tabs: full height, edge to edge; the active one is filled with the accent colour. */
+.tb-switch {
+  display: flex;
+  height: 100%;
+}
+
+.tb-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 16px;
+  border: 0;
+  background: rgb(255 255 255 / 0.03);
+  color: var(--a-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.tb-tab:hover:not([aria-selected="true"]) {
+  background: rgb(255 255 255 / 0.07);
+  color: var(--a-text);
+}
+
+.tb-tab[aria-selected="true"] {
+  background: var(--a-accent);
+  color: #06202e;
+}
+
+.tb-tab:focus-visible {
+  outline: 2px solid var(--a-text);
+  outline-offset: -2px;
+}
+
+.tb-spacer {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+
+.tb-summary {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--a-muted);
+}
+
+.tb-summary .warn {
+  color: var(--a-warn);
+  font-weight: 500;
+}
+
+.tb-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.tb-clock {
+  margin-right: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-muted);
+}
+
+.tb-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--a-muted);
+  font-size: 14px;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
+}
+
+.tb-icon:hover {
+  background: var(--a-surface-3);
+  color: var(--a-text);
+}
+
+.tb-icon:active {
+  transform: scale(0.94);
+}
+
+.tb-icon.on {
+  background: var(--a-accent-soft);
+  color: var(--a-accent);
+}
+
+.tb-icon.listen {
+  color: var(--a-listen);
+}
+
+.tb-icon.danger.on {
+  background: color-mix(in srgb, var(--a-danger) 20%, transparent);
+  color: var(--a-danger);
+}
+
+.titlebar .winctl {
+  margin-left: 0;
+}
+
+@media (max-width: 1100px) {
+  .tb-brand .brand-by,
+  .tb-summary {
+    display: none;
   }
 }
