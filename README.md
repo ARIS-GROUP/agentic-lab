@@ -14,12 +14,9 @@ See what every agent is doing — and talk to them.
 
 </div>
 
-<!-- Screenshots: add docs/images/home.png and docs/images/campus.png, then uncomment.
 <p align="center">
-  <img src="docs/images/home.png" alt="Home view" width="49%" />
-  <img src="docs/images/campus.png" alt="Campus view" width="49%" />
+  <img src="docs/images/campus.png" alt="The campus view: each Claude Code session is an agent at a desk, grouped by studio" width="100%" />
 </p>
--->
 
 Running several Claude Code sessions at once, you lose track: one finished ten minutes ago, one is waiting for an answer, one is about to run out of context. AgenticLab puts them all in one window, and gives you a local voice assistant that knows what they are doing and can pass your requests on.
 
