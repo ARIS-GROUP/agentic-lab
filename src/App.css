@@ -2925,93 +2925,117 @@ code {
   z-index: 6;
   display: flex;
   align-items: flex-end;
-  gap: 10px;
-  padding: 8px 10px 10px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 24px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03));
-  backdrop-filter: blur(22px) saturate(160%);
+  gap: 8px;
+  padding: 8px 12px 10px;
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02));
+  backdrop-filter: blur(22px) saturate(150%);
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgb(255 255 255 / 0.12);
+    0 14px 36px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
   transform: translateX(-50%);
+  /* The tiles are seen from above: this is the eye's distance. */
+  perspective: 520px;
+  perspective-origin: 50% 20%;
 }
 
 .tooldock-btn {
   position: relative;
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 56px;
   padding: 0;
   border: 0;
   background: none;
-  transform-origin: 50% 100%;
-  transition: transform 180ms cubic-bezier(0.2, 0.9, 0.2, 1.2);
+  transform-style: preserve-3d;
 }
 
-/* The coloured tile: a soft gradient with a top highlight, like an app icon. */
+/*
+ * A tile lies on the dock like a card on a table, tilted away from the viewer. On hover it stands up
+ * towards the viewer and lifts; its colour, discreet at rest, comes forward.
+ */
 .tooldock-tile {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 15px;
+  width: 50px;
+  height: 50px;
+  border: 1px solid color-mix(in srgb, var(--tool-from) 22%, rgb(255 255 255 / 0.06));
+  border-radius: 14px;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 46%),
-    linear-gradient(160deg, var(--tool-from), var(--tool-to));
-  color: #fff;
-  font-size: 23px;
+    linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 55%),
+    color-mix(in srgb, var(--tool-from) 12%, #131a24);
+  color: color-mix(in srgb, var(--tool-from) 78%, #cfd8e3);
+  font-size: 21px;
   box-shadow:
-    0 6px 14px color-mix(in srgb, var(--tool-to) 45%, transparent),
-    inset 0 -2px 4px rgb(0 0 0 / 0.18),
-    inset 0 1px 0 rgb(255 255 255 / 0.35);
-  filter: saturate(0.75) brightness(0.9);
+    0 10px 12px -8px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  transform: rotateX(52deg);
+  transform-origin: 50% 100%;
   transition:
-    filter 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.tooldock-tile svg {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
-}
-
-/* Hover lifts and magnifies the icon; its neighbours follow a little, as on macOS. */
-.tooldock-btn:hover {
-  transform: translateY(-10px) scale(1.28);
-}
-
-.tooldock-btn:hover + .tooldock-btn,
-.tooldock-btn:has(+ .tooldock-btn:hover) {
-  transform: translateY(-4px) scale(1.1);
+    transform 260ms cubic-bezier(0.2, 0.9, 0.25, 1.15),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    box-shadow 260ms ease;
 }
 
 .tooldock-btn:hover .tooldock-tile,
-.tooldock-btn[data-on] .tooldock-tile {
-  filter: none;
+.tooldock-btn:focus-visible .tooldock-tile {
+  border-color: color-mix(in srgb, var(--tool-from) 55%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%),
+    color-mix(in srgb, var(--tool-from) 30%, #131a24);
+  color: #fff;
+  box-shadow:
+    0 22px 22px -14px color-mix(in srgb, var(--tool-to) 60%, rgba(0, 0, 0, 0.8)),
+    inset 0 1px 0 rgb(255 255 255 / 0.2);
+  transform: rotateX(0deg) translateY(-12px) scale(1.08);
 }
 
-.tooldock-btn:active {
-  transform: translateY(-6px) scale(1.16);
+/* The neighbours rise a little, as cards lifted by the one next to them. */
+.tooldock-btn:hover + .tooldock-btn .tooldock-tile,
+.tooldock-btn:has(+ .tooldock-btn:hover) .tooldock-tile {
+  transform: rotateX(34deg) translateY(-3px);
 }
 
+/* Pressed: the card is pushed back towards the table. */
 .tooldock-btn:active .tooldock-tile {
-  filter: brightness(0.82);
+  transform: rotateX(18deg) translateY(-6px) scale(1.02);
+  transition-duration: 90ms;
+}
+
+/* An open tool keeps its colour and stands a little higher than the others. */
+.tooldock-btn[data-on] .tooldock-tile {
+  border-color: color-mix(in srgb, var(--tool-from) 45%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%),
+    color-mix(in srgb, var(--tool-from) 22%, #131a24);
+  color: color-mix(in srgb, var(--tool-from) 90%, #fff);
+}
+
+.tooldock-btn:not(:hover):not(:active)[data-on] .tooldock-tile {
+  transform: rotateX(40deg);
+}
+
+.tooldock-btn:focus-visible {
+  outline: none;
 }
 
 .tooldock-btn:focus-visible .tooldock-tile {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--a-text);
   outline-offset: 2px;
 }
 
 .tooldock-dot {
   position: absolute;
-  bottom: -6px;
+  bottom: -5px;
   left: 50%;
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.85);
+  background: var(--tool-from);
   box-shadow: 0 0 6px var(--tool-from);
   opacity: 0;
   transform: translateX(-50%);
@@ -3019,12 +3043,12 @@ code {
 }
 
 .tooldock-btn[data-on] .tooldock-dot {
-  opacity: 1;
+  opacity: 0.9;
 }
 
 .tooldock-tip {
   position: absolute;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + 16px);
   left: 50%;
   padding: 3px 10px;
   border: 1px solid rgb(255 255 255 / 0.08);
@@ -3035,7 +3059,7 @@ code {
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(-50%) scale(0.8);
+  transform: translateX(-50%);
   transition: opacity 120ms ease;
 }
 
@@ -3044,186 +3068,17 @@ code {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tooldock-btn {
+  .tooldock-tile {
+    transform: none;
     transition: none;
   }
 
-  .tooldock-btn:hover,
-  .tooldock-btn:hover + .tooldock-btn,
-  .tooldock-btn:has(+ .tooldock-btn:hover),
-  .tooldock-btn:active {
+  .tooldock-btn:hover .tooldock-tile,
+  .tooldock-btn:hover + .tooldock-btn .tooldock-tile,
+  .tooldock-btn:has(+ .tooldock-btn:hover) .tooldock-tile,
+  .tooldock-btn:active .tooldock-tile,
+  .tooldock-btn[data-on] .tooldock-tile {
     transform: none;
-  }
-}
-
-/* ── Title bar: brand, section tabs, summary, tools, window controls ── */
-
-.titlebar {
-  grid-area: top;
-  position: relative;
-  z-index: 60;
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 16px;
-  height: 44px;
-  background: var(--a-topbar-bg);
-  user-select: none;
-}
-
-.tb-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 100%;
-  padding: 0 4px 0 16px;
-}
-
-.tb-brand .brand-mark {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  overflow: visible;
-}
-
-.tb-brand .brand-name {
-  font-weight: 300;
-  font-size: 15px;
-  letter-spacing: 0.38em;
-  white-space: nowrap;
-  color: var(--a-brand);
-}
-
-.tb-brand .brand-by {
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  color: var(--a-muted);
-}
-
-/* Section tabs: full height, edge to edge; the active one is filled with the accent colour. */
-.tb-switch {
-  display: flex;
-  height: 100%;
-}
-
-.tb-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 100%;
-  padding: 0 16px;
-  border: 0;
-  background: rgb(255 255 255 / 0.03);
-  color: var(--a-muted);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.tb-tab:hover:not([aria-selected="true"]) {
-  background: rgb(255 255 255 / 0.07);
-  color: var(--a-text);
-}
-
-.tb-tab[aria-selected="true"] {
-  background: var(--a-accent);
-  color: #06202e;
-}
-
-.tb-tab:focus-visible {
-  outline: 2px solid var(--a-text);
-  outline-offset: -2px;
-}
-
-.tb-spacer {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: 100%;
-}
-
-.tb-summary {
-  overflow: hidden;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--a-muted);
-}
-
-.tb-summary .warn {
-  color: var(--a-warn);
-  font-weight: 500;
-}
-
-.tb-tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 100%;
-}
-
-.tb-clock {
-  margin-right: 8px;
-  font-family: var(--mono);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--a-muted);
-}
-
-.tb-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--a-muted);
-  font-size: 14px;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    transform 120ms ease;
-}
-
-.tb-icon:hover {
-  background: var(--a-surface-3);
-  color: var(--a-text);
-}
-
-.tb-icon:active {
-  transform: scale(0.94);
-}
-
-.tb-icon.on {
-  background: var(--a-accent-soft);
-  color: var(--a-accent);
-}
-
-.tb-icon.listen {
-  color: var(--a-listen);
-}
-
-.tb-icon.danger.on {
-  background: color-mix(in srgb, var(--a-danger) 20%, transparent);
-  color: var(--a-danger);
-}
-
-.titlebar .winctl {
-  margin-left: 0;
-}
-
-@media (max-width: 1100px) {
-  .tb-brand .brand-by,
-  .tb-summary {
-    display: none;
   }
 }
 
