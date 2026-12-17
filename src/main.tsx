@@ -3,6 +3,7 @@ import "pixi.js/unsafe-eval";
 import ReactDOM from "react-dom/client";
 import { App } from "./app/App";
 import { SettingsWindow } from "./app/SettingsWindow";
+import { WebBar } from "./app/WebBar";
 import type { SettingsPageId } from "./features/settings/SettingsPage";
 import { loadAppConfig } from "./core/config";
 import "./styles/index.css";
@@ -11,7 +12,9 @@ import "./styles/index.css";
 // The settings window (index.html?window=settings) shows only the settings.
 const params = new URLSearchParams(location.search);
 const root = () =>
-  params.get("window") === "settings" ? (
+  params.get("window") === "webbar" ? (
+    <WebBar url={params.get("url") ?? ""} />
+  ) : params.get("window") === "settings" ? (
     <SettingsWindow start={(params.get("page") as SettingsPageId | null) ?? null} />
   ) : (
     <App />

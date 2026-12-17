@@ -315,3 +315,30 @@
   object-fit: contain;
   border-radius: 4px;
 }
+
+/* The title bar of the browser window: brand on the left, the page's address, window buttons on the right. */
+.titlebar.webbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  display: flex;
+  align-items: stretch;
+  grid-area: auto;
+}
+
+.titlebar.webbar .tb-brand {
+  align-self: center;
+}
+
+.webbar-url {
+  align-self: center;
+  margin-left: 16px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--a-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titlebar.webbar .tb-spacer {
+  flex: 1;
+}

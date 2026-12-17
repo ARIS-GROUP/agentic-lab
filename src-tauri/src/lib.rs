@@ -23,20 +23,78 @@ async fn open_web(app: AppHandle, url: String) -> Result<(), String> {
     if parsed.scheme() != "https" && parsed.scheme() != "http" {
         return Err("adresse non web".into());
     }
-    if let Some(w) = app.get_webview_window("web") {
-        w.navigate(parsed).map_err(|e| e.to_string())?;
+    // The bar of the browser window is a page of the app (same title bar as the main window); the site is below it.
+    let main = app.get_webview_window("main").ok_or("no main window")?;
+    let mut bar_url = main.url().map_err(|e| e.to_string())?;
+    bar_url.set_path("/");
+    bar_url
+        .query_pairs_mut()
+        .clear()
+        .append_pair("window", "webbar")
+        .append_pair("url", parsed.as_str());
+    bar_url.set_fragment(None);
+    if let (Some(w), Some(content), Some(bar)) = (
+        app.get_window("web"),
+        app.get_webview("webcontent"),
+        app.get_webview("webbar"),
+    ) {
+        content.navigate(parsed).map_err(|e| e.to_string())?;
+        let _ = bar.navigate(bar_url);
         let _ = w.unminimize();
         let _ = w.show();
         return w.set_focus().map_err(|e| e.to_string());
     }
-    tauri::WebviewWindowBuilder::new(&app, "web", tauri::WebviewUrl::External(parsed))
+    let window = tauri::window::WindowBuilder::new(&app, "web")
         .title("AgenticLab : navigateur")
         .inner_size(1200.0, 800.0)
         .min_inner_size(480.0, 360.0)
+        .decorations(false)
+        .background_color(tauri::window::Color(13, 16, 23, 255))
         .build()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    let size = window
+        .inner_size()
+        .map_err(|e| e.to_string())?
+        .to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
+    window
+        .add_child(
+            tauri::webview::WebviewBuilder::new("webbar", tauri::WebviewUrl::External(bar_url)),
+            tauri::LogicalPosition::new(0.0, 0.0),
+            tauri::LogicalSize::new(size.width, WEB_BAR),
+        )
+        .map_err(|e| e.to_string())?;
+    window
+        .add_child(
+            tauri::webview::WebviewBuilder::new("webcontent", tauri::WebviewUrl::External(parsed)),
+            tauri::LogicalPosition::new(0.0, WEB_BAR),
+            tauri::LogicalSize::new(size.width, (size.height - WEB_BAR).max(0.0)),
+        )
+        .map_err(|e| e.to_string())?;
+    // Both parts follow the window when it is resized.
+    let app2 = app.clone();
+    window.on_window_event(move |ev| {
+        if let tauri::WindowEvent::Resized(px) = ev {
+            let Some(w) = app2.get_window("web") else {
+                return;
+            };
+            let s = px.to_logical::<f64>(w.scale_factor().unwrap_or(1.0));
+            if let Some(bar) = app2.get_webview("webbar") {
+                let _ = bar.set_size(tauri::LogicalSize::new(s.width, WEB_BAR));
+            }
+            if let Some(content) = app2.get_webview("webcontent") {
+                let _ = content.set_position(tauri::LogicalPosition::new(0.0, WEB_BAR));
+                let _ = content.set_size(tauri::LogicalSize::new(
+                    s.width,
+                    (s.height - WEB_BAR).max(0.0),
+                ));
+            }
+        }
+    });
+    Ok(())
 }
+
+/// Height of the title bar of the browser window, in logical pixels.
+const WEB_BAR: f64 = 44.0;
 
 /// Opens the settings in a window of their own (to put on another screen), on a given page.
 /// Same app, same storage: the main window follows every change.
