@@ -5,7 +5,6 @@ import { clock } from "../lib/format";
 import { Dock } from "../components/Dock";
 import { Inspector } from "../components/Inspector";
 import { TaskPanel, type Task } from "../features/tasks/Tasks";
-import type { View } from "../views/navigation";
 
 /** Right column: chat (beta), selected agent, tasks and the event journal. */
 export function SideDocks({
@@ -17,7 +16,6 @@ export function SideDocks({
   hist: h,
   setSelected,
   assign,
-  view,
   tasks,
   openTasks,
   agents,
@@ -30,7 +28,6 @@ export function SideDocks({
   hist: History;
   setSelected: (k: string | null) => void;
   assign: (identity: string, field: keyof Identity, value: string) => void;
-  view: View;
   tasks: Task[];
   openTasks: Task[];
   agents: AgentView[];
@@ -55,11 +52,11 @@ export function SideDocks({
           />
         </Dock>
       )}
-      {view !== "voice" && (
+      {
         <Dock id="taches" title="Tâches" hint={`${openTasks.length} en cours`}>
           <TaskPanel tasks={tasks} agents={agents} compact />
         </Dock>
-      )}
+      }
       <Dock
         id="journal"
         title="Journal"

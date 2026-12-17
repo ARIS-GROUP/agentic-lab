@@ -43,6 +43,7 @@ export async function versionStatus() {
       const r = await fetch(LATEST_URL, { signal: AbortSignal.timeout(6000), cache: "no-store" });
       const v = r.ok ? (await r.text()).trim() : "";
       if (/^\d+(\.\d+){0,3}(-[\w.]+)?$/.test(v)) latest.value = v;
+      else if (!latest.value) latest.at = Date.now() - HOUR + 10 * 60_000; // not published yet: ask again soon
     } catch {
       latest.at = Date.now() - HOUR + 10 * 60_000; // offline: try again in ten minutes
     }

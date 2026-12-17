@@ -326,3 +326,11 @@
   outline: 2px solid var(--a-accent);
   outline-offset: 1px;
 }
+
+/* Voice tools (engines, tests, models): the former voice page, given the whole width. */
+.settings-tools {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 -8px;
+}

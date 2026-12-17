@@ -9,6 +9,7 @@ import {
   faHouse,
   faKeyboard,
   faMicrophone,
+  faScrewdriverWrench,
   faWaveSquare,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
@@ -17,10 +18,12 @@ import { saveClockPrefs, useClockPrefs, type ClockPrefs } from "../home/clockPre
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
 
-type Page = "home" | "voice" | "mic" | "keys" | "about";
+export type SettingsPageId = "home" | "voice" | "tools" | "mic" | "keys" | "about";
+type Page = SettingsPageId;
 const PAGES: { id: Page; label: string; icon: IconDefinition }[] = [
   { id: "home", label: "Accueil", icon: faHouse },
   { id: "voice", label: "Voix d'Aris", icon: faWaveSquare },
+  { id: "tools", label: "Outils de la voix", icon: faScrewdriverWrench },
   { id: "mic", label: "Micro et écoute", icon: faMicrophone },
   { id: "keys", label: "Raccourcis", icon: faKeyboard },
   { id: "about", label: "À propos", icon: faCircleInfo },
@@ -33,17 +36,21 @@ export function SettingsPage({
   onToggleWidget,
   micMuted,
   onToggleMic,
-  onOpenVoice,
+  voiceTools,
+  start,
   onClose,
 }: {
   widgets: Record<Widget, boolean>;
   onToggleWidget: (id: Widget) => void;
   micMuted: boolean;
   onToggleMic: () => void;
-  onOpenVoice: () => void;
+  /** The voice engines, tests and models (former Voix page of the beta tab). */
+  voiceTools: React.ReactNode;
+  /** Page to open on; the last one seen otherwise. */
+  start?: Page | null;
   onClose: () => void;
 }) {
-  const [page, setPage] = useState<Page>(() => (localStorage.getItem(PAGE_KEY) as Page) || "home");
+  const [page, setPage] = useState<Page>(() => start || (localStorage.getItem(PAGE_KEY) as Page | null) || "home");
   const go = (p: Page) => {
     localStorage.setItem(PAGE_KEY, p);
     setPage(p);
@@ -81,7 +88,8 @@ export function SettingsPage({
         </header>
         <div className="settings-content">
           {page === "home" && <HomePage widgets={widgets} onToggleWidget={onToggleWidget} />}
-          {page === "voice" && <VoicePage onOpenVoice={onOpenVoice} />}
+          {page === "voice" && <VoicePage onOpenVoice={() => go("tools")} />}
+          {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
           {page === "mic" && <MicPage micMuted={micMuted} onToggleMic={onToggleMic} />}
           {page === "keys" && <KeysPage />}
           {page === "about" && <AboutPage />}

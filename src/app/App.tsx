@@ -15,12 +15,13 @@ import { ArisOrb } from "../features/assistant/ArisOrb";
 import { MIC_KEY } from "../features/home/prefs";
 import { useHomePanels } from "../features/home/useHomePanels";
 import { useTasks } from "../features/tasks/Tasks";
+import { SettingsPage, type SettingsPageId } from "../features/settings/SettingsPage";
 import { VoicePanel } from "../features/voice-settings/VoicePanel";
 import { BetaView } from "../views/Beta";
 import { CampusView } from "../views/Campus";
 import { ConsoleView } from "../views/Console";
 import { HomeView } from "../views/Home";
-import { BETA, BETA_KEY, VIEW_KEY, type View } from "../views/navigation";
+import { VIEW_KEY, type View } from "../views/navigation";
 import { SideDocks } from "./SideDocks";
 import { StatusBar } from "./StatusBar";
 import { StudiosRail } from "./StudiosRail";
@@ -46,9 +47,14 @@ export function App() {
   const { panels, togglePanel, setPanel, widgets, toggleWidget } = useHomePanels();
   const [view, setView] = useState<View>(() => {
     const v = localStorage.getItem(VIEW_KEY);
-    return v === "console" || v === "voice" || v === "activity" || v === "city" ? v : "home";
+    return v === "console" || v === "activity" || v === "city" ? v : "home";
   });
-  const isBeta = BETA.includes(view);
+  // Settings, over any view: opened from the dock or from the cog of the title bar (voice tools).
+  const [settingsPage, setSettingsPage] = useState<SettingsPageId | null>(null);
+  const openSettings = (page?: SettingsPageId) => {
+    setSettingsPage(page ?? null);
+    setPanel("settings", true);
+  };
   // State of the voice engines, for the status bar
   const engines = useEngines();
   const host = useRef<HTMLDivElement>(null);
@@ -161,7 +167,6 @@ export function App() {
 
   const switchView = (v: View) => {
     localStorage.setItem(VIEW_KEY, v);
-    if (BETA.includes(v)) localStorage.setItem(BETA_KEY, v);
     setView(v);
   };
   const focusOn = (id: string | null) => {
@@ -236,13 +241,13 @@ export function App() {
   };
 
   return (
-    <div className="shell" data-view={isBeta ? "beta" : view}>
+    <div className="shell" data-view={view}>
       {/* Top bar (window without native decorations): only the areas marked
           data-tauri-drag-region drag the window. */}
       <TitleBar
         view={view}
-        isBeta={isBeta}
         switchView={switchView}
+        onOpenTools={() => openSettings("tools")}
         agents={agents}
         busyCount={busyCount}
         waitCount={waitCount}
@@ -259,7 +264,6 @@ export function App() {
             setOrbHost={setOrbHost}
             setChatHost={setChatHost}
             widgets={widgets}
-            toggleWidget={toggleWidget}
             panels={panels}
             togglePanel={togglePanel}
             agents={agents}
@@ -272,9 +276,6 @@ export function App() {
             sys={sys}
             hist={h}
             memPct={memPct}
-            micMuted={micMuted}
-            toggleMic={toggleMic}
-            switchView={switchView}
           />
         )}
 
@@ -286,31 +287,40 @@ export function App() {
           </>
         )}
 
-        {isBeta && (
-          <>
-            <StudiosRail {...rail} />
-            <BetaView view={view} switchView={switchView} query={query} setQuery={setQuery}>
-              {view === "activity" ? (
-                <Activity agents={agents} pseudos={pseudos} />
-              ) : view === "voice" ? (
-                <VoicePanel agents={agents} now={now} tasks={tasks} ctx={ctxFill} />
-              ) : (
-                <ConsoleView
-                  agents={agents}
-                  groups={groups}
-                  visible={visible}
-                  selected={selected}
-                  setSelected={setSelected}
-                  now={now}
-                  hist={h}
-                  ctxFill={ctxFill}
-                  moveTo={moveTo}
-                  snap={snap}
-                />
-              )}
-            </BetaView>
-            <SideDocks withChat {...side} />
-          </>
+        {view === "activity" && (
+          <div className="beta">
+            <Activity agents={agents} pseudos={pseudos} />
+          </div>
+        )}
+
+        {view === "console" && (
+          <BetaView query={query} setQuery={setQuery}>
+            <ConsoleView
+              agents={agents}
+              groups={groups}
+              visible={visible}
+              selected={selected}
+              setSelected={setSelected}
+              now={now}
+              hist={h}
+              ctxFill={ctxFill}
+              moveTo={moveTo}
+              snap={snap}
+            />
+          </BetaView>
+        )}
+
+        {panels.settings && (
+          <SettingsPage
+            key={settingsPage ?? "last"}
+            start={settingsPage}
+            widgets={widgets}
+            onToggleWidget={toggleWidget}
+            micMuted={micMuted}
+            onToggleMic={toggleMic}
+            voiceTools={<VoicePanel agents={agents} now={now} tasks={tasks} ctx={ctxFill} />}
+            onClose={() => setPanel("settings", false)}
+          />
         )}
       </div>
 
@@ -327,7 +337,7 @@ export function App() {
         orbHost={view === "home" || view === "city" ? orbHost : null}
         orbKind={view === "home" ? "core" : "ring"}
         chatHost={chatHost}
-        floating={!isBeta}
+        floating
         micMuted={micMuted}
         onMove={(m) => {
           // The move is shown on the map: the agent walks from its lab to the new one.

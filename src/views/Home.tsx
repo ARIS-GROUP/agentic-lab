@@ -6,19 +6,16 @@ import { BrowserPanel } from "../features/home/BrowserPanel";
 import { FloatPanel } from "../features/home/FloatPanel";
 import { CampusWidgets, SystemWidgets } from "../features/home/HomeWidgets";
 import type { Tool, Widget } from "../features/home/prefs";
-import { SettingsPage } from "../features/settings/SettingsPage";
 import { ToolDock } from "../features/home/ToolDock";
 import { ImagesPanel } from "../features/home/ImagesPanel";
 import { VideoPanel } from "../features/home/VideoPanel";
 import { VoicePicker } from "../features/voice/VoicePicker";
-import type { View } from "./navigation";
 
 /** Home view: the Aris core, the widgets, the floating panels and the tool dock. */
 export function HomeView({
   setOrbHost,
   setChatHost,
   widgets,
-  toggleWidget,
   panels,
   togglePanel,
   agents,
@@ -31,14 +28,10 @@ export function HomeView({
   sys,
   hist: h,
   memPct,
-  micMuted,
-  toggleMic,
-  switchView,
 }: {
   setOrbHost: (el: HTMLElement | null) => void;
   setChatHost: (el: HTMLElement | null) => void;
   widgets: Record<Widget, boolean>;
-  toggleWidget: (id: Widget) => void;
   panels: Record<Tool, boolean>;
   togglePanel: (id: Tool) => void;
   agents: AgentView[];
@@ -51,9 +44,6 @@ export function HomeView({
   sys: SystemSample | undefined;
   hist: History;
   memPct: number;
-  micMuted: boolean;
-  toggleMic: () => void;
-  switchView: (v: View) => void;
 }) {
   return (
     <main className="workspace">
@@ -108,19 +98,6 @@ export function HomeView({
         <VideoPanel open={panels.video} />
       </FloatPanel>
       <ImagesPanel />
-      {panels.settings && (
-        <SettingsPage
-          widgets={widgets}
-          onToggleWidget={toggleWidget}
-          micMuted={micMuted}
-          onToggleMic={toggleMic}
-          onOpenVoice={() => {
-            togglePanel("settings");
-            switchView("voice");
-          }}
-          onClose={() => togglePanel("settings")}
-        />
-      )}
       <VoicePicker />
       {/* Tool dock, macOS style: opens and closes the panels above. */}
       <ToolDock panels={panels} togglePanel={togglePanel} />

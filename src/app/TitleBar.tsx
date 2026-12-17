@@ -1,10 +1,12 @@
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faCity,
-  faFlask,
   faHouse,
   faMicrophone,
   faMicrophoneSlash,
+  faGear,
+  faTerminal,
+  faWaveSquare,
   faThumbtack,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -13,13 +15,13 @@ import type { AgentView } from "../core/types";
 import { clock } from "../lib/format";
 import { WindowControls } from "../components/WindowControls";
 import { UpdateButton } from "./UpdateButton";
-import { BETA_KEY, type View } from "../views/navigation";
+import type { View } from "../views/navigation";
 
 /** Top bar of the frameless window: brand, section tabs, summary, tools and window buttons. */
 export function TitleBar({
   view,
-  isBeta,
   switchView,
+  onOpenTools,
   agents,
   busyCount,
   waitCount,
@@ -30,8 +32,9 @@ export function TitleBar({
   toggleTop,
 }: {
   view: View;
-  isBeta: boolean;
   switchView: (v: View) => void;
+  /** Opens the settings at the voice tools. */
+  onOpenTools: () => void;
   agents: AgentView[];
   busyCount: number;
   waitCount: number;
@@ -60,12 +63,20 @@ export function TitleBar({
       icon: faCity,
     },
     {
-      id: "beta",
-      label: "Bêta",
-      hint: "Console, activité et réglages de la voix",
-      on: isBeta,
-      go: () => switchView((localStorage.getItem(BETA_KEY) as View) || "console"),
-      icon: faFlask,
+      id: "console",
+      label: "Console",
+      hint: "Indicateurs, réseau des agents et une file par lab",
+      on: view === "console",
+      go: () => switchView("console"),
+      icon: faTerminal,
+    },
+    {
+      id: "activity",
+      label: "Activité",
+      hint: "Tout ce que font les agents, en direct",
+      on: view === "activity",
+      go: () => switchView("activity"),
+      icon: faWaveSquare,
     },
   ];
   return (
@@ -115,6 +126,14 @@ export function TitleBar({
           }
         >
           <FontAwesomeIcon icon={micMuted ? faMicrophoneSlash : faMicrophone} />
+        </button>
+        <button
+          className="tb-icon"
+          onClick={onOpenTools}
+          aria-label="Réglages et outils de la voix"
+          title="Réglages et outils de la voix"
+        >
+          <FontAwesomeIcon icon={faGear} />
         </button>
         <button
           className={`tb-icon ${onTop ? "on" : ""}`}
