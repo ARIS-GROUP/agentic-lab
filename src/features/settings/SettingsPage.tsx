@@ -11,9 +11,9 @@ import {
   faMicrophone,
   faScrewdriverWrench,
   faWaveSquare,
-  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import type { Widget } from "../home/prefs";
+import { FloatPanel } from "../home/FloatPanel";
 import { saveClockPrefs, useClockPrefs, type ClockPrefs } from "../home/clockPrefs";
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
@@ -65,38 +65,37 @@ export function SettingsPage({
   }, [onClose]);
   const title = PAGES.find((p) => p.id === page)?.label ?? "";
   return (
-    <section className="settings-page" role="dialog" aria-label="Réglages">
-      <nav className="settings-nav" aria-label="Catégories">
-        <div className="settings-nav-h">Réglages</div>
-        {PAGES.map((p) => (
-          <button
-            key={p.id}
-            className="settings-cat"
-            aria-current={page === p.id ? "page" : undefined}
-            onClick={() => go(p.id)}
-          >
-            <FontAwesomeIcon icon={p.icon} fixedWidth />
-            <span>{p.label}</span>
-          </button>
-        ))}
-      </nav>
-      <div className="settings-main">
-        <header className="settings-head">
-          <h2>{title}</h2>
-          <button className="settings-close" onClick={onClose} aria-label="Fermer les réglages" title="Fermer (Échap)">
-            <FontAwesomeIcon icon={faXmark} />
-          </button>
-        </header>
-        <div className="settings-content">
-          {page === "home" && <HomePage widgets={widgets} onToggleWidget={onToggleWidget} />}
-          {page === "voice" && <VoicePage onOpenVoice={() => go("tools")} />}
-          {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
-          {page === "mic" && <MicPage micMuted={micMuted} onToggleMic={onToggleMic} />}
-          {page === "keys" && <KeysPage />}
-          {page === "about" && <AboutPage />}
+    <FloatPanel id="settings" title="Réglages" open onClose={onClose} className="float-settings">
+      <div className="settings-page">
+        <nav className="settings-nav" aria-label="Catégories">
+          <div className="settings-nav-h">Réglages</div>
+          {PAGES.map((p) => (
+            <button
+              key={p.id}
+              className="settings-cat"
+              aria-current={page === p.id ? "page" : undefined}
+              onClick={() => go(p.id)}
+            >
+              <FontAwesomeIcon icon={p.icon} fixedWidth />
+              <span>{p.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="settings-main">
+          <header className="settings-head">
+            <h2>{title}</h2>
+          </header>
+          <div className="settings-content">
+            {page === "home" && <HomePage widgets={widgets} onToggleWidget={onToggleWidget} />}
+            {page === "voice" && <VoicePage onOpenVoice={() => go("tools")} />}
+            {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
+            {page === "mic" && <MicPage micMuted={micMuted} onToggleMic={onToggleMic} />}
+            {page === "keys" && <KeysPage />}
+            {page === "about" && <AboutPage />}
+          </div>
         </div>
       </div>
-    </section>
+    </FloatPanel>
   );
 }
 

@@ -1,12 +1,20 @@
 /* ── Settings page (GNOME / Ubuntu Settings style) ── */
 
-.settings-page {
-  position: absolute;
-  inset: 0;
+/* Settings: a floating window, dragged by its header and resized like the home panels, over any tab. */
+.float-panel.float-settings {
+  top: 48px;
+  left: calc(50% - 470px);
+  width: 940px;
+  height: min(680px, calc(100% - 120px));
   z-index: 20;
+}
+
+.settings-page {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
-  background: #10141b;
+  background: transparent;
   animation: settings-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
