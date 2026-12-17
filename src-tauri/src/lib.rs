@@ -16,8 +16,9 @@ fn get_snapshot(state: tauri::State<Shared>) -> Option<model::Snapshot> {
 
 /// Opens a web address in a separate browser window of the app (any site works there, unlike the
 /// embedded panel that many sites refuse). The window has no access to the app's commands.
+// Async on purpose: on Windows, a window built from a synchronous command freezes (blank, never loads).
 #[tauri::command]
-fn open_web(app: AppHandle, url: String) -> Result<(), String> {
+async fn open_web(app: AppHandle, url: String) -> Result<(), String> {
     let parsed: tauri::Url = url.parse().map_err(|_| "adresse invalide".to_string())?;
     if parsed.scheme() != "https" && parsed.scheme() != "http" {
         return Err("adresse non web".into());
@@ -40,7 +41,7 @@ fn open_web(app: AppHandle, url: String) -> Result<(), String> {
 /// Opens the settings in a window of their own (to put on another screen), on a given page.
 /// Same app, same storage: the main window follows every change.
 #[tauri::command]
-fn open_settings(app: AppHandle, page: Option<String>) -> Result<(), String> {
+async fn open_settings(app: AppHandle, page: Option<String>) -> Result<(), String> {
     let page: String = page
         .unwrap_or_default()
         .chars()

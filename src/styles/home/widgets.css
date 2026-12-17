@@ -695,3 +695,8 @@
     transition: none;
   }
 }
+
+/* Corner brackets removed (the cards keep their 5 px rounding). */
+.widget::before {
+  content: none;
+}

@@ -283,3 +283,8 @@
   background: var(--a-danger);
   color: #fff;
 }
+
+/* Corner brackets removed; only the resize corner stays. */
+.float-panel::before {
+  content: none;
+}
