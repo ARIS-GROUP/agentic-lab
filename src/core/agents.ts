@@ -1,6 +1,7 @@
 import type { AgentView, SessionInfo } from "./types";
 import { FREELANCE, JOBS, STUDIOS, jobById, studioById } from "./studios";
 import { pseudoOf, type Pseudos } from "./pseudos";
+import { appConfig } from "./config";
 
 const basename = (p: string | null) => (p ? (p.split(/[\\/]/).filter(Boolean).pop() ?? p) : "-");
 
@@ -57,7 +58,9 @@ export function toAgentViews(sessions: SessionInfo[], overrides: Overrides = {},
       const st = s.status === "busy" || s.status === "idle" || s.status === "waiting" ? s.status : "unknown";
       const identity = s.agent ?? s.name ?? `session:${s.sessionId}`;
       const ov = overrides[identity] ?? {};
-      const studioAuto = detectStudio(s);
+      // A studio set in the configuration file counts as detected; a choice made in the window still wins.
+      const placed = appConfig.placements[identity.toLowerCase()];
+      const studioAuto = placed ? studioById(placed).id : detectStudio(s);
       const jobAuto = detectJob(displayName);
       return {
         key,

@@ -35,6 +35,9 @@ Both have a tracked example next to them. Every key is optional.
   // Optional extra word pairs for the document search, e.g. { "character": ["metahuman"] }.
   "searchSynonyms": {},
 
+  // Optional: puts an agent in a studio, by session name, whatever its folder.
+  "placements": { "research-1": "game" },
+
   "studios": [
     {
       "id": "game",
@@ -56,10 +59,11 @@ Paths accept `~` for the home folder; relative paths are resolved from the repos
 
 ### How a session is assigned to a studio
 
-1. Its name starts with a studio `prefix`.
-2. Otherwise its working folder matches a studio `match`.
-3. Otherwise its name matches a studio `match`.
-4. Otherwise it appears under _Freelance_.
+1. It is listed in `placements`.
+2. Otherwise its name starts with a studio `prefix`.
+3. Otherwise its working folder matches a studio `match`.
+4. Otherwise its name matches a studio `match`.
+5. Otherwise it appears under _Freelance_.
 
 You can override the result for one agent from the inspector; the choice is remembered on this machine.
 

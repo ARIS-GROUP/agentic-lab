@@ -230,6 +230,7 @@ const ROUTES = [
       director: DIRECTOR,
       brand: { name: String(CONFIG.brand?.name || "AGENTIC LAB"), by: String(CONFIG.brand?.by ?? "") },
       studios: CFG_STUDIOS,
+      placements: CONFIG.placements && typeof CONFIG.placements === "object" ? CONFIG.placements : {},
     }),
   ],
   ["/warm", null, () => (void warmChat(), { ok: true })],
