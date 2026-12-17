@@ -10,7 +10,7 @@ import { feed } from "./feed.mjs";
 import { shortSpoken } from "./llm.mjs";
 import { arisSettings, rememberCommand, saveArisSettings, voicePref } from "./memory.mjs";
 import { namedIn, resolveAgents } from "./names.mjs";
-import { composeMessage, NO, YES, parseFeedback } from "./phrases.mjs";
+import { composeMessage, NO, YES, parseFeedback, parseUiCommand } from "./phrases.mjs";
 import { siteOf, systemPrompt } from "./prompt.mjs";
 import { addTaskFor, dispatchTasks, saveTasks } from "./tasks.mjs";
 import { flat, norm, oneLine, tokens } from "./text.mjs";
@@ -110,7 +110,7 @@ async function personalAssistant({ said, en, tr, dry, reply }) {
   )
     return reply(machineState(en));
   const wantsWeather =
-    / (meteo|quel temps|temps qu il fait|il fait combien|il pleut|va pleuvoir|temperature dehors|weather|is it raining|forecast) /.test(
+    / (meteo|quel temps|temps qu il fait|il fait combien|il pleut|va pleuvoir|temperature|degres|fait il froid|fait il chaud|ca caille|weather|is it raining|forecast|how cold|how hot) /.test(
       q,
     );
   const bareCity = Date.now() - askedCity < 60_000 && said.trim().split(/\s+/).length <= 4;
@@ -319,7 +319,7 @@ function directOrder(turn) {
 async function webLookup({ said, tr, dry, prevUser, reply }) {
   const q = ` ${norm(said).replace(/['’-]/g, " ")} `;
   const explicit =
-    / (sur internet|sur le web|sur le net|sur google|en ligne|search the web|search online|on the internet|on the web|look up|google ) /.test(
+    / (internet|sur le web|le web|sur le net|google|en ligne|search the web|search online|on the internet|on the web|look up) /.test(
       q,
     ) ||
     (/^ (cherche|recherche)( moi)? /.test(q) &&
@@ -403,7 +403,7 @@ async function askModel(turn, web) {
         properties: {
           reponse: { type: "string" },
           ton: { type: "string", enum: ["neutre", "enjoue", "amuse", "desole", "curieux", "complice"] },
-          action: { type: "string", enum: ["aucune", "envoyer"] },
+          action: { type: "string", enum: ["aucune", "envoyer", "chercher"] },
           agents: { type: "array", items: { type: "string" } },
           message: { type: "string" },
         },
@@ -426,6 +426,16 @@ async function askModel(turn, web) {
     out = JSON.parse(String(d.message?.content ?? "{}"));
   } catch {
     out = { reponse: String(d.message?.content ?? "") };
+  }
+  // The model asks for a web search when the answer needs fresh or outside data: run it, then answer with it.
+  if (out.action === "chercher" && !web && !turn.searched && searchKey() && !turn.dry) {
+    turn.searched = true;
+    try {
+      const found = await webSearch(String(out.message || said).slice(0, 300), false);
+      if (found?.length) return askModel(turn, found);
+    } catch {
+      /* search failed: fall back to the answer the model already gave */
+    }
   }
   // The director is never named nor quoted in the third person: Aris speaks to him.
   const dirName = DIRECTOR.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -486,11 +496,19 @@ function feedback({ said, tr, reply, dry }) {
   return reply(tr("C'est noté.", "Noted."));
 }
 
+/** "Ouvre le navigateur", "ferme la vidéo": done by the window; Aris only confirms. */
+function uiCommand({ said, tr, reply }) {
+  const ui = parseUiCommand(said);
+  if (!ui) return null;
+  return reply(ui.open ? tr("C'est ouvert.", "Opened.") : tr("C'est fermé.", "Closed."), { ui });
+}
+
 /** One turn: the first step that applies answers. The step name is kept in the journal. */
 async function answer(turn) {
   const early = [
     ["confirm", () => confirmPendingSend(turn)],
     ["feedback", () => feedback(turn)],
+    ["ui", () => uiCommand(turn)],
     ["tools", () => personalAssistant(turn)],
     ["remember", () => remember(turn)],
   ];

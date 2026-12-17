@@ -24,10 +24,11 @@ const readJson = (file) => {
 
 /** Aris's voice: { voice: "elevenlabs:<id>" | "piper:<id>", model }. */
 export const voicePref = () => readJson(VOICE_PREF);
-export function saveVoicePref({ voice, model }) {
+export function saveVoicePref({ voice, model, name }) {
   const next = {
     ...voicePref(),
     ...(voice ? { voice: String(voice) } : {}),
+    ...(name ? { name: String(name) } : {}),
     ...(model ? { model: String(model) } : {}),
   };
   fs.mkdirSync(path.dirname(VOICE_PREF), { recursive: true });

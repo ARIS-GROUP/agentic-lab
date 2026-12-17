@@ -68,7 +68,14 @@ async function status() {
 async function elevenVoices() {
   const r = await elevenFetch("/v1/voices");
   const d = await r.json();
-  return (d.voices || []).map((v) => ({ id: v.voice_id, name: v.name }));
+  return (d.voices || []).map((v) => ({
+    id: v.voice_id,
+    name: v.name,
+    gender: v.labels?.gender ?? null,
+    accent: v.labels?.accent ?? null,
+    age: v.labels?.age ?? null,
+    preview: v.preview_url ?? null,
+  }));
 }
 
 async function voicePreference({ req }) {

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { composeMessage, isGhostPhrase, NO, parseRememberCommand, YES, parseFeedback } from "../phrases.mjs";
+import {
+  composeMessage,
+  isGhostPhrase,
+  NO,
+  parseRememberCommand,
+  YES,
+  parseFeedback,
+  parseUiCommand,
+} from "../phrases.mjs";
 
 describe("parseRememberCommand", () => {
   it("recognizes something to remember", () => {
@@ -162,5 +170,35 @@ describe("parseFeedback", () => {
     expect(parseFeedback("Qui est occupé ?")).toBeNull();
     expect(parseFeedback("Demande-lui une bonne réponse")).toBeNull();
     expect(parseFeedback("")).toBeNull();
+  });
+});
+
+describe("style instructions become rules", () => {
+  it("keeps a lasting instruction about how Aris speaks", () => {
+    expect(parseRememberCommand("Tu dois me tutoyer et parler calmement")).toEqual({
+      kind: "rule",
+      text: "Tu dois me tutoyer et parler calmement",
+    });
+    expect(parseRememberCommand("Quand tu me réponds, parle plus lentement")?.kind).toBe("rule");
+  });
+  it("never turns an order for agents into a rule", () => {
+    expect(parseRememberCommand("Tu dois dire à Rd 1 de continuer")).toBeNull();
+    expect(parseRememberCommand("Tu dois envoyer la tâche à Artist")).toBeNull();
+  });
+});
+
+describe("parseUiCommand", () => {
+  it("opens and closes the home panels", () => {
+    expect(parseUiCommand("Ouvre le navigateur")).toEqual({ panel: "browser", open: true });
+    expect(parseUiCommand("Aris, ferme la vidéo")).toEqual({ panel: "video", open: false });
+    expect(parseUiCommand("Tu peux ouvrir les réglages ?")).toEqual({ panel: "settings", open: true });
+  });
+  it("opens a site in the browser, and YouTube in the video player", () => {
+    expect(parseUiCommand("Ouvre wikipedia.org")).toEqual({ panel: "browser", open: true, url: "wikipedia.org" });
+    expect(parseUiCommand("Ouvre youtube.com/watch?v=abcdefghijk")?.panel).toBe("video");
+  });
+  it("ignores other sentences", () => {
+    expect(parseUiCommand("Qui est occupé ?")).toBeNull();
+    expect(parseUiCommand("Ouvre ton cœur")).toBeNull();
   });
 });
