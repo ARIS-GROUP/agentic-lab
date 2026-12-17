@@ -4,7 +4,7 @@ Thanks for your interest. This page covers how to get a working checkout, what a
 
 ## Getting set up
 
-Follow [docs/getting-started.md](docs/getting-started.md). In short:
+Follow [docs/getting-started.md](../docs/getting-started.md). In short:
 
 ```sh
 pnpm install
@@ -45,7 +45,7 @@ Speech bubbles kept animating in the background and held the GPU awake.
 
 ## Where things live
 
-See [docs/architecture.md](docs/architecture.md) for the module map. As a rule of thumb:
+See [docs/architecture.md](../docs/architecture.md) for the module map. As a rule of thumb:
 
 - `src-tauri/` — the desktop shell and the session monitor (Rust).
 - `src/` — the window (React, TypeScript, PixiJS).
@@ -65,4 +65,4 @@ Use the issue templates. For security problems, see [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
+By contributing you agree that your contribution is licensed under the [MIT License](../LICENSE).

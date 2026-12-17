@@ -5,4 +5,4 @@ src-tauri/gen
 pnpm-lock.yaml
 *.ps1
 *.vbs
-CHANGELOG.md
+docs/changelog.md

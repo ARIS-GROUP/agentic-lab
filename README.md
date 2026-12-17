@@ -74,7 +74,8 @@ Full instructions: [Getting started](docs/getting-started.md).
 | [Voice assistant](docs/voice-assistant.md) | Engines, setup, what you can ask, privacy           |
 | [Architecture](docs/architecture.md)       | How the pieces fit together, module map             |
 | [Data sources](docs/data-sources.md)       | What is read from Claude Code and what is not       |
-| [Security](SECURITY.md)                    | What the app touches on your machine                |
+| [Changelog](docs/changelog.md)             | What changed, version by version                    |
+| [Security](.github/SECURITY.md)            | What the app touches on your machine                |
 
 ## 🧩 How it works
 
@@ -95,7 +96,7 @@ Full instructions: [Getting started](docs/getting-started.md).
 
 ## 🤝 Contributing
 
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions are welcome — see [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
 ## 📄 License
 
