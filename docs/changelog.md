@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
+### Fixed
+
+- Aris gives the time of the city asked for ("what time is it in Toronto"), not the PC's.
+- "Parle avec la voix de Will" switches Aris to that voice at once instead of saving the sentence as a rule.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added
