@@ -20,7 +20,6 @@ const STYLE_ORDER =
 /** Words that make a sentence an order for agents, never a rule for Aris. */
 const AGENT_ORDER =
   /\b(dis|dire|demande[rs]?|pr[ée]vien[st]?|pr[ée]venir|envoie[rs]?|envoyer|transmet\w*|r[ée]veill\w*|relance[rs]?)\b/i;
-/\b(dis[- ](?:lui|leur|à|a)|demande[- ](?:lui|leur|à|a)|pr[ée]viens|envoie|transmets|r[ée]veille|relance)\b/i;
 const REMEMBER =
   /^(?:retiens|souviens[- ]toi|rappelle[- ]toi|n['’]oublie pas|m[ée]morise|note)\s*(?:bien\s+)?(?:que\s+|qu['’]\s*|[,:]\s*)?([\s\S]{4,})$/i;
 
