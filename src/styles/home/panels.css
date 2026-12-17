@@ -205,8 +205,8 @@
   top: 16px;
   right: 312px;
   left: auto;
-  width: 440px;
-  height: 560px;
+  width: 620px;
+  height: min(760px, calc(100% - 140px));
   border-radius: 5px;
   background:
     linear-gradient(180deg, rgb(var(--a-ink) / 0.04), transparent 120px), var(--a-panel, rgba(10, 14, 21, 0.88));
@@ -299,4 +299,15 @@
 /* Corner brackets removed; only the resize corner stays. */
 .float-panel::before {
   content: none;
+}
+
+/* In its Home panel the chat has the panel's width, not the width it asked for: tables shrink to fit it,
+   as they do in the City, instead of being cut. */
+.float-panel .chat[data-floating] {
+  container-type: inline-size;
+}
+
+.float-panel .chat[data-floating] .msg .rich pre {
+  font-size: clamp(8.5px, calc((100cqi - 64px) / var(--pre-cols, 60) / 0.61), 12px);
+  overflow-x: auto;
 }

@@ -720,6 +720,8 @@ export function ArisOrb({
     ? ({
         "--chat-w": `${Math.round(Math.max(380, Math.min(avail, need)))}px`,
         "--pre-fs": `${Math.max(8.5, Math.min(12, (avail - 64) / Math.max(1, cols) / 0.61)).toFixed(2)}px`,
+        // Longest code line: lets a chat in a panel of its own (Home) fit its tables to its real width.
+        "--pre-cols": `${Math.max(1, cols)}`,
       } as React.CSSProperties)
     : undefined;
 
