@@ -2,7 +2,19 @@
 // One click on the button (or the space bar) to talk, a second one to send. With no agent selected, you talk to Aris
 // (campus state, documentation, memory). With an agent selected in the city, the request becomes a task for it, after confirmation.
 // The "Voix" tab holds the settings (microphone, voice, rules) and the test tools.
-import type { UiCommand } from "../../lib/ui-events";
+import {
+  duckMedia,
+  playVideos,
+  screenState,
+  sendImageCommand,
+  sendMediaCommand,
+  showImages,
+  type ImageCommand,
+  type ImageSet,
+  type MediaCommand,
+  type PlayOrder,
+  type UiCommand,
+} from "../../lib/ui-events";
 import { VoiceListener } from "../../voice/listener";
 import { faThumbsDown, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -112,6 +124,8 @@ export function ArisOrb({
   onClearTarget: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
+  // The music is lowered while the director talks to Aris and while Aris answers.
+  useEffect(() => duckMedia(phase !== "idle" && phase !== "confirm"), [phase]);
   // The conversation thread survives window reloads.
   const [turns, setTurns] = useState<Turn[]>(() => {
     try {
@@ -316,6 +330,7 @@ export function ArisOrb({
         body: JSON.stringify({
           messages: history.current,
           lang: lang.current,
+          screen: screenState(),
           context: campusContext(L.agents, L.now, L.tasks, L.ctx),
           agents: L.agents.map((x) => ({
             name: x.codeName,
@@ -334,6 +349,20 @@ export function ArisOrb({
       ].slice(-20);
       patch(id, { aris: d2.text, sources: d2.sources, serverId: d2.turnId });
       if (d2.ui) onUi?.(d2.ui as UiCommand);
+      // Images and YouTube: shown and played by the home panels.
+      if (d2.images) {
+        onUi?.({ panel: "images", open: true });
+        showImages(d2.images as ImageSet);
+      }
+      if (d2.imageCmd) sendImageCommand(d2.imageCmd as ImageCommand);
+      if (d2.play) {
+        onUi?.({ panel: "video", open: true });
+        playVideos(d2.play as PlayOrder);
+      }
+      if (d2.media) {
+        if (d2.media === "resume" || d2.media === "restart") onUi?.({ panel: "video", open: true });
+        sendMediaCommand(d2.media as MediaCommand);
+      }
       await sayAloud(d2.speech ?? d2.text); // the spoken version carries the intonation; the chat keeps the plain text
     } catch (e) {
       setTurns((t) => (t.some((x) => x.id === id) ? t : [...t, { id, you: "…", aris: null, error: null }]));

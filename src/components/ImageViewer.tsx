@@ -34,7 +34,25 @@ export function ImageStrip({ paths, onOpen }: { paths: string[]; onOpen: (index:
 const MIN = 0.2,
   MAX = 12;
 
-export function ImageViewer({ paths, start, onClose }: { paths: string[]; start: number; onClose: () => void }) {
+/**
+ * Full-window viewer. `paths` are local files by default; `src` and `name` let other images use it
+ * (the images Aris found on the internet, by id).
+ */
+export function ImageViewer({
+  paths,
+  start,
+  onClose,
+  src = imageUrl,
+  name = fileName,
+  detail = (p) => p,
+}: {
+  paths: string[];
+  start: number;
+  onClose: () => void;
+  src?: (path: string) => string;
+  name?: (path: string) => string;
+  detail?: (path: string) => string;
+}) {
   const [index, setIndex] = useState(start);
   const [view, setView] = useState({ s: 1, x: 0, y: 0 });
   const stage = useRef<HTMLDivElement>(null);
@@ -72,13 +90,13 @@ export function ImageViewer({ paths, start, onClose }: { paths: string[]; start:
     <div
       className="img-viewer"
       role="dialog"
-      aria-label={fileName(path)}
+      aria-label={name(path)}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <header className="img-viewer-bar">
-        <span className="img-viewer-name" title={path}>
-          {fileName(path)}
-          <small>{path}</small>
+        <span className="img-viewer-name" title={detail(path)}>
+          {name(path)}
+          <small>{detail(path)}</small>
         </span>
         <span className="mono dim">{Math.round(view.s * 100)} %</span>
         {paths.length > 1 && (
@@ -118,8 +136,8 @@ export function ImageViewer({ paths, start, onClose }: { paths: string[]; start:
         }}
       >
         <img
-          src={imageUrl(path)}
-          alt={fileName(path)}
+          src={src(path)}
+          alt={name(path)}
           draggable={false}
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
         />

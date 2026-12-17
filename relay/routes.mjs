@@ -6,6 +6,7 @@ import path from "node:path";
 import { offlineAgents, pseudos, setPseudo } from "./agents.mjs";
 import { chat } from "./chat.mjs";
 import { contentType, listeningStatus, localImage, servedFile } from "./listening.mjs";
+import { remoteImage } from "./media.mjs";
 import { readJournal, recordFeedback } from "./journal.mjs";
 import { relaySend } from "./claude.mjs";
 import { CFG_STUDIOS, CONFIG, DIRECTOR, FEED_DIR, MEM, TASKS_MD, VOICE_DIR, PORT } from "./config.mjs";
@@ -256,6 +257,15 @@ export async function handleRequest(req, res) {
       res.setHeader("Content-Type", img.type);
       res.setHeader("Cache-Control", "max-age=60");
       return fs.createReadStream(img.file).pipe(res);
+    }
+    // Images found on the internet by Aris, served by their opaque id: no other address can be fetched.
+    if (url.pathname === "/found-image") {
+      const img = await remoteImage(url.searchParams.get("id"));
+      if (!img) return send(res, 404, { error: "Indisponible" });
+      res.statusCode = 200;
+      res.setHeader("Content-Type", img.type);
+      res.setHeader("Cache-Control", "max-age=600");
+      return res.end(img.data);
     }
     const asset = /^\/(model|ort)\/(.+)$/.exec(url.pathname);
     if (asset) {

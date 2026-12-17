@@ -8,6 +8,7 @@ import { CampusWidgets, SystemWidgets } from "../features/home/HomeWidgets";
 import type { Tool, Widget } from "../features/home/prefs";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { ToolDock } from "../features/home/ToolDock";
+import { ImagesPanel } from "../features/home/ImagesPanel";
 import { VideoPanel } from "../features/home/VideoPanel";
 import { VoicePicker } from "../features/voice/VoicePicker";
 import type { View } from "./navigation";
@@ -104,8 +105,9 @@ export function HomeView({
         className="float-video"
         resizable
       >
-        <VideoPanel />
+        <VideoPanel open={panels.video} />
       </FloatPanel>
+      <ImagesPanel />
       {panels.settings && (
         <SettingsPage
           widgets={widgets}

@@ -8,7 +8,19 @@ import { CHAT_MODEL, CONVERSATIONS_DIR, DIRECTOR, KEEP, OLLAMA, today } from "./
 import { searchDocs, STUDIO_WORDS } from "./docs.mjs";
 import { feed } from "./feed.mjs";
 import { shortSpoken } from "./llm.mjs";
-import { arisSettings, rememberCommand, saveArisSettings, voicePref } from "./memory.mjs";
+import {
+  claimedMediaCommand,
+  claimedPlay,
+  DEFAULT_IMAGES,
+  parseImageCommand,
+  parseImageRequest,
+  parseMediaCommand,
+  parseYoutubeRequest,
+  rankVideos,
+  searchImages,
+  searchVideos,
+} from "./media.mjs";
+import { arisSettings, memoryForAris, rememberCommand, saveArisSettings, voicePref } from "./memory.mjs";
 import { namedIn, resolveAgents } from "./names.mjs";
 import { composeMessage, NO, YES, parseFeedback, parseUiCommand } from "./phrases.mjs";
 import { siteOf, systemPrompt } from "./prompt.mjs";
@@ -51,7 +63,7 @@ function logAris(you, aris) {
 
 // ───────────────────────── One turn ─────────────────────────
 /** What every step of a turn needs: the request, and how to answer it. */
-function openTurn({ messages, context, agents: rosterIn, model: modelIn, dry, lang: langIn }) {
+function openTurn({ messages, context, agents: rosterIn, model: modelIn, dry, lang: langIn, screen: screenIn }) {
   dryRun = !!dry;
   const roster = Array.isArray(rosterIn) ? rosterIn.filter((x) => x && x.name) : [];
   const last = Array.isArray(messages) ? messages[messages.length - 1] : null;
@@ -64,7 +76,12 @@ function openTurn({ messages, context, agents: rosterIn, model: modelIn, dry, la
     logAris(said, text),
     { text, speech: voiced(text, tone), ms: 0, loadMs: 0, ...extra }
   );
-  return { messages, context, modelIn, dry, roster, said, en, tr, voiced, reply };
+  // What the window shows right now: a loaded player, images on screen. Orders for them only count then.
+  const screen = {
+    player: !!screenIn?.player,
+    images: Math.max(0, Math.min(99, Number(screenIn?.images) || 0)),
+  };
+  return { messages, context, modelIn, dry, roster, said, en, tr, voiced, reply, screen };
 }
 
 /** A send is waiting for confirmation: "yes" lets it go, "no" cancels it, any other sentence drops it. */
@@ -403,7 +420,7 @@ async function askModel(turn, web) {
         properties: {
           reponse: { type: "string" },
           ton: { type: "string", enum: ["neutre", "enjoue", "amuse", "desole", "curieux", "complice"] },
-          action: { type: "string", enum: ["aucune", "envoyer", "chercher"] },
+          action: { type: "string", enum: ["aucune", "envoyer", "chercher", "jouer", "images"] },
           agents: { type: "array", items: { type: "string" } },
           message: { type: "string" },
         },
@@ -454,7 +471,23 @@ async function askModel(turn, web) {
         .replace(/\s+/g, " ")
         .trim(),
     );
+  // Images and YouTube asked through the model: done for real, not only announced.
+  const ask = String(out.message ?? "").trim();
+  const wantsVideo = /vid[ée]o|clip|film|regarder|watch/i.test(said);
+  if (out.action === "jouer" && ask) return play(turn, { query: ask, kind: wantsVideo ? "video" : "music" });
+  if (out.action === "images" && ask)
+    return showImages(turn, ask, DEFAULT_IMAGES, /photo/i.test(said) ? "photo" : "image");
   let text = clean(out.reponse);
+  // Safety net: the model said "Je lance …" or "Je mets en pause" without choosing the action.
+  if (
+    out.action !== "envoyer" &&
+    /musique|chanson|morceau|vid[ée]o|clip|youtube|[ée]couter|playlist|album|son\b|music|song/i.test(said)
+  ) {
+    const c = turn.screen.player ? claimedMediaCommand(text) : null;
+    if (c) return turn.reply(tr(...MEDIA_REPLY[c]), { media: c });
+    const p = claimedPlay(text);
+    if (p) return play(turn, { query: p.query, kind: wantsVideo ? "video" : p.kind });
+  }
   if (out.action === "envoyer") {
     let found = resolveAgents(Array.isArray(out.agents) ? out.agents : [], roster);
     if (!found.length) found = [...focus.keys()].map((n) => roster.find((x) => x.name === n)).filter(Boolean);
@@ -484,6 +517,130 @@ async function askModel(turn, web) {
   };
 }
 
+// ───────────────────────── Images and YouTube ─────────────────────────
+/** What the director likes to listen to, from his memory ("Je préfère la musique électronique."). */
+function musicTaste() {
+  const m = /musique\s+([\p{L}' -]{3,40}?)(?:[.,;\n]|$)/iu.exec(memoryForAris() || "");
+  return m ? `musique ${m[1].trim()}` : "";
+}
+
+/** Finds a video or a music on YouTube and has the window play it. */
+async function play({ tr, dry, en, reply }, { query, kind }) {
+  const q = query || musicTaste() || (en ? "top hits" : "hits du moment");
+  if (dry) return reply(tr(`Je lance « ${q} ».`, `Playing "${q}".`));
+  let videos;
+  try {
+    videos = await searchVideos(q, kind);
+  } catch (e) {
+    return reply(
+      tr(`La recherche YouTube a échoué : ${e.message}.`, `The YouTube search failed: ${e.message}.`),
+      {},
+      "desole",
+    );
+  }
+  if (!videos)
+    return reply(
+      tr(
+        "Pour YouTube, il me faut une clé Tavily ou Brave dans le fichier de réglages de la voix.",
+        "YouTube needs a Tavily or Brave key in the voice settings file.",
+      ),
+      {},
+      "desole",
+    );
+  const ranked = rankVideos(q, videos, kind).slice(0, 5);
+  if (!ranked.length)
+    return reply(tr(`Je n'ai pas trouvé « ${q} » sur YouTube.`, `I couldn't find "${q}" on YouTube.`), {}, "desole");
+  return reply(tr(`Je lance « ${ranked[0].title} ».`, `Playing "${ranked[0].title}".`), {
+    play: { kind, videos: ranked },
+  });
+}
+
+const MEDIA_REPLY = {
+  pause: ["C'est en pause.", "Paused."],
+  resume: ["Je reprends.", "Resuming."],
+  restart: ["Je reprends du début.", "Starting over."],
+  louder: ["Je monte le son.", "Turning it up."],
+  quieter: ["Je baisse le son.", "Turning it down."],
+  mute: ["Je coupe le son.", "Muted."],
+  unmute: ["Je remets le son.", "Sound back on."],
+};
+
+/** "Mets la musique Get Lucky", "mets en pause", "monte le son". */
+async function media(turn) {
+  const { said, screen, tr, reply } = turn;
+  if (screen.player) {
+    const c = parseMediaCommand(said);
+    if (c) return reply(tr(...MEDIA_REPLY[c]), { media: c });
+  }
+  const req = parseYoutubeRequest(said);
+  return req ? play(turn, req) : null;
+}
+
+/** Searches images and has the window show them, each one numbered. */
+async function showImages({ tr, dry, reply }, subject, count, noun) {
+  const what = noun === "photo" ? tr("photos", "photos") : tr("images", "images");
+  if (dry) return reply(tr(`Voici des ${what} de ${subject}.`, `Here are some ${what} of ${subject}.`));
+  let items;
+  try {
+    items = await searchImages(subject, count + 3); // a few spares: some sites refuse to give their images
+  } catch (e) {
+    return reply(
+      tr(`La recherche d'images a échoué : ${e.message}.`, `The image search failed: ${e.message}.`),
+      {},
+      "desole",
+    );
+  }
+  if (!items)
+    return reply(
+      tr(
+        "Pour les images, il me faut une clé Tavily dans le fichier de réglages de la voix.",
+        "Images need a Tavily key in the voice settings file.",
+      ),
+      {},
+      "desole",
+    );
+  if (!items.length)
+    return reply(tr(`Je n'ai trouvé aucune image de ${subject}.`, `I found no image of ${subject}.`), {}, "desole");
+  const n = Math.min(count, items.length);
+  return reply(
+    n === 1
+      ? tr(`Voici une ${noun} de ${subject}.`, `Here is ${noun === "photo" ? "a photo" : "an image"} of ${subject}.`)
+      : tr(`Voici des ${what} de ${subject}.`, `Here are some ${what} of ${subject}.`),
+    { images: { query: subject, count, items } },
+    "enjoue",
+  );
+}
+
+/** "Montre-moi des photos de Lyon", "et les images ?", "ferme l'image 2", "agrandis la 1". */
+async function images(turn) {
+  const { said, screen, tr, reply, messages } = turn;
+  if (screen.images > 0) {
+    const c = parseImageCommand(said);
+    if (c) {
+      const list = (ns) => ns.join(tr(" et ", " and "));
+      const text =
+        c.action === "zoom"
+          ? tr(`Voilà l'image ${c.which[0]} en grand.`, `Here is image ${c.which[0]}, full size.`)
+          : c.which === "all"
+            ? c.except?.length
+              ? tr(`Je garde seulement ${list(c.except)}.`, `Keeping only ${list(c.except)}.`)
+              : tr("C'est fermé.", "Closed.")
+            : tr(
+                `Je ferme ${c.which.length > 1 ? "les images" : "l'image"} ${list(c.which)}.`,
+                `Closing ${list(c.which)}.`,
+              );
+      return reply(text, { imageCmd: c });
+    }
+  }
+  const req = parseImageRequest(said);
+  if (!req) return null;
+  // "Et les images ?": the subject is the one just talked about.
+  const before = (Array.isArray(messages) ? messages.slice(0, -1) : []).filter((m) => m.role === "user").pop();
+  const subject = req.subject || flat(String(before?.content ?? "")).slice(0, 120);
+  if (!subject) return reply(tr("Des images de quoi ?", "Images of what?"), {}, "curieux");
+  return showImages(turn, subject, req.count, req.noun);
+}
+
 /**
  * Answers one turn. `payload` is the body of POST /chat: { messages, context, agents, model, dry, lang }.
  * Returns the response body: at least { text, speech, ms, loadMs }.
@@ -508,6 +665,8 @@ async function answer(turn) {
   const early = [
     ["confirm", () => confirmPendingSend(turn)],
     ["feedback", () => feedback(turn)],
+    ["images", () => images(turn)],
+    ["media", () => media(turn)],
     ["ui", () => uiCommand(turn)],
     ["tools", () => personalAssistant(turn)],
     ["remember", () => remember(turn)],

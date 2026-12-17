@@ -311,7 +311,7 @@ export function App() {
         onUi={(ui) => {
           // Panels live on the home view: go there first.
           if (view !== "home") switchView("home");
-          setPanel(ui.panel, ui.open);
+          if (ui.panel !== "images") setPanel(ui.panel, ui.open);
           if (ui.url && (ui.panel === "browser" || ui.panel === "video")) {
             const panel = ui.panel;
             setTimeout(() => openUrlIn(panel, ui.url!), 60);
