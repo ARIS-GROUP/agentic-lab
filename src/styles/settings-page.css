@@ -399,17 +399,23 @@
   background: #10141b;
 }
 
-.settings-window-bar {
+/* One row: title on the left, window buttons on the right (more specific than the main bar's grid). */
+.titlebar.settings-window-bar {
   flex: none;
   display: flex;
   align-items: stretch;
+  grid-area: auto;
 }
 
-.settings-window-bar .tb-spacer {
+.titlebar.settings-window-bar .tb-brand {
+  align-self: center;
+}
+
+.titlebar.settings-window-bar .tb-spacer {
   flex: 1;
 }
 
-.settings-window-bar .winctl {
+.titlebar.settings-window-bar .winctl {
   margin-left: auto;
 }
 
