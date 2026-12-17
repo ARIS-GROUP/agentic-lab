@@ -114,7 +114,10 @@ export default function ArisOrb({
   chatHost,
   orbKind = "ring",
   floating = false,
+  micMuted = false,
 }: {
+  /** Microphone kill switch: Aris cannot hear, but keeps answering and working. */
+  micMuted?: boolean;
   /** "core": the Aris core (home view); "ring": the circular equalizer (city view). */
   orbKind?: "core" | "ring";
   /** Chat floating over the view (home, city): no scrollbar, width follows the content. */
@@ -167,8 +170,8 @@ export default function ArisOrb({
   );
   const core = useRef<HTMLDivElement>(null);
   const seq = useRef(turns.length); // new turns continue after the ones that were kept
-  const live = useRef({ agents, now, tasks, ctx, target, phase });
-  live.current = { agents, now, tasks, ctx, target, phase };
+  const live = useRef({ agents, now, tasks, ctx, target, phase, micMuted });
+  live.current = { agents, now, tasks, ctx, target, phase, micMuted };
 
   const patch = (id: number, p: Partial<Turn>) => setTurns((t) => t.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const push = (t: Turn) => {
@@ -235,6 +238,7 @@ export default function ArisOrb({
   };
 
   const talkStart = async () => {
+    if (live.current.micMuted) return;
     // The language model only stays in memory for the duration of a conversation: reload it as soon as the user starts talking.
     void fetch(`${API}/warm`, { method: "POST" }).catch(() => {});
     if (live.current.phase !== "idle" && live.current.phase !== "speaking") return;
@@ -326,6 +330,20 @@ export default function ArisOrb({
   };
 
   /** One click starts listening, a second click stops and sends. While Aris is speaking, a click interrupts him and listens. */
+  // Kill switch: muting drops the take in progress and releases the microphone. Nothing else stops.
+  useEffect(() => {
+    if (!micMuted) return;
+    if (rec.current) {
+      rec.current.onstop = null;
+      if (rec.current.state === "recording") rec.current.stop();
+      rec.current = null;
+      if (live.current.phase === "listening") setPhase("idle");
+    }
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    micAn.current = null;
+  }, [micMuted]);
+
   const toggleTalk = () => {
     if (live.current.phase === "listening") talkStop();
     else void talkStart();
@@ -556,8 +574,13 @@ export default function ArisOrb({
           .trim()
       : "";
   const busy = phase === "transcribing" || phase === "thinking" || phase === "confirm";
-  const orbLabel =
-    phase === "idle" ? (target ? "Cliquer pour lui parler" : "Cliquer pour parler à Aris") : LABEL[phase];
+  const orbLabel = micMuted
+    ? "Micro coupé"
+    : phase === "idle"
+      ? target
+        ? "Cliquer pour lui parler"
+        : "Cliquer pour parler à Aris"
+      : LABEL[phase];
   const orb =
     orbKind === "core" ? (
       <div
@@ -584,7 +607,7 @@ export default function ArisOrb({
         )}
         <button
           className="core-button"
-          disabled={busy}
+          disabled={busy || micMuted}
           onClick={toggleTalk}
           aria-pressed={phase === "listening"}
           aria-label={orbLabel}
@@ -616,7 +639,7 @@ export default function ArisOrb({
         )}
         <button
           className="orb-btn"
-          disabled={busy}
+          disabled={busy || micMuted}
           onClick={toggleTalk}
           aria-pressed={phase === "listening"}
           aria-label={orbLabel}
