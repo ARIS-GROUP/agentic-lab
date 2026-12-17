@@ -218,12 +218,17 @@ async function switchVoice({ said, tr, dry, reply }) {
 }
 
 /** "Remember that …" / "New rule: …": written down as is. */
-function remember({ said, reply }) {
+function remember({ said, tr, reply }) {
   const saved = said ? rememberCommand(said) : null;
   return saved
-    ? reply(saved.kind === "rule" ? `Règle ajoutée : ${saved.text}` : `C'est retenu : ${saved.text}`, {
-        saved: saved.kind,
-      })
+    ? reply(
+        saved.kind === "rule"
+          ? tr(`Règle ajoutée : ${saved.text}`, `Rule added: ${saved.text}`)
+          : tr(`C'est retenu : ${saved.text}`, `Noted: ${saved.text}`),
+        {
+          saved: saved.kind,
+        },
+      )
     : null;
 }
 

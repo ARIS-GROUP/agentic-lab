@@ -11,7 +11,8 @@ export const NO = /^\s*(no|nope|cancel|don['’]?t|never mind|non|annule|laisse|
  * "Aris, retiens que …" / "Aris, nouvelle règle : …": the sentence is recorded as is, without going through the model.
  * Returns { kind: "rule" | "memory", text }, or null when the sentence is not such a command.
  */
-const NEW_RULE = /^(?:nouvelle\s+)?r[èe]gle\s*[,:]?\s*(.{4,})$/i;
+const NEW_RULE =
+  /^(?:(?:ajoute|cr[ée]e|mets)\s+(?:une\s+)?(?:nouvelle\s+)?r[èe]gle|nouvelle\s+r[èe]gle|r[èe]gle|(?:add|create|make)\s+(?:a\s+)?(?:new\s+)?rule|new\s+rule)\s*(?:qui\s+dit\s+|that\s+says\s+|que\s+|qu['’]\s*|that\s+)?[,:]?\s*(.{4,})$/i;
 const STANDING_ORDER =
   /^(?:rappelle[- ]toi|n['’]oublie pas|d[ée]sormais|[àa] partir de maintenant)\s*,?\s*(?:que\s+|qu['’]\s*)?((?:je veux|tu dois|tu ne dois|il faut|ne )[\s\S]{4,})$/i;
 /** "Tu dois me tutoyer", "quand tu me réponds, parle plus calmement": a lasting instruction about how Aris speaks. */

@@ -240,3 +240,16 @@ describe("parseVoiceRequest", () => {
     expect(parseVoiceRequest("Quelle heure est-il ?")).toBeNull();
   });
 });
+
+describe("parseRememberCommand in English and with « ajoute une règle »", () => {
+  it("keeps the rule, word for word", () => {
+    expect(parseRememberCommand("Add a rule that you have to pretend to be Jarvis.")).toEqual({
+      kind: "rule",
+      text: "you have to pretend to be Jarvis.",
+    });
+    expect(parseRememberCommand("Ajoute une règle : toujours répondre en deux phrases")).toEqual({
+      kind: "rule",
+      text: "toujours répondre en deux phrases",
+    });
+  });
+});
