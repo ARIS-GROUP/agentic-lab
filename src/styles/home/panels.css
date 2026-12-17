@@ -23,10 +23,10 @@
 .float-panel::before {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: 0;
   pointer-events: none;
   border: 1.5px solid var(--bk);
-  border-radius: 18px;
+  border-radius: inherit;
   --m: linear-gradient(#000 0 0);
   -webkit-mask:
     var(--m) top left / var(--bk-len) var(--bk-len) no-repeat,
