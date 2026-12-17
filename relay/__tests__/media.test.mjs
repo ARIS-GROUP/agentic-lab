@@ -103,6 +103,8 @@ describe("parseImageCommand", () => {
   it.each([
     ["Ferme les images", { action: "close", which: "all" }],
     ["Ferme l'image 2", { action: "close", which: [2] }],
+    ["Ferme l image 2", { action: "close", which: [2] }],
+    ["Zoom sur la photo 3", { action: "zoom", which: [3] }],
     ["Ferme les images 1 et 3", { action: "close", which: [1, 3] }],
     ["Agrandis la 1", { action: "zoom", which: [1] }],
     ["Ferme tout sauf la 3", { action: "close", which: "all", except: [3] }],

@@ -316,7 +316,7 @@ export function parseImageCommand(said) {
   const leftover = body
     .replace(new RegExp(`(?<![\\p{L}\\d])(${NUMBER})(?![\\p{L}\\d])`, "giu"), " ")
     .replace(
-      /(?<![\p{L}])(?:les|la|le|l['’]|des|tout|toutes?|tous|images?|photos?|blocs?|pictures?|num[ée]ros?|n°|et|puis|aussi|sur|en grand|maintenant|the|all|and)(?![\p{L}])/giu,
+      /(?<![\p{L}])(?:les|la|le|l['’]?|des|tout|toutes?|tous|images?|photos?|blocs?|pictures?|num[ée]ros?|n°|et|puis|aussi|sur|en grand|maintenant|the|all|and)(?![\p{L}])/giu,
       " ",
     )
     .trim();
