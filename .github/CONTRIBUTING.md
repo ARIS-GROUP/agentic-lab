@@ -48,7 +48,14 @@ Speech bubbles kept animating in the background and held the GPU awake.
 See [docs/architecture.md](../docs/architecture.md) for the module map. As a rule of thumb:
 
 - `src-tauri/` — the desktop shell and the session monitor (Rust).
-- `src/` — the window (React, TypeScript, PixiJS).
+- `src/` — the window (React, TypeScript, PixiJS):
+  - `src/app/` — the shell (state, routing, title bar, status bar, side columns);
+  - `src/views/` — one file per view (home, campus, beta, console);
+  - `src/features/` — one folder per feature (assistant, tasks, activity, voice settings, home tools, console);
+  - `src/components/` — small shared UI pieces;
+  - `src/core/` — domain logic and types, with their unit tests next to them;
+  - `src/campus/` — the isometric scene; `src/voice/` — the in-window listening engine;
+  - `src/lib/` — pure helpers; `src/styles/` — the stylesheet, split by area and imported in cascade order.
 - `relay/` — the local relay: voice, assistant, tasks, hooks, search (Node, ES modules).
 - `scripts/` — command-line helpers.
 

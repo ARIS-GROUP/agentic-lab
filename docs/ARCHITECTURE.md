@@ -54,22 +54,45 @@ The monitor emits `monitor://snapshot` only when something changed, or every two
 ## Window (`src/`)
 
 ```
-main.tsx          entry point: loads the local configuration, then renders
-config.ts         configuration received from the relay (director, brand, studios)
-studios.ts        studios and jobs; default studios and applyStudios()
-agents.ts         SessionInfo → AgentView (identity, studio, job)
-pseudos.ts        display names
-App.tsx           shell: top bar, side rail, views, status bar, inspector, console
-ArisOrb.tsx       the assistant: core / voice button, chat, speech
-Tasks.tsx         task list
-Activity.tsx      activity feed
-VoicePanel.tsx    voice settings and diagnostics
-voice/            in-window listening: wake word, voice activity, end of speech (ONNX Runtime Web)
-office/scene.ts   the isometric campus (PixiJS, drawn procedurally — no image assets)
-App.css           the stylesheet
+main.tsx                  entry point: loads the local configuration, then renders; imports the stylesheet
+app/                      the shell
+  App.tsx                 shared state, routing between the views, layout
+  TitleBar.tsx            top bar: brand, section tabs, summary, microphone, always on top, window buttons
+  StatusBar.tsx           bottom bar: live feed, voice engines, counters
+  StudiosRail.tsx         left rail of the city and beta views: studios, status filter, machine load
+  SideDocks.tsx           right column: chat (beta), selected agent, tasks, event journal
+  useEngines.ts           state of the voice engines
+  useHookMessages.ts      messages between agents (Claude Code hook) → journal and city bubbles
+views/                    one file per view
+  navigation.ts           view names and the keys that remember the current view
+  Home.tsx                Aris core, widgets, floating panels, tool dock
+  Campus.tsx              the city: canvas host, legend, in-game chat
+  Beta.tsx                beta page switch and agent filter
+  Console.tsx             console: indicators, agent network, studio lanes
+features/
+  assistant/              ArisOrb.tsx (core / voice button, chat, speech), campusContext.ts
+  tasks/                  Tasks.tsx: task list, useTasks(), addTask()
+  activity/               Activity.tsx: activity feed
+  voice-settings/         VoicePanel.tsx: voice settings and diagnostics
+  home/                   tool dock, floating panels (browser, video, settings), home widgets, their preferences
+  console/                Kpi, Topology (agent network), Lane (studio column of agent cards)
+components/               small shared UI: Dock, Gauge, Spark, Mix, Inspector, Rich, WindowControls
+core/                     domain logic and types, no React components (unit tests next to them)
+  types.ts                mirror of the Rust types
+  config.ts               configuration received from the relay (director, brand, studios)
+  studios.ts              studios and jobs; default studios and applyStudios()
+  agents.ts               SessionInfo → AgentView (identity, studio, job)
+  pseudos.ts              display names
+  status.ts               agent statuses and counts
+  groups.ts               agents grouped by studio
+  history.ts              chart samples and the transition log built from snapshots
+campus/scene.ts           the isometric campus (PixiJS, drawn procedurally — no image assets)
+voice/                    in-window listening: wake word, voice activity, end of speech (ONNX Runtime Web)
+lib/                      pure helpers: time and plural formatting, URLs
+styles/                   the stylesheet, split by area; index.css imports the files in cascade order
 ```
 
-The scene depends only on `AgentView`; it knows nothing about Claude Code or the relay.
+Imports flow one way: `core` and `lib` → `components` → `features` → `views` → `app`. The scene depends only on `AgentView`; it knows nothing about Claude Code or the relay.
 
 ## Relay (`relay/`)
 
