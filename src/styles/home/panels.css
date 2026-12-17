@@ -11,7 +11,7 @@
   min-height: 200px;
   max-width: calc(100% - 32px);
   max-height: calc(100% - 96px);
-  border-radius: 14px;
+  border-radius: 5px;
   background: linear-gradient(180deg, rgb(var(--a-ink) / 0.04), transparent 120px), rgba(10, 14, 21, 0.88);
   backdrop-filter: blur(14px) saturate(130%);
   box-shadow:
@@ -125,7 +125,7 @@
   flex-direction: column;
   overflow: hidden auto;
   scrollbar-width: thin;
-  border-radius: 0 0 14px 14px;
+  border-radius: 0 0 5px 5px;
 }
 
 /* Resize handles: the right edge, the bottom edge and the corner. */
@@ -171,7 +171,7 @@
       rgb(var(--a-ink) / 0.28) 79%,
       transparent 79%
     );
-  border-bottom-right-radius: 14px;
+  border-bottom-right-radius: 5px;
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -204,7 +204,7 @@
   left: auto;
   width: 440px;
   height: 560px;
-  border-radius: 14px;
+  border-radius: 5px;
   background: linear-gradient(180deg, rgb(var(--a-ink) / 0.04), transparent 120px), rgba(10, 14, 21, 0.88);
   border: 0;
   overflow: visible;

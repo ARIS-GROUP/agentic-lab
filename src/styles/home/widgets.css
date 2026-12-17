@@ -19,7 +19,7 @@
   --bk-w: 1.5px;
   position: relative;
   padding: 14px 16px 16px;
-  border-radius: var(--a-radius);
+  border-radius: 5px;
   background: linear-gradient(180deg, rgb(var(--a-ink) / 0.035), transparent 60%), var(--a-surface);
   box-shadow:
     inset 0 0 0 1px rgb(var(--a-ink) / 0.05),
