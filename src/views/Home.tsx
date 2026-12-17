@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useState } from "react";
 import type { AgentView, SystemSample } from "../core/types";
 import type { Group } from "../core/groups";
@@ -79,7 +80,7 @@ export function HomeView({
       {widgets.system && <SystemWidgets now={now} sys={sys} hist={h} memPct={memPct} />}
       <FloatPanel
         id="chat"
-        title="Conversation"
+        title={t("Conversation")}
         open={panels.chat}
         onClose={() => togglePanel("chat")}
         className="float-chat"
@@ -88,7 +89,7 @@ export function HomeView({
       </FloatPanel>
       <FloatPanel
         id="tasks"
-        title="Tâches"
+        title={t("Tâches")}
         open={panels.tasks}
         onClose={() => togglePanel("tasks")}
         className="float-tasks"
@@ -97,7 +98,7 @@ export function HomeView({
       </FloatPanel>
       <FloatPanel
         id="browser"
-        title="Navigateur"
+        title={t("Navigateur")}
         open={panels.browser}
         onClose={() => togglePanel("browser")}
         className="float-browser"
@@ -107,7 +108,7 @@ export function HomeView({
       </FloatPanel>
       <FloatPanel
         id="video"
-        title="Vidéo"
+        title={t("Vidéo")}
         open={panels.video}
         onClose={() => togglePanel("video")}
         className="float-video"

@@ -1,6 +1,7 @@
 mod mic;
 mod model;
 mod monitor;
+mod security;
 
 use monitor::Shared;
 use std::sync::{Arc, Mutex};
@@ -10,7 +11,11 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
 
 #[tauri::command]
-fn get_snapshot(state: tauri::State<Shared>) -> Option<model::Snapshot> {
+fn get_snapshot(app: AppHandle, state: tauri::State<Shared>) -> Option<model::Snapshot> {
+    // Locked (Windows Hello not passed yet): no agent data for the window.
+    if security::locked(&app) {
+        return None;
+    }
     state.lock().ok().and_then(|g| g.clone())
 }
 
@@ -22,6 +27,15 @@ async fn open_web(app: AppHandle, url: String) -> Result<(), String> {
     let parsed: tauri::Url = url.parse().map_err(|_| "adresse invalide".to_string())?;
     if parsed.scheme() != "https" && parsed.scheme() != "http" {
         return Err("adresse non web".into());
+    }
+    // Never the app's own address (or another local one): only the app window may talk to the app.
+    let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+    if host == "localhost"
+        || host.ends_with(".localhost")
+        || host == "127.0.0.1"
+        || host.contains("::1")
+    {
+        return Err("adresse locale refusée".into());
     }
     // The bar of the browser window is a page of the app (same title bar as the main window); the site is below it.
     let main = app.get_webview_window("main").ok_or("no main window")?;
@@ -163,12 +177,21 @@ pub fn run() {
             set_always_on_top,
             open_web,
             open_settings,
+            security::security_state,
+            security::unlock_hello,
+            security::unlock_code,
+            security::set_security,
+            security::totp_begin,
+            security::totp_confirm,
+            security::totp_remove,
             mic::mic_auto,
             mic::set_mic_auto,
             mic::mic_windows_status,
             mic::open_mic_settings
         ])
         .setup(move |app| {
+            // No unlock survives a restart (the relay reads the same marker).
+            security::reset_unlock(app.handle());
             // The microphone is granted to the app's own page: no WebView2 prompt at every launch.
             if let Some(w) = app.get_webview_window("main") {
                 mic::grant_own_microphone(&w);

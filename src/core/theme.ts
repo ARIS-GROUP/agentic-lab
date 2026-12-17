@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useState } from "react";
 
 /**
@@ -27,7 +28,7 @@ export interface Theme {
 export const THEMES: Theme[] = [
   {
     id: "nuit",
-    label: "Nuit",
+    label: t("Nuit"),
     bg: "#06080c",
     surface: "rgba(13, 17, 24, 0.94)",
     surface2: "#121823",
@@ -45,7 +46,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: "graphite",
-    label: "Graphite",
+    label: t("Graphite"),
     bg: "#09090b",
     surface: "rgba(22, 22, 25, 0.94)",
     surface2: "#18181b",
@@ -63,7 +64,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: "ocean",
-    label: "Océan",
+    label: t("Océan"),
     bg: "#04100f",
     surface: "rgba(8, 24, 24, 0.94)",
     surface2: "#0b1f1f",
@@ -81,7 +82,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: "amethyste",
-    label: "Améthyste",
+    label: t("Améthyste"),
     bg: "#09060f",
     surface: "rgba(20, 14, 30, 0.94)",
     surface2: "#170f22",
@@ -99,7 +100,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: "braise",
-    label: "Braise",
+    label: t("Braise"),
     bg: "#0d0806",
     surface: "rgba(28, 17, 12, 0.94)",
     surface2: "#1f130d",
@@ -117,7 +118,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: "foret",
-    label: "Forêt",
+    label: t("Forêt"),
     bg: "#050b07",
     surface: "rgba(12, 22, 15, 0.94)",
     surface2: "#0f1d13",

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AgentView } from "../../core/types";
 import { STATUS_LABEL, fmtAgo } from "../../core/agents";
 import { ALL_STUDIOS, jobById } from "../../core/studios";
+import { t as tr } from "../../i18n";
 import { TaskPanel, TASK_LABEL, addTask, type Task } from "../tasks/Tasks";
 
 const API = "/__agenticlab/voice";
@@ -60,21 +61,21 @@ const VOICE_KEY = "agenticlab.voice.v1";
 const SPEAK_KEY = "agenticlab.speakwhen.v1"; // conditions under which Aris speaks unprompted
 /** Aris only speaks unprompted in the cases ticked here. Default: never. He always answers when spoken to. */
 const SPEAK_WHEN = [
-  { id: "bloquee", label: "Une tâche est bloquée" },
-  { id: "faite", label: "Une tâche est terminée" },
+  { id: "bloquee", label: tr("Une tâche est bloquée") },
+  { id: "faite", label: tr("Une tâche est terminée") },
 ] as const;
 type SpeakWhen = (typeof SPEAK_WHEN)[number]["id"];
 const TOLD_KEY = "agenticlab.told.v1"; // tasks already announced aloud
 type Phase = "idle" | "listening" | "transcribing" | "confirm" | "sending" | "waiting" | "thinking" | "speaking";
 const PHASE_LABEL: Record<Phase, string> = {
-  idle: "Maintiens le bouton (ou la barre d'espace) et parle",
-  listening: "Je t'écoute… relâche quand tu as fini",
-  transcribing: "Je transcris…",
-  confirm: "Vérifie le texte, puis envoie (Entrée) ou annule (Échap)",
-  sending: "Je transmets à l'agent…",
-  waiting: "L'agent travaille… sa réponse te sera lue",
-  thinking: "Aris réfléchit…",
-  speaking: "Aris répond",
+  idle: tr("Maintiens le bouton (ou la barre d'espace) et parle"),
+  listening: tr("Je t'écoute… relâche quand tu as fini"),
+  transcribing: tr("Je transcris…"),
+  confirm: tr("Vérifie le texte, puis envoie (Entrée) ou annule (Échap)"),
+  sending: tr("Je transmets à l'agent…"),
+  waiting: tr("L'agent travaille… sa réponse te sera lue"),
+  thinking: tr("Aris réfléchit…"),
+  speaking: tr("Aris répond"),
 };
 interface Turn {
   id: number;
@@ -115,7 +116,7 @@ function campusContext(agents: AgentView[], now: number, tasks: Task[], ctx: Rec
   );
 }
 
-const fmtDb = (db: number) => (db <= -90 ? "silence" : `${db.toFixed(0)} dB`);
+const fmtDb = (db: number) => (db <= -90 ? tr("silence") : `${db.toFixed(0)} dB`);
 
 export function VoicePanel({
   agents,
@@ -230,7 +231,7 @@ export function VoicePanel({
       method: "POST",
       body: JSON.stringify({ text: spoken, provider: v.slice(0, cut), voice: v.slice(cut + 1) }),
     });
-    if (!r.ok) throw new Error((await r.json()).error ?? "voix indisponible");
+    if (!r.ok) throw new Error((await r.json()).error ?? tr("voix indisponible"));
     const a = new Audio(URL.createObjectURL(await r.blob()));
     player.current = a;
     a.onended = () => setPhase((p) => (p === "speaking" ? "idle" : p));
@@ -268,7 +269,7 @@ export function VoicePanel({
       setPhase("transcribing");
       const r1 = await fetch(`${API}/transcribe`, { method: "POST", body: await toWav16k(raw) });
       const d1 = await r1.json();
-      if (!r1.ok) throw new Error(d1.error ?? "transcription impossible");
+      if (!r1.ok) throw new Error(d1.error ?? tr("transcription impossible"));
       const you = String(d1.text ?? "").trim();
       if (!you) return setPhase("idle");
       if (live.current.target) {
@@ -287,7 +288,7 @@ export function VoicePanel({
         }),
       });
       const d2 = await r2.json();
-      if (!r2.ok) throw new Error(d2.error ?? "le modèle local ne répond pas");
+      if (!r2.ok) throw new Error(d2.error ?? tr("le modèle local ne répond pas"));
       if (d2.saved) void loadMem(); // "retiens que…" / "nouvelle règle…": the displayed list follows
       history.current.push({ role: "assistant", content: d2.text });
       history.current = history.current.slice(-12);
@@ -315,7 +316,7 @@ export function VoicePanel({
       [
         {
           id: d.id,
-          you: `→ ${to.displayName} : ${d.text}`,
+          you: tr("→ {name} : {text}", { name: to.displayName, text: d.text }),
           aris: null,
           error: null,
           sttMs: d.sttMs,
@@ -327,7 +328,7 @@ export function VoicePanel({
     );
     try {
       const task = await addTask(to, d.text);
-      const ack = `Tâche ${task.id} ajoutée pour ${to.displayName}.`;
+      const ack = tr("Tâche {id} ajoutée pour {name}.", { id: task.id, name: to.displayName });
       patch({ aris: ack, llmMs: 0 });
       patch({ ttsMs: await sayAloud(ack) });
     } catch (e) {
@@ -362,7 +363,10 @@ export function VoicePanel({
     const t = fresh[0];
     if (!t || !live.current.voice || live.current.phase === "listening") return;
     void (async () => {
-      const head = `${t.alias} ${t.status === "faite" ? "a terminé" : "est bloqué sur"} la tâche ${t.id}.`;
+      const head =
+        t.status === "faite"
+          ? tr("{alias} a terminé la tâche {id}.", { alias: t.alias, id: t.id })
+          : tr("{alias} est bloqué sur la tâche {id}.", { alias: t.alias, id: t.id });
       let body = t.result.trim();
       const id = ++seq.current;
       try {
@@ -387,7 +391,7 @@ export function VoicePanel({
           [
             {
               id,
-              you: `Tâche ${t.id} : ${t.text.slice(0, 120)}`,
+              you: tr("Tâche {id} : {text}", { id: t.id, text: t.text.slice(0, 120) }),
               aris: say,
               error: null,
               sttMs: null,
@@ -439,15 +443,17 @@ export function VoicePanel({
           r.ok
             ? null
             : /voices_read/.test(d.error ?? "")
-              ? "Ta clé est valide, mais elle n'a pas le droit de lire tes voix. Sur ElevenLabs, modifie la clé et active la permission « Voices : Read », puis clique Actualiser."
-              : (d.error ?? "ElevenLabs ne répond pas"),
+              ? tr(
+                  "Ta clé est valide, mais elle n'a pas le droit de lire tes voix. Sur ElevenLabs, modifie la clé et active la permission « Voices : Read », puis clique Actualiser.",
+                )
+              : (d.error ?? tr("ElevenLabs ne répond pas")),
         );
       } else {
         setEleven([]);
         setElevenErr(null);
       }
     } catch {
-      setStatusErr("Le relais vocal local ne répond pas.");
+      setStatusErr(tr("Le relais vocal local ne répond pas."));
     }
   };
 
@@ -504,7 +510,7 @@ export function VoicePanel({
           bar.current.style.width = `${Math.max(0, Math.min(100, ((db + 60) / 60) * 100))}%`;
           bar.current.dataset.level = pk > -1 ? "clip" : db > -12 ? "hot" : db > -40 ? "ok" : "low";
         }
-        if (peakEl.current) peakEl.current.textContent = `crête ${fmtDb(peak.current)}`;
+        if (peakEl.current) peakEl.current.textContent = tr("crête {db}", { db: fmtDb(peak.current) });
         raf.current = requestAnimationFrame(loop);
       };
       loop();
@@ -512,8 +518,8 @@ export function VoicePanel({
     } catch (e) {
       setMicErr(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Accès au micro refusé. Autorise-le dans la demande qui s'affiche, puis réessaie."
-          : `Micro indisponible : ${e instanceof Error ? e.message : String(e)}`,
+          ? tr("Accès au micro refusé. Autorise-le dans la demande qui s'affiche, puis réessaie.")
+          : tr("Micro indisponible : {error}", { error: e instanceof Error ? e.message : String(e) }),
       );
     }
   };
@@ -541,8 +547,8 @@ export function VoicePanel({
       try {
         const r = await fetch(`${API}/transcribe`, { method: "POST", body: await toWav16k(raw) });
         const d = await r.json();
-        if (!r.ok) throw new Error(d.error ?? "échec");
-        patch({ text: d.text || "(rien entendu)", ms: d.ms, cold: d.cold });
+        if (!r.ok) throw new Error(d.error ?? tr("échec"));
+        patch({ text: d.text || tr("(rien entendu)"), ms: d.ms, cold: d.cold });
       } catch (e) {
         patch({ error: e instanceof Error ? e.message : String(e) });
       }
@@ -567,7 +573,7 @@ export function VoicePanel({
     const [provider, id] = [voice.slice(0, voice.indexOf(":")), voice.slice(voice.indexOf(":") + 1)];
     try {
       const r = await fetch(`${API}/speak`, { method: "POST", body: JSON.stringify({ text, voice: id, provider }) });
-      if (!r.ok) throw new Error((await r.json()).error ?? "échec");
+      if (!r.ok) throw new Error((await r.json()).error ?? tr("échec"));
       const url = URL.createObjectURL(await r.blob());
       setSpeak({ busy: false, ms: Number(r.headers.get("X-Synth-Ms")), error: null, url });
       void new Audio(url).play();
@@ -588,8 +594,10 @@ export function VoicePanel({
     <main className="voice">
       <section className="panel talk" data-phase={phase}>
         <header className="panel-h">
-          <h2 className="cap">Parler à Aris</h2>
-          <span className="dim">interlocuteur local · connaît l'état de tes {agents.length} agents</span>
+          <h2 className="cap">{tr("Parler à Aris")}</h2>
+          <span className="dim">
+            {tr("interlocuteur local · connaît l'état de tes {n} agents", { n: agents.length })}
+          </span>
         </header>
         <div className="v-body">
           <div className="v-line">
@@ -597,9 +605,9 @@ export function VoicePanel({
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               disabled={phase !== "idle" && phase !== "speaking"}
-              aria-label="À qui parler"
+              aria-label={tr("À qui parler")}
             >
-              <option value="">Aris : état du campus (local, immédiat)</option>
+              <option value="">{tr("Aris : état du campus (local, immédiat)")}</option>
               {ALL_STUDIOS.map((st) => {
                 const mine = agents.filter((a) => a.studio === st.id);
                 return mine.length ? (
@@ -616,8 +624,10 @@ export function VoicePanel({
           </div>
           {targetAgent && (
             <p className="foot">
-              Après ta confirmation, ta demande devient une tâche pour {targetAgent.displayName}. Tu peux enchaîner :
-              Aris t'annonce chaque tâche terminée.
+              {tr(
+                "Après ta confirmation, ta demande devient une tâche pour {name}. Tu peux enchaîner : Aris t'annonce chaque tâche terminée.",
+                { name: targetAgent.displayName },
+              )}
             </p>
           )}
           <div className="talk-row">
@@ -630,14 +640,14 @@ export function VoicePanel({
               onPointerUp={talkStop}
               onPointerCancel={talkStop}
               disabled={!voice || (phase !== "idle" && phase !== "speaking" && phase !== "listening")}
-              aria-label="Maintenir pour parler à Aris"
+              aria-label={tr("Maintenir pour parler à Aris")}
             >
               <span className="ptt-dot" />
               {phase === "listening"
-                ? "Relâche pour envoyer"
+                ? tr("Relâche pour envoyer")
                 : phase === "speaking"
-                  ? "Couper et parler"
-                  : "Maintenir pour parler"}
+                  ? tr("Couper et parler")
+                  : tr("Maintenir pour parler")}
             </button>
             <p className="talk-state">{PHASE_LABEL[phase]}</p>
           </div>
@@ -655,54 +665,62 @@ export function VoicePanel({
                   }
                   if (e.key === "Escape") cancelDraft();
                 }}
-                aria-label="Message à envoyer"
+                aria-label={tr("Message à envoyer")}
               />
               <div className="v-line">
                 <button className="tool on" onClick={() => void sendDraft()} disabled={!draft.text.trim()}>
-                  Envoyer à {targetAgent?.displayName ?? "l'agent"}
+                  {targetAgent ? tr("Envoyer à {name}", { name: targetAgent.displayName }) : tr("Envoyer à l'agent")}
                 </button>
                 <button className="tool" onClick={cancelDraft}>
-                  Annuler
+                  {tr("Annuler")}
                 </button>
               </div>
             </div>
           )}
           <div className="speak-when">
-            <span className="cap">Aris parle de lui-même quand</span>
+            <span className="cap">{tr("Aris parle de lui-même quand")}</span>
             {SPEAK_WHEN.map((c) => (
               <label key={c.id}>
                 <input type="checkbox" checked={speakWhen.includes(c.id)} onChange={() => toggleSpeak(c.id)} />
                 {c.label}
               </label>
             ))}
-            <span className="dim">{speakWhen.length ? "" : "Rien de coché : il ne parle que si tu lui parles."}</span>
+            <span className="dim">
+              {speakWhen.length ? "" : tr("Rien de coché : il ne parle que si tu lui parles.")}
+            </span>
           </div>
-          {!voice && <p className="v-err">Choisis d'abord une voix plus bas, dans « Voix de réponse ».</p>}
+          {!voice && <p className="v-err">{tr("Choisis d'abord une voix plus bas, dans « Voix de réponse ».")}</p>}
           {turns.map((t) => (
             <div key={t.id} className="turn">
               <p>
-                <span className="cap">Toi</span> {t.you}
+                <span className="cap">{tr("Toi")}</span> {t.you}
               </p>
               <p className="turn-a">
                 <span className="cap">Aris</span> {t.error ? <span className="v-err">{t.error}</span> : (t.aris ?? "…")}
               </p>
               {!!t.sources?.length && (
                 <p className="foot">
-                  Trouvé en local dans : {[...new Set(t.sources.map((x) => `${x.name} (${x.studio})`))].join(" · ")}
+                  {tr("Trouvé en local dans : {list}", {
+                    list: [...new Set(t.sources.map((x) => `${x.name} (${x.studio})`))].join(" · "),
+                  })}
                 </p>
               )}
               {t.llmMs !== null && (
                 <p className="foot">
-                  transcription {((t.sttMs ?? 0) / 1000).toFixed(1)} s · réflexion {(t.llmMs / 1000).toFixed(1)} s
-                  {t.ttsMs !== null && ` · voix ${(t.ttsMs / 1000).toFixed(1)} s`}
+                  {tr("transcription {stt} s · réflexion {llm} s", {
+                    stt: ((t.sttMs ?? 0) / 1000).toFixed(1),
+                    llm: (t.llmMs / 1000).toFixed(1),
+                  })}
+                  {t.ttsMs !== null && tr(" · voix {tts} s", { tts: (t.ttsMs / 1000).toFixed(1) })}
                 </p>
               )}
             </div>
           ))}
           {!turns.length && (
             <p className="empty">
-              Essaie : « Qui est occupé en ce moment ? » ou « Où en sont les tâches ? ». Aris répond à partir de l'état
-              réel affiché dans la ville. Pour parler à un agent précis, choisis-le dans la liste au-dessus.
+              {tr(
+                "Essaie : « Qui est occupé en ce moment ? » ou « Où en sont les tâches ? ». Aris répond à partir de l'état réel affiché dans la ville. Pour parler à un agent précis, choisis-le dans la liste au-dessus.",
+              )}
             </p>
           )}
         </div>
@@ -713,14 +731,14 @@ export function VoicePanel({
       {mem && (
         <section className="panel">
           <header className="panel-h">
-            <h2 className="cap">Règles et mémoire d'Aris</h2>
+            <h2 className="cap">{tr("Règles et mémoire d'Aris")}</h2>
             <button className={`tool ${mem.dirty ? "on" : ""}`} onClick={() => void saveMem()} disabled={!mem.dirty}>
-              Enregistrer
+              {tr("Enregistrer")}
             </button>
           </header>
           <div className="v-body mem">
             <label>
-              <span className="cap">Règles (Aris les suit à chaque réponse)</span>
+              <span className="cap">{tr("Règles (Aris les suit à chaque réponse)")}</span>
               <textarea
                 rows={6}
                 value={mem.rules}
@@ -728,7 +746,7 @@ export function VoicePanel({
               />
             </label>
             <label>
-              <span className="cap">Mémoire (ce qu'il doit retenir)</span>
+              <span className="cap">{tr("Mémoire (ce qu'il doit retenir)")}</span>
               <textarea
                 rows={6}
                 value={mem.memory}
@@ -737,43 +755,47 @@ export function VoicePanel({
             </label>
           </div>
           <p className="foot mem-foot">
-            À la voix : « Aris, nouvelle règle : … » ou « Aris, retiens que … ». Fichiers dans {mem.dir}.{" "}
+            {tr("À la voix : « Aris, nouvelle règle : … » ou « Aris, retiens que … ». Fichiers dans {dir}.", {
+              dir: mem.dir,
+            })}{" "}
             {mem.docsIndex
-              ? "Aris connaît aussi l'index des documents et de leurs agents référents."
-              : "L'index des documents par agent référent n'est pas encore établi."}
+              ? tr("Aris connaît aussi l'index des documents et de leurs agents référents.")
+              : tr("L'index des documents par agent référent n'est pas encore établi.")}
           </p>
         </section>
       )}
 
       <section className="panel">
         <header className="panel-h">
-          <h2 className="cap">Moteurs</h2>
+          <h2 className="cap">{tr("Moteurs")}</h2>
           <button className="tool" onClick={() => void refresh()}>
-            Actualiser
+            {tr("Actualiser")}
           </button>
         </header>
         {statusErr && <p className="v-err">{statusErr}</p>}
         {status && (
           <div className="v-rows">
-            <Row label="Reconnaissance" ok={status.whisper.present}>
-              Whisper large-v3-turbo, local ·{" "}
+            <Row label={tr("Reconnaissance")} ok={status.whisper.present}>
+              {tr("Whisper large-v3-turbo, local")} ·{" "}
               {status.whisper.present
                 ? status.whisper.running
-                  ? "chargé"
-                  : "se charge au premier essai (20 à 30 s)"
-                : "introuvable"}
+                  ? tr("chargé")
+                  : tr("se charge au premier essai (20 à 30 s)")
+                : tr("introuvable")}
             </Row>
-            <Row label="Voix de secours" ok={status.piper.present && status.piper.voices.length > 0}>
-              Piper, local · {status.piper.voices.length} voix française{status.piper.voices.length > 1 ? "s" : ""}
+            <Row label={tr("Voix de secours")} ok={status.piper.present && status.piper.voices.length > 0}>
+              {status.piper.voices.length > 1
+                ? tr("Piper, local · {n} voix françaises", { n: status.piper.voices.length })
+                : tr("Piper, local · {n} voix française", { n: status.piper.voices.length })}
             </Row>
-            <Row label="Voix principale" ok={status.elevenlabs.key ? !elevenErr : null}>
+            <Row label={tr("Voix principale")} ok={status.elevenlabs.key ? !elevenErr : null}>
               ElevenLabs ·{" "}
               {status.elevenlabs.key
-                ? (elevenErr ?? `clé trouvée, ${eleven.length} voix de ton compte`)
-                : "clé absente : colle ta clé dans tools/voice.env"}
+                ? (elevenErr ?? tr("clé trouvée, {n} voix de ton compte", { n: eleven.length }))
+                : tr("clé absente : colle ta clé dans tools/voice.env")}
             </Row>
-            <Row label="Modèle de langage" ok={!!status.ollama?.length}>
-              Ollama, local · {status.ollama ? status.ollama.join(", ") || "aucun modèle" : "arrêté"}
+            <Row label={tr("Modèle de langage")} ok={!!status.ollama?.length}>
+              {tr("Ollama, local")} · {status.ollama ? status.ollama.join(", ") || tr("aucun modèle") : tr("arrêté")}
             </Row>
           </div>
         )}
@@ -781,9 +803,9 @@ export function VoicePanel({
 
       <section className="panel">
         <header className="panel-h">
-          <h2 className="cap">Micro</h2>
+          <h2 className="cap">{tr("Micro")}</h2>
           <span className="dim" ref={peakEl}>
-            crête -
+            {tr("crête -")}
           </span>
         </header>
         <div className="v-body">
@@ -792,25 +814,26 @@ export function VoicePanel({
               value={deviceId}
               onChange={(e) => void startMic(e.target.value)}
               disabled={!devices.length}
-              aria-label="Micro"
+              aria-label={tr("Micro")}
             >
-              {!devices.length && <option value="">Active le micro pour voir la liste</option>}
+              {!devices.length && <option value="">{tr("Active le micro pour voir la liste")}</option>}
               {devices.map((d) => (
                 <option key={d.deviceId} value={d.deviceId}>
-                  {d.label || "Micro sans nom"}
+                  {d.label || tr("Micro sans nom")}
                 </option>
               ))}
             </select>
             <button className={`tool ${micOn ? "on" : ""}`} onClick={() => (micOn ? stopMic() : void startMic())}>
-              {micOn ? "Couper le micro" : "Activer le micro"}
+              {micOn ? tr("Couper le micro") : tr("Activer le micro")}
             </button>
           </div>
-          <div className="meter" aria-label="Niveau du micro">
+          <div className="meter" aria-label={tr("Niveau du micro")}>
             <div ref={bar} />
           </div>
           <p className="foot">
-            Parle normalement : la barre doit rester verte, entre le tiers et les deux tiers. Rouge = saturation, baisse
-            le gain.
+            {tr(
+              "Parle normalement : la barre doit rester verte, entre le tiers et les deux tiers. Rouge = saturation, baisse le gain.",
+            )}
           </p>
           {micErr && <p className="v-err">{micErr}</p>}
         </div>
@@ -818,16 +841,17 @@ export function VoicePanel({
 
       <section className="panel">
         <header className="panel-h">
-          <h2 className="cap">Est-ce qu'on m'entend bien ?</h2>
+          <h2 className="cap">{tr("Est-ce qu'on m'entend bien ?")}</h2>
           <button className="tool on" onClick={record} disabled={!micOn || recLeft > 0}>
-            {recLeft > 0 ? `Enregistrement… ${recLeft} s` : `Enregistrer ${REC_SECONDS} s`}
+            {recLeft > 0 ? tr("Enregistrement… {n} s", { n: recLeft }) : tr("Enregistrer {n} s", { n: REC_SECONDS })}
           </button>
         </header>
         <div className="v-body">
           {!takes.length && (
             <p className="empty">
-              Active le micro, clique « Enregistrer », dis une phrase. Tu pourras te réécouter et lire ce que Whisper a
-              compris. Trois essais sont gardés.
+              {tr(
+                "Active le micro, clique « Enregistrer », dis une phrase. Tu pourras te réécouter et lire ce que Whisper a compris. Trois essais sont gardés.",
+              )}
             </p>
           )}
           {takes.map((t) => (
@@ -835,14 +859,16 @@ export function VoicePanel({
               <audio controls src={t.url} />
               <div>
                 <p className="take-t">
-                  {t.error ? <span className="v-err">{t.error}</span> : (t.text ?? "Transcription en cours…")}
+                  {t.error ? <span className="v-err">{t.error}</span> : (t.text ?? tr("Transcription en cours…"))}
                 </p>
                 <p className="foot">
-                  Crête {fmtDb(t.peakDb)}
-                  {t.peakDb > -1 && " · saturé"}
-                  {t.peakDb < -35 && " · très faible"}
+                  {tr("Crête {db}", { db: fmtDb(t.peakDb) })}
+                  {t.peakDb > -1 && tr(" · saturé")}
+                  {t.peakDb < -35 && tr(" · très faible")}
                   {t.ms !== null &&
-                    ` · transcrit en ${(t.ms / 1000).toFixed(1)} s${t.cold ? " (chargement du modèle compris)" : ""}`}
+                    (t.cold
+                      ? tr(" · transcrit en {s} s (chargement du modèle compris)", { s: (t.ms / 1000).toFixed(1) })
+                      : tr(" · transcrit en {s} s", { s: (t.ms / 1000).toFixed(1) }))}
                 </p>
               </div>
             </div>
@@ -852,8 +878,10 @@ export function VoicePanel({
 
       <section className="panel">
         <header className="panel-h">
-          <h2 className="cap">Voix de réponse</h2>
-          <span className="dim">{speak.ms !== null ? `générée en ${(speak.ms / 1000).toFixed(1)} s` : ""}</span>
+          <h2 className="cap">{tr("Voix de réponse")}</h2>
+          <span className="dim">
+            {speak.ms !== null ? tr("générée en {s} s", { s: (speak.ms / 1000).toFixed(1) }) : ""}
+          </span>
         </header>
         <div className="v-body">
           <textarea
@@ -861,12 +889,12 @@ export function VoicePanel({
             onChange={(e) => setText(e.target.value)}
             rows={3}
             maxLength={1500}
-            aria-label="Phrase à dire"
+            aria-label={tr("Phrase à dire")}
           />
           <div className="v-line">
-            <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label="Voix">
+            <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label={tr("Voix")}>
               {eleven.length > 0 && (
-                <optgroup label="ElevenLabs (en ligne)">
+                <optgroup label={tr("ElevenLabs (en ligne)")}>
                   {eleven.map((v) => (
                     <option key={v.id} value={`elevenlabs:${v.id}`}>
                       {v.name}
@@ -874,7 +902,7 @@ export function VoicePanel({
                   ))}
                 </optgroup>
               )}
-              <optgroup label="Piper (local)">
+              <optgroup label={tr("Piper (local)")}>
                 {status?.piper.voices.map((v) => (
                   <option key={v} value={`piper:${v}`}>
                     {v.replace("fr_FR-", "").replace("-medium", "")}
@@ -883,13 +911,13 @@ export function VoicePanel({
               </optgroup>
             </select>
             <button className="tool on" onClick={() => void listen()} disabled={!voice || !text.trim() || speak.busy}>
-              {speak.busy ? "Génération…" : "Écouter"}
+              {speak.busy ? tr("Génération…") : tr("Écouter")}
             </button>
           </div>
           {speak.url && <audio controls src={speak.url} />}
           {speak.error && <p className="v-err">{speak.error}</p>}
           <p className="foot">
-            Avec ElevenLabs, le texte de la phrase part chez ElevenLabs. Avec Piper, tout reste sur ce PC.
+            {tr("Avec ElevenLabs, le texte de la phrase part chez ElevenLabs. Avec Piper, tout reste sur ce PC.")}
           </p>
         </div>
       </section>

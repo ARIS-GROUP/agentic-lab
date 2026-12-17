@@ -7,6 +7,7 @@ import { defaultPseudo, pseudoOf, type Pseudos } from "../../core/pseudos";
 import { Rich } from "../../components/Rich";
 import { ImageStrip, ImageViewer } from "../../components/ImageViewer";
 import { imagePaths } from "../../lib/images";
+import { t, locale } from "../../i18n";
 
 const API = "/__agenticlab/voice";
 
@@ -24,18 +25,18 @@ interface Item {
   to?: string | null;
 }
 
-const CATS: { id: Cat; label: string; color: string }[] = [
-  { id: "reponse", label: "Réponses", color: "var(--green)" },
-  { id: "demande", label: "Demandes", color: "var(--violet)" },
-  { id: "tache", label: "Tâches", color: "var(--orange)" },
-  { id: "message", label: "Messages", color: "var(--blue)" },
-  { id: "commande", label: "Commandes", color: "#5fd4ff" },
-  { id: "fichier", label: "Fichiers", color: "#c9a27a" },
-  { id: "sous-agent", label: "Sous-agents", color: "#f0a3ff" },
-  { id: "session", label: "Sessions", color: "var(--text-3)" },
+const CATS: { id: Cat; label: string; one: string; color: string }[] = [
+  { id: "reponse", label: t("Réponses"), one: t("Réponse"), color: "var(--green)" },
+  { id: "demande", label: t("Demandes"), one: t("Demande"), color: "var(--violet)" },
+  { id: "tache", label: t("Tâches"), one: t("Tâche"), color: "var(--orange)" },
+  { id: "message", label: t("Messages"), one: t("Message"), color: "var(--blue)" },
+  { id: "commande", label: t("Commandes"), one: t("Commande"), color: "#5fd4ff" },
+  { id: "fichier", label: t("Fichiers"), one: t("Fichier"), color: "#c9a27a" },
+  { id: "sous-agent", label: t("Sous-agents"), one: t("Sous-agent"), color: "#f0a3ff" },
+  { id: "session", label: t("Sessions"), one: t("Session"), color: "var(--text-3)" },
 ];
 const CAT = Object.fromEntries(CATS.map((c) => [c.id, c])) as Record<Cat, (typeof CATS)[number]>;
-const hms = (ms: number) => new Date(ms).toLocaleTimeString("fr-FR", { hour12: false });
+const hms = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour12: false });
 
 /** Studio of an event whose session is no longer open: inferred from its directory. */
 function studioOfPath(cwd: string, session: string) {
@@ -80,7 +81,7 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
     if (a) return { name: a.displayName, studio: studioById(a.studio) };
     if (it.session === "Aris") return { name: "Aris", studio: studioById("agenticlab") };
     return {
-      name: it.session ? pseudoOf(pseudos, it.session) : "Session fermée",
+      name: it.session ? pseudoOf(pseudos, it.session) : t("Session fermée"),
       studio: studioOfPath(it.cwd, it.session),
     };
   };
@@ -90,7 +91,7 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
     const target = agents.find((a) => [a.codeName, a.sessionId].includes(it.to!) || a.codeName.includes(it.to!));
     return text.replace(
       it.to,
-      target?.displayName ?? (/^local_|^[0-9a-f-]{20,}$/i.test(it.to) ? "une autre session" : defaultPseudo(it.to)),
+      target?.displayName ?? (/^local_|^[0-9a-f-]{20,}$/i.test(it.to) ? t("une autre session") : defaultPseudo(it.to)),
     );
   };
 
@@ -151,16 +152,16 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
         }),
       });
       const d = await r.json();
-      setDigest({ busy: false, text: r.ok ? d.text : (d.error ?? "Le modèle local ne répond pas.") });
+      setDigest({ busy: false, text: r.ok ? d.text : (d.error ?? t("Le modèle local ne répond pas.")) });
     } catch {
-      setDigest({ busy: false, text: "Le modèle local ne répond pas." });
+      setDigest({ busy: false, text: t("Le modèle local ne répond pas.") });
     }
   };
 
   return (
     <main className="activity">
       <header className="act-bar">
-        <div className="act-cats" role="group" aria-label="Catégories">
+        <div className="act-cats" role="group" aria-label={t("Catégories")}>
           {CATS.map((c) => (
             <button
               key={c.id}
@@ -176,16 +177,16 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
           ))}
         </div>
         <div className="act-filters">
-          <select value={studio} onChange={(e) => setStudio(e.target.value)} aria-label="Lab">
-            <option value="">Tous les labs</option>
+          <select value={studio} onChange={(e) => setStudio(e.target.value)} aria-label={t("Lab")}>
+            <option value="">{t("Tous les labs")}</option>
             {ALL_STUDIOS.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>
             ))}
           </select>
-          <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Agent">
-            <option value="">Tous les agents</option>
+          <select value={who} onChange={(e) => setWho(e.target.value)} aria-label={t("Agent")}>
+            <option value="">{t("Tous les agents")}</option>
             {names.map((n) => (
               <option key={n} value={n}>
                 {n}
@@ -195,10 +196,10 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
           <input
             type="search"
             className="search"
-            placeholder="Chercher dans l'activité"
+            placeholder={t("Chercher dans l'activité")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            aria-label="Chercher"
+            aria-label={t("Chercher")}
           />
           <button
             className={`tool ${paused ? "on" : ""}`}
@@ -206,30 +207,32 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
             aria-pressed={!!paused}
           >
             {paused
-              ? `Reprendre (${items.length - paused.length} nouveau${items.length - paused.length > 1 ? "x" : ""})`
-              : "Pause"}
+              ? items.length - paused.length > 1
+                ? t("Reprendre ({n} nouveaux)", { n: items.length - paused.length })
+                : t("Reprendre ({n} nouveau)", { n: items.length - paused.length })
+              : t("Pause")}
           </button>
           <button className="tool" onClick={() => void summarizeAll()} disabled={digest.busy}>
-            {digest.busy ? "Résumé…" : "Résumer"}
+            {digest.busy ? t("Résumé…") : t("Résumer")}
           </button>
         </div>
       </header>
 
       {digest.text && (
         <div className="act-digest">
-          <span className="cap">Point de situation</span>
+          <span className="cap">{t("Point de situation")}</span>
           <p>{digest.text}</p>
           <button className="tool" onClick={() => setDigest({ busy: false, text: null })}>
-            Fermer
+            {t("Fermer")}
           </button>
         </div>
       )}
 
       <div className="act-head" aria-hidden>
-        <span>Heure</span>
-        <span>Agent</span>
-        <span>Type</span>
-        <span>Ce qui se passe</span>
+        <span>{t("Heure")}</span>
+        <span>{t("Agent")}</span>
+        <span>{t("Type")}</span>
+        <span>{t("Ce qui se passe")}</span>
       </div>
       <ol className="act-list">
         {rows.map(({ it, by }) => {
@@ -253,7 +256,7 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
                   <b>{by.name}</b>
                   <small>{by.studio.label}</small>
                 </span>
-                <span className="act-cat">{c.label.replace(/s$/, "")}</span>
+                <span className="act-cat">{c.one}</span>
                 <span className="act-what">{it.summary ?? clean(it, it.title)}</span>
               </button>
               {images.length > 0 && (
@@ -270,8 +273,10 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
       {!rows.length && (
         <p className="empty">
           {source.length
-            ? "Rien ne correspond aux filtres."
-            : "Aucune activité captée pour l'instant. Les demandes, réponses, commandes et messages des agents apparaîtront ici dès leur prochaine action."}
+            ? t("Rien ne correspond aux filtres.")
+            : t(
+                "Aucune activité captée pour l'instant. Les demandes, réponses, commandes et messages des agents apparaîtront ici dès leur prochaine action.",
+              )}
         </p>
       )}
     </main>

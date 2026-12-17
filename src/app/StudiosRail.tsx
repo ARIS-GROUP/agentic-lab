@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { AgentView, SystemSample } from "../core/types";
 import { STATUS_COLOR, STATUS_LABEL, fmtBytes } from "../core/agents";
 import { hexCss } from "../core/studios";
@@ -34,7 +35,7 @@ export function StudiosRail({
       <h2 className="cap">Labs</h2>
       <button className={`nav ${focus === null ? "cur" : ""}`} onClick={() => focusOn(null)}>
         <span className="swatch" style={{ background: "var(--text-2)" }} />
-        <span className="nav-name">Vue d'ensemble</span>
+        <span className="nav-name">{t("Vue d'ensemble")}</span>
         <span className="mono">{agents.length}</span>
       </button>
       {groups.map(({ def, all }) => (
@@ -53,7 +54,7 @@ export function StudiosRail({
         </button>
       ))}
 
-      <h2 className="cap">État</h2>
+      <h2 className="cap">{t("État")}</h2>
       {STATUSES.filter((st) => st !== "unknown" || countStatus(agents, st) > 0).map((st) => (
         <button
           key={st}
@@ -67,14 +68,14 @@ export function StudiosRail({
       ))}
 
       <span className="grow" />
-      <h2 className="cap">Machine</h2>
+      <h2 className="cap">{t("Machine")}</h2>
       <Gauge label="CPU" value={sys ? `${sys.cpuPct.toFixed(0)} %` : "-"} pct={sys?.cpuPct ?? 0} data={h.sysCpu} />
       <Gauge
         label="RAM"
         value={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : "-"}
         pct={memPct}
         data={h.sysMem}
-        title="Utilisée / totale (le cache standby récupérable compte comme disponible)"
+        title={t("Utilisée / totale (le cache standby récupérable compte comme disponible)")}
       />
     </nav>
   );

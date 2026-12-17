@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // Image strip and full-window viewer: wheel to zoom around the cursor, drag to pan,
 // double-click to toggle 1× / 2×, arrows to switch image, Escape to close.
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +18,7 @@ export function ImageStrip({ paths, onOpen }: { paths: string[]; onOpen: (index:
           className="img-thumb"
           title={p}
           onClick={() => onOpen(paths.indexOf(p))}
-          aria-label={`Agrandir ${fileName(p)}`}
+          aria-label={t("Agrandir {name}", { name: fileName(p) })}
         >
           <img
             src={imageUrl(p)}
@@ -132,8 +133,8 @@ export function ImageViewer({
           <button
             className="img-close"
             onClick={onClose}
-            aria-label="Fermer l'image"
-            title="Fermer (Échap)"
+            aria-label={t("Fermer l'image")}
+            title={t("Fermer (Échap)")}
             style={{ transform: `scale(${1 / view.s})` }}
           >
             <svg width="14" height="14" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.6" aria-hidden>
@@ -146,14 +147,14 @@ export function ImageViewer({
         <>
           <button
             className="img-nav prev"
-            aria-label="Image précédente"
+            aria-label={t("Image précédente")}
             onClick={() => setIndex((i) => (i - 1 + paths.length) % paths.length)}
           >
             ‹
           </button>
           <button
             className="img-nav next"
-            aria-label="Image suivante"
+            aria-label={t("Image suivante")}
             onClick={() => setIndex((i) => (i + 1) % paths.length)}
           >
             ›
@@ -165,7 +166,7 @@ export function ImageViewer({
         <small>{detail(path)}</small>
       </footer>
       <footer className="img-viewer-help">
-        Molette : zoom · glisser : déplacer · double-clic : 1× / 2× · flèches : image suivante · Échap : fermer
+        {t("Molette : zoom · glisser : déplacer · double-clic : 1× / 2× · flèches : image suivante · Échap : fermer")}
       </footer>
     </div>,
     document.body,

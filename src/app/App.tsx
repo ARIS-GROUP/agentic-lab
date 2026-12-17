@@ -17,6 +17,9 @@ import { useHomePanels } from "../features/home/useHomePanels";
 import { useTasks } from "../features/tasks/Tasks";
 import { SettingsPage, type SettingsPageId } from "../features/settings/SettingsPage";
 import { VoicePanel } from "../features/voice-settings/VoicePanel";
+import { LockScreen } from "../features/security/LockScreen";
+import { FirstRun, firstRunDone } from "../features/security/FirstRun";
+import { securityState, type SecurityState } from "../features/security/security";
 import { BetaView } from "../views/Beta";
 import { CampusView } from "../views/Campus";
 import { ConsoleView } from "../views/Console";
@@ -57,6 +60,34 @@ export function App() {
     const v = localStorage.getItem(VIEW_KEY);
     return v === "console" || v === "activity" || v === "city" ? v : "home";
   });
+  // Launch lock state (Windows Hello or a 6-digit code, chosen in Settings > Sécurité).
+  const [firstRun, setFirstRun] = useState(firstRunDone);
+  // undefined while asked, null outside the desktop app (no lock there).
+  const [security, setSecurity] = useState<SecurityState | null | undefined>(undefined);
+  useEffect(() => {
+    // In the desktop app, a lock state that cannot be read keeps the app locked (it never opens by accident);
+    // only a plain browser, with no lock of its own, goes on (the relay still refuses it while locked).
+    const inApp = "__TAURI_INTERNALS__" in window;
+    const ask = (tries: number): void =>
+      void securityState()
+        .then(setSecurity)
+        .catch(() =>
+          !inApp
+            ? setSecurity(null)
+            : tries > 0
+              ? void setTimeout(() => ask(tries - 1), 600)
+              : setSecurity({
+                  helloAvailable: false,
+                  totpSet: false,
+                  lock: true,
+                  primary: "hello",
+                  fallback: "totp",
+                  locked: true,
+                  waitSecs: 0,
+                }),
+        );
+    ask(2);
+  }, []);
   // Settings, over any view: opened from the dock or from the cog of the title bar (voice tools).
   const [settingsPage, setSettingsPage] = useState<SettingsPageId | null>(null);
   const openSettings = (page?: SettingsPageId) => {
@@ -247,6 +278,42 @@ export function App() {
     openTasks,
     agents,
   };
+
+  // Launch lock (Settings > Sécurité): nothing of the campus is shown, and no agent data comes, until it succeeds.
+  if (security === undefined) return <div className="shell" data-view="home" />;
+  // First launch: the language, then whether to protect the app; asked once, in the desktop app only.
+  if (security && !security.locked && !firstRun)
+    return (
+      <div className="shell" data-view="home">
+        <FirstRun onDone={() => setFirstRun(true)} />
+      </div>
+    );
+  if (security?.locked)
+    return (
+      <div className="shell" data-view="home">
+        <TitleBar
+          view={view}
+          switchView={() => {}}
+          onOpenTools={() => {}}
+          agents={[]}
+          busyCount={0}
+          waitCount={0}
+          now={now}
+          micMuted
+          toggleMic={() => {}}
+          onTop={onTop}
+          toggleTop={toggleTop}
+        />
+        <LockScreen
+          state={security}
+          onUnlocked={() =>
+            void securityState()
+              .then(setSecurity)
+              .catch(() => {})
+          }
+        />
+      </div>
+    );
 
   return (
     <div className="shell" data-view={view}>

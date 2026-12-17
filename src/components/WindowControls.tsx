@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -25,14 +26,14 @@ export function WindowControls() {
   } as const;
   return (
     <div className="winctl">
-      <button aria-label="Réduire" data-tip="Réduire" onClick={() => void win.minimize()}>
+      <button aria-label={t("Réduire")} data-tip={t("Réduire")} onClick={() => void win.minimize()}>
         <svg {...ico}>
           <path d="M3 7.5h8" />
         </svg>
       </button>
       <button
-        aria-label={max ? "Restaurer" : "Agrandir"}
-        data-tip={max ? "Restaurer" : "Agrandir"}
+        aria-label={max ? t("Restaurer") : t("Agrandir")}
+        data-tip={max ? t("Restaurer") : t("Agrandir")}
         onClick={() => void win.toggleMaximize()}
       >
         <svg {...ico}>
@@ -41,8 +42,8 @@ export function WindowControls() {
       </button>
       <button
         className="close"
-        aria-label="Fermer"
-        data-tip="Fermer (l'application reste dans la zone de notification)"
+        aria-label={t("Fermer")}
+        data-tip={t("Fermer (l'application reste dans la zone de notification)")}
         onClick={() => void win.close()}
       >
         <svg {...ico}>

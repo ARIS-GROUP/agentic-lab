@@ -81,7 +81,13 @@ export function machineDetails() {
   const cpus = os.cpus();
   machineCache = {
     at: Date.now(),
-    value: { cpu: { name: cpus[0]?.model?.trim() ?? "", threads: cpus.length }, gpu, disks, uptime: os.uptime() },
+    value: {
+      cpu: { name: cpus[0]?.model?.trim() ?? "", threads: cpus.length },
+      memTotal: os.totalmem(),
+      gpu,
+      disks,
+      uptime: os.uptime(),
+    },
   };
   return machineCache.value;
 }

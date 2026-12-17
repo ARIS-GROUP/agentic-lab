@@ -1,6 +1,7 @@
 // Campus task list: a single list, maintained by the local relay and stored in Agentic Mem.
 import { useEffect, useState } from "react";
 import type { AgentView } from "../../core/types";
+import { t, locale } from "../../i18n";
 import { ALL_STUDIOS, hexCss, jobById, studioById } from "../../core/studios";
 
 const API = "/__agenticlab/voice/tasks";
@@ -25,11 +26,11 @@ export interface Task {
 }
 
 export const TASK_LABEL: Record<TaskStatus, string> = {
-  file: "En file",
-  envoi: "Transmission",
-  cours: "En cours",
-  faite: "Faite",
-  bloquee: "Bloquée",
+  file: t("En file"),
+  envoi: t("Transmission"),
+  cours: t("En cours"),
+  faite: t("Faite"),
+  bloquee: t("Bloquée"),
 };
 const TASK_COLOR: Record<TaskStatus, string> = {
   file: "var(--text-3)",
@@ -72,13 +73,13 @@ export async function addTask(agent: AgentView, text: string): Promise<Task> {
     }),
   });
   const d = await r.json();
-  if (!r.ok) throw new Error(d.error ?? "ajout impossible");
+  if (!r.ok) throw new Error(d.error ?? t("ajout impossible"));
   return d.task;
 }
 
 const act = (id: number, action: "remove" | "done" | "retry" | "force") =>
   fetch(API, { method: "POST", body: JSON.stringify({ action, id }) });
-const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const hhmm = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
 export function TaskPanel({
   tasks,
@@ -113,9 +114,12 @@ export function TaskPanel({
   return (
     <section className={`tasks ${compact ? "compact" : "panel"}`}>
       <header className="panel-h">
-        <h2 className="cap">Tâches</h2>
+        <h2 className="cap">{t("Tâches")}</h2>
         <span className="dim">
-          {active} en cours ou en file · {tasks.length - active} faite{tasks.length - active > 1 ? "s" : ""}
+          {t("{active} en cours ou en file", { active })} ·{" "}
+          {tasks.length - active > 1
+            ? t("{n} faites", { n: tasks.length - active })
+            : t("{n} faite", { n: tasks.length - active })}
         </span>
       </header>
       <form
@@ -125,8 +129,8 @@ export function TaskPanel({
           void submit();
         }}
       >
-        <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="Agent">
-          <option value="">Agent…</option>
+        <select value={to} onChange={(e) => setTo(e.target.value)} aria-label={t("Agent")}>
+          <option value="">{t("Agent…")}</option>
           {ALL_STUDIOS.map((st) => {
             const mine = agents.filter((a) => a.studio === st.id);
             return mine.length ? (
@@ -144,59 +148,63 @@ export function TaskPanel({
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Nouvelle tâche…"
+          placeholder={t("Nouvelle tâche…")}
           maxLength={3000}
-          aria-label="Nouvelle tâche"
+          aria-label={t("Nouvelle tâche")}
         />
         <button className="tool on" disabled={!agent || !text.trim()}>
-          Ajouter
+          {t("Ajouter")}
         </button>
       </form>
       {err && <p className="v-err">{err}</p>}
       <ol className="task-list">
-        {list.map((t) => (
+        {list.map((tk) => (
           <li
-            key={t.id}
-            className={t.status}
+            key={tk.id}
+            className={tk.status}
             style={
-              { "--ts": TASK_COLOR[t.status], "--accent": hexCss(studioById(t.studioId).accent) } as React.CSSProperties
+              {
+                "--ts": TASK_COLOR[tk.status],
+                "--accent": hexCss(studioById(tk.studioId).accent),
+              } as React.CSSProperties
             }
           >
             <button
               className="task-row"
-              onClick={() => setOpen(open === t.id ? null : t.id)}
-              aria-expanded={open === t.id}
+              onClick={() => setOpen(open === tk.id ? null : tk.id)}
+              aria-expanded={open === tk.id}
             >
-              <span className="mono task-id">#{t.id}</span>
-              <span className="task-text">{t.text}</span>
-              <span className="task-who">{t.alias}</span>
-              <span className="task-st">{TASK_LABEL[t.status]}</span>
+              <span className="mono task-id">#{tk.id}</span>
+              <span className="task-text">{tk.text}</span>
+              <span className="task-who">{tk.alias}</span>
+              <span className="task-st">{TASK_LABEL[tk.status]}</span>
             </button>
-            {open === t.id && (
+            {open === tk.id && (
               <div className="task-more">
                 <p className="foot">
-                  {t.studio} · nom de code {t.to} · créée à {hhmm(t.createdAt)}
-                  {t.doneAt ? ` · close à ${hhmm(t.doneAt)}` : ""}
+                  {tk.studio} · {t("nom de code {code}", { code: tk.to })} ·{" "}
+                  {t("créée à {time}", { time: hhmm(tk.createdAt) })}
+                  {tk.doneAt ? ` · ${t("close à {time}", { time: hhmm(tk.doneAt) })}` : ""}
                 </p>
-                {t.result && <p className="task-res">{t.result}</p>}
+                {tk.result && <p className="task-res">{tk.result}</p>}
                 <div className="v-line">
-                  {t.status !== "faite" && (
-                    <button className="tool" onClick={() => void act(t.id, "done")}>
-                      Marquer faite
+                  {tk.status !== "faite" && (
+                    <button className="tool" onClick={() => void act(tk.id, "done")}>
+                      {t("Marquer faite")}
                     </button>
                   )}
-                  {t.status === "bloquee" && (
-                    <button className="tool" onClick={() => void act(t.id, "retry")}>
-                      Relancer
+                  {tk.status === "bloquee" && (
+                    <button className="tool" onClick={() => void act(tk.id, "retry")}>
+                      {t("Relancer")}
                     </button>
                   )}
-                  {t.status === "file" && t.result.startsWith("En file :") && (
-                    <button className="tool" onClick={() => void act(t.id, "force")}>
-                      Envoyer quand même
+                  {tk.status === "file" && tk.result.startsWith("En file :") && (
+                    <button className="tool" onClick={() => void act(tk.id, "force")}>
+                      {t("Envoyer quand même")}
                     </button>
                   )}
-                  <button className="tool" onClick={() => void act(t.id, "remove")}>
-                    Retirer
+                  <button className="tool" onClick={() => void act(tk.id, "remove")}>
+                    {t("Retirer")}
                   </button>
                 </div>
               </div>
@@ -206,8 +214,9 @@ export function TaskPanel({
       </ol>
       {!tasks.length && (
         <p className="empty">
-          Aucune tâche. Dicte-en une à un agent dans l'onglet Voix, ou écris-la ici : elle s'ajoute tout de suite et
-          l'agent la traite dès qu'il est libre.
+          {t(
+            "Aucune tâche. Dicte-en une à un agent dans l'onglet Voix, ou écris-la ici : elle s'ajoute tout de suite et l'agent la traite dès qu'il est libre.",
+          )}
         </p>
       )}
     </section>

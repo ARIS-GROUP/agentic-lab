@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { ReactNode } from "react";
 
 /** Console page: the agent filter above the console. */
@@ -16,8 +17,8 @@ export function BetaView({
         <input
           className="search"
           type="search"
-          placeholder="Filtrer : agent, lab, métier, projet"
-          aria-label="Filtrer les agents"
+          placeholder={t("Filtrer : agent, lab, métier, projet")}
+          aria-label={t("Filtrer les agents")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

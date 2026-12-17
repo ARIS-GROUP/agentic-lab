@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { appConfig } from "../core/config";
 import type { AgentView, Snapshot, SystemSample } from "../core/types";
 import { fmtBytes } from "../core/agents";
@@ -24,7 +25,7 @@ export function StatusBar({
     <footer className="statusbar" role="status">
       <span className="status-item" data-status={connected ? "operational" : "unavailable"}>
         <span className="dot" />
-        {connected ? "Flux en direct" : snap ? (snap.health.registryDetail ?? "Flux perdu") : "Démarrage…"}
+        {connected ? t("Flux en direct") : snap ? (snap.health.registryDetail ?? t("Flux perdu")) : t("Démarrage…")}
       </span>
       <span className="status-item" data-status={engines?.llm ? "operational" : "unavailable"}>
         <span className="dot" />
@@ -41,17 +42,22 @@ export function StatusBar({
       <span
         className="status-item"
         data-status={engines?.web ? "operational" : "off"}
-        title={engines?.web ? "Recherche internet prête" : "Recherche internet : clé absente"}
+        title={engines?.web ? t("Recherche internet prête") : t("Recherche internet : clé absente")}
       >
         <span className="dot" />
         Web
       </span>
       <span className="spacer" />
       <span className="status-item muted">
-        {agents.length} agent{agents.length > 1 ? "s" : ""} · {openTasks.length} tâche
-        {openTasks.length > 1 ? "s" : ""} en cours
+        {t("{agents} · {tasks}", {
+          agents: agents.length > 1 ? t("{n} agents", { n: agents.length }) : t("{n} agent", { n: agents.length }),
+          tasks:
+            openTasks.length > 1
+              ? t("{n} tâches en cours", { n: openTasks.length })
+              : t("{n} tâche en cours", { n: openTasks.length }),
+        })}
       </span>
-      <span className="status-item muted" title="Mémoire privée et CPU d'AgenticLab (app + WebView2)">
+      <span className="status-item muted" title={t("Mémoire privée et CPU d'AgenticLab (app + WebView2)")}>
         APP {sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "-"}
       </span>
       {appConfig.brand.by && <span className="status-item status-by">{appConfig.brand.by}</span>}

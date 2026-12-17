@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { appConfig } from "../../core/config";
 import { MAX_LOGO, readBrand, saveBrand, useBrand } from "../../core/brand";
 import { saveTheme, THEMES, useTheme } from "../../core/theme";
+import { SecurityPage } from "../security/SecurityPage";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -16,6 +17,7 @@ import {
   faPalette,
   faMicrophone,
   faScrewdriverWrench,
+  faShieldHalved,
   faUpRightFromSquare,
   faWaveSquare,
   faXmark,
@@ -26,18 +28,20 @@ import { CLOCK_FONTS, saveClockPrefs, useClockPrefs, type ClockPrefs } from "../
 import { saveMachinePrefs, useMachinePrefs } from "../home/machinePrefs";
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
+import { LANGS, lang, setLang, t } from "../../i18n";
 
-export type SettingsPageId = "home" | "custom" | "voice" | "model" | "tools" | "mic" | "about" | "credits";
+export type SettingsPageId = "home" | "custom" | "voice" | "model" | "tools" | "mic" | "security" | "about" | "credits";
 type Page = SettingsPageId;
 const PAGES: { id: Page; label: string; icon: IconDefinition }[] = [
-  { id: "home", label: "Accueil", icon: faHouse },
-  { id: "custom", label: "Personnalisation", icon: faPalette },
-  { id: "voice", label: "Voix d'Aris", icon: faWaveSquare },
-  { id: "model", label: "Modèle d'Aris", icon: faMicrochip },
-  { id: "tools", label: "Outils de la voix", icon: faScrewdriverWrench },
-  { id: "mic", label: "Micro et écoute", icon: faMicrophone },
-  { id: "about", label: "À propos", icon: faCircleInfo },
-  { id: "credits", label: "Crédits", icon: faAward },
+  { id: "home", label: t("Accueil"), icon: faHouse },
+  { id: "custom", label: t("Personnalisation"), icon: faPalette },
+  { id: "voice", label: t("Voix d'Aris"), icon: faWaveSquare },
+  { id: "model", label: t("Modèle d'Aris"), icon: faMicrochip },
+  { id: "tools", label: t("Outils de la voix"), icon: faScrewdriverWrench },
+  { id: "mic", label: t("Micro et écoute"), icon: faMicrophone },
+  { id: "security", label: t("Sécurité"), icon: faShieldHalved },
+  { id: "about", label: t("À propos"), icon: faCircleInfo },
+  { id: "credits", label: t("Crédits"), icon: faAward },
 ];
 const PAGE_KEY = "agenticlab.settings.page.v1";
 const WAKE_KEY = "agenticlab.wake.v1";
@@ -90,12 +94,12 @@ export function SettingsPage({
   return (
     <SettingsFrame windowed={windowed} onClose={onClose} onDetach={onDetach && (() => onDetach(page))}>
       <div className="settings-page">
-        <nav className="settings-nav" aria-label="Catégories">
+        <nav className="settings-nav" aria-label={t("Catégories")}>
           <label className="settings-search">
             <input
               type="search"
-              placeholder="Rechercher"
-              aria-label="Rechercher un réglage"
+              placeholder={t("Rechercher")}
+              aria-label={t("Rechercher un réglage")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -106,7 +110,11 @@ export function SettingsPage({
               }}
             />
             {query && (
-              <button className="settings-search-clear" onClick={() => setQuery("")} aria-label="Effacer la recherche">
+              <button
+                className="settings-search-clear"
+                onClick={() => setQuery("")}
+                aria-label={t("Effacer la recherche")}
+              >
                 <FontAwesomeIcon icon={faXmark} />
               </button>
             )}
@@ -142,6 +150,7 @@ export function SettingsPage({
                 {page === "model" && <ModelPage />}
                 {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
                 {page === "mic" && <MicPage micMuted={micMuted} onToggleMic={onToggleMic} />}
+                {page === "security" && <SecurityPage Group={Group} Row={Row} Switch={Switch} />}
                 {page === "about" && <AboutPage />}
                 {page === "credits" && <CreditsPage />}
               </>
@@ -169,7 +178,7 @@ function SettingsFrame({
   return (
     <FloatPanel
       id="settings"
-      title="Réglages"
+      title={t("Réglages")}
       open
       onClose={onClose}
       className="float-settings"
@@ -180,8 +189,8 @@ function SettingsFrame({
           <button
             className="float-panel-x"
             onClick={onDetach}
-            aria-label="Sortir les réglages dans leur propre fenêtre"
-            title="Sortir dans une fenêtre (pour un autre écran)"
+            aria-label={t("Sortir les réglages dans leur propre fenêtre")}
+            title={t("Sortir dans une fenêtre (pour un autre écran)")}
           >
             <FontAwesomeIcon icon={faUpRightFromSquare} />
           </button>
@@ -235,20 +244,20 @@ function HomePage({
   };
   return (
     <>
-      <Group title="Widgets">
-        <Row title="Campus" subtitle="Agents ouverts, labs et tâches, en haut à gauche">
-          <Switch on={widgets.campus} onChange={() => onToggleWidget("campus")} label="Widgets du campus" />
+      <Group title={t("Widgets")}>
+        <Row title={t("Campus")} subtitle={t("Agents ouverts, labs et tâches, en haut à gauche")}>
+          <Switch on={widgets.campus} onChange={() => onToggleWidget("campus")} label={t("Widgets du campus")} />
         </Row>
-        <Row title="Machine" subtitle="Heure, processeur et mémoire, en haut à droite">
-          <Switch on={widgets.system} onChange={() => onToggleWidget("system")} label="Widgets de la machine" />
+        <Row title={t("Machine")} subtitle={t("Heure, processeur et mémoire, en haut à droite")}>
+          <Switch on={widgets.system} onChange={() => onToggleWidget("system")} label={t("Widgets de la machine")} />
         </Row>
       </Group>
       <ClockGroup />
       <MachineGroup />
-      <Group title="Panneaux">
-        <Row title="Position des panneaux" subtitle="Remet chaque panneau déplacé à sa place d'origine">
+      <Group title={t("Panneaux")}>
+        <Row title={t("Position des panneaux")} subtitle={t("Remet chaque panneau déplacé à sa place d'origine")}>
           <button className="pref-button" onClick={resetPanels}>
-            Replacer
+            {t("Replacer")}
           </button>
         </Row>
       </Group>
@@ -260,16 +269,20 @@ function HomePage({
 function MachineGroup() {
   const prefs = useMachinePrefs();
   return (
-    <Group title="Widget Machine" hint="Le processeur et la mémoire sont toujours affichés.">
-      <Row title="Carte graphique" subtitle="Charge, mémoire vidéo, température et puissance">
+    <Group title={t("Widget Machine")} hint={t("Le processeur et la mémoire sont toujours affichés.")}>
+      <Row title={t("Carte graphique")} subtitle={t("Charge, mémoire vidéo, température et puissance")}>
         <Switch
           on={prefs.gpu}
           onChange={() => saveMachinePrefs({ ...prefs, gpu: !prefs.gpu })}
-          label="Carte graphique"
+          label={t("Carte graphique")}
         />
       </Row>
-      <Row title="Disques" subtitle="Place occupée sur chaque disque">
-        <Switch on={prefs.disks} onChange={() => saveMachinePrefs({ ...prefs, disks: !prefs.disks })} label="Disques" />
+      <Row title={t("Disques")} subtitle={t("Place occupée sur chaque disque")}>
+        <Switch
+          on={prefs.disks}
+          onChange={() => saveMachinePrefs({ ...prefs, disks: !prefs.disks })}
+          label={t("Disques")}
+        />
       </Row>
     </Group>
   );
@@ -280,13 +293,13 @@ function ClockGroup() {
   const prefs = useClockPrefs();
   const set = (p: Partial<ClockPrefs>) => saveClockPrefs({ ...prefs, ...p });
   return (
-    <Group title="Horloge">
-      <Row title="Style" subtitle="Grands chiffres, ou cadran à aiguilles">
-        <span className="pref-segment" role="radiogroup" aria-label="Style de l'horloge">
+    <Group title={t("Horloge")}>
+      <Row title={t("Style")} subtitle={t("Grands chiffres, ou cadran à aiguilles")}>
+        <span className="pref-segment" role="radiogroup" aria-label={t("Style de l'horloge")}>
           {(
             [
-              ["digital", "Numérique"],
-              ["analog", "Analogique"],
+              ["digital", t("Numérique")],
+              ["analog", t("Analogique")],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -301,8 +314,8 @@ function ClockGroup() {
           ))}
         </span>
       </Row>
-      <Row title="Police de l'heure" subtitle="Seule l'heure change de style, pas le jour ni la date">
-        <span className="pref-segment" role="radiogroup" aria-label="Police de l'heure">
+      <Row title={t("Police de l'heure")} subtitle={t("Seule l'heure change de style, pas le jour ni la date")}>
+        <span className="pref-segment" role="radiogroup" aria-label={t("Police de l'heure")}>
           {CLOCK_FONTS.map(([id, label]) => (
             <button
               key={id}
@@ -316,14 +329,14 @@ function ClockGroup() {
           ))}
         </span>
       </Row>
-      <Row title="Format 12 heures" subtitle="AM et PM au lieu de 0 à 23 h">
-        <Switch on={prefs.hour12} onChange={() => set({ hour12: !prefs.hour12 })} label="Format 12 heures" />
+      <Row title={t("Format 12 heures")} subtitle={t("AM et PM au lieu de 0 à 23 h")}>
+        <Switch on={prefs.hour12} onChange={() => set({ hour12: !prefs.hour12 })} label={t("Format 12 heures")} />
       </Row>
-      <Row title="Secondes">
-        <Switch on={prefs.seconds} onChange={() => set({ seconds: !prefs.seconds })} label="Secondes" />
+      <Row title={t("Secondes")}>
+        <Switch on={prefs.seconds} onChange={() => set({ seconds: !prefs.seconds })} label={t("Secondes")} />
       </Row>
-      <Row title="Date">
-        <Switch on={prefs.date} onChange={() => set({ date: !prefs.date })} label="Date" />
+      <Row title={t("Date")}>
+        <Switch on={prefs.date} onChange={() => set({ date: !prefs.date })} label={t("Date")} />
       </Row>
     </Group>
   );
@@ -333,15 +346,17 @@ function VoicePage({ onOpenVoice }: { onOpenVoice: () => void }) {
   const { voices, current, currentVoice, choose, error } = useVoices();
   return (
     <>
-      <Group title="Voix utilisée">
+      <Group title={t("Voix utilisée")}>
         <Row
-          title={currentVoice ? splitName(currentVoice.name).short : "Aucune voix ElevenLabs"}
-          subtitle={currentVoice ? splitName(currentVoice.name).style : "Aris parle alors avec une voix locale (Piper)"}
+          title={currentVoice ? splitName(currentVoice.name).short : t("Aucune voix ElevenLabs")}
+          subtitle={
+            currentVoice ? splitName(currentVoice.name).style : t("Aris parle alors avec une voix locale (Piper)")
+          }
         />
       </Group>
       <Group
-        title="Choisir une voix"
-        hint="Le changement s'applique à la phrase suivante. Le bouton lecture fait entendre un court exemple."
+        title={t("Choisir une voix")}
+        hint={t("Le changement s'applique à la phrase suivante. Le bouton lecture fait entendre un court exemple.")}
       >
         <div className="pref-voices">
           {error ? (
@@ -351,10 +366,10 @@ function VoicePage({ onOpenVoice }: { onOpenVoice: () => void }) {
           )}
         </div>
       </Group>
-      <Group title="Avancé">
-        <Row title="Moteurs et diagnostic" subtitle="Reconnaissance vocale, modèle local, essais du micro">
+      <Group title={t("Avancé")}>
+        <Row title={t("Moteurs et diagnostic")} subtitle={t("Reconnaissance vocale, modèle local, essais du micro")}>
           <button className="pref-button" onClick={onOpenVoice}>
-            Ouvrir
+            {t("Ouvrir")}
           </button>
         </Row>
       </Group>
@@ -376,26 +391,32 @@ function MicPage({ micMuted, onToggleMic }: { micMuted: boolean; onToggleMic: ()
   return (
     <>
       <Group>
-        <Row title="Micro" subtitle="Coupé, Aris ne t'entend plus mais continue de répondre et de travailler">
-          <Switch on={!micMuted} onChange={onToggleMic} label="Micro" />
+        <Row title={t("Micro")} subtitle={t("Coupé, Aris ne t'entend plus mais continue de répondre et de travailler")}>
+          <Switch on={!micMuted} onChange={onToggleMic} label={t("Micro")} />
         </Row>
         <Row
-          title="Mot d'éveil « Hey Aris »"
-          subtitle="Aris écoute en continu et démarre quand il entend son nom. Pris en compte au prochain lancement."
+          title={t("Mot d'éveil « Hey Aris »")}
+          subtitle={t(
+            "Aris écoute en continu et démarre quand il entend son nom. Pris en compte au prochain lancement.",
+          )}
         >
-          <Switch on={wake} onChange={toggleWake} label="Mot d'éveil" />
+          <Switch on={wake} onChange={toggleWake} label={t("Mot d'éveil")} />
         </Row>
         <Row
-          title="Conversation continue"
-          subtitle="Après chaque réponse, Aris t'écoute encore quelques secondes : tu enchaînes sans redire « Hey Aris »"
+          title={t("Conversation continue")}
+          subtitle={t(
+            "Après chaque réponse, Aris t'écoute encore quelques secondes : tu enchaînes sans redire « Hey Aris »",
+          )}
         >
-          <Switch on={converse} onChange={toggleConverse} label="Conversation continue" />
+          <Switch on={converse} onChange={toggleConverse} label={t("Conversation continue")} />
         </Row>
       </Group>
       <MicAccess />
       <Group
-        title="Fin de phrase"
-        hint="L'écoute s'arrête seule environ 0,8 seconde après ta dernière parole, si le modèle de détection est installé."
+        title={t("Fin de phrase")}
+        hint={t(
+          "L'écoute s'arrête seule environ 0,8 seconde après ta dernière parole, si le modèle de détection est installé.",
+        )}
       />
     </>
   );
@@ -425,42 +446,46 @@ function MicAccess() {
   };
   const blocked = win
     ? [
-        win.device === false && "l'accès au micro de l'appareil",
-        win.apps === false && "l'accès des applications au micro",
-        win.desktop === false && "l'accès des applications de bureau au micro",
+        win.device === false && t("l'accès au micro de l'appareil"),
+        win.apps === false && t("l'accès des applications au micro"),
+        win.desktop === false && t("l'accès des applications de bureau au micro"),
       ].filter(Boolean)
     : [];
   return (
     <Group
-      title="Autorisations"
-      hint="Ces réglages n'existent que dans l'application de bureau, pas dans un navigateur."
+      title={t("Autorisations")}
+      hint={t("Ces réglages n'existent que dans l'application de bureau, pas dans un navigateur.")}
     >
       <Row
-        title="Donner le micro à Aris sans demander"
-        subtitle="AgenticLab autorise lui-même le micro pour sa propre page : la fenêtre de demande ne revient plus à chaque lancement."
+        title={t("Donner le micro à Aris sans demander")}
+        subtitle={t(
+          "AgenticLab autorise lui-même le micro pour sa propre page : la fenêtre de demande ne revient plus à chaque lancement.",
+        )}
       >
         {auto === null ? (
-          <span className="dim">indisponible</span>
+          <span className="dim">{t("indisponible")}</span>
         ) : (
-          <Switch on={auto} onChange={toggle} label="Micro sans demander" />
+          <Switch on={auto} onChange={toggle} label={t("Micro sans demander")} />
         )}
       </Row>
       <Row
         title="Windows"
         subtitle={
           !win
-            ? "État inconnu."
+            ? t("État inconnu.")
             : blocked.length
-              ? `Bloqué par Windows : ${blocked.join(", ")}. Active-le dans les réglages de confidentialité.`
-              : "Windows autorise le micro pour AgenticLab."
+              ? t("Bloqué par Windows : {list}. Active-le dans les réglages de confidentialité.", {
+                  list: blocked.join(", "),
+                })
+              : t("Windows autorise le micro pour AgenticLab.")
         }
       >
         <span className="pref-actions">
           <button className="tool" onClick={check}>
-            Vérifier
+            {t("Vérifier")}
           </button>
           <button className="tool" onClick={() => invoke("open_mic_settings").catch(() => {})}>
-            Réglages Windows
+            {t("Réglages Windows")}
           </button>
         </span>
       </Row>
@@ -470,46 +495,109 @@ function MicAccess() {
 
 /** Every setting, by page, with the words someone may type to find it. */
 const SETTINGS_INDEX: { page: Page; title: string; words: string }[] = [
-  { page: "home", title: "Widgets Campus et Machine", words: "accueil widget campus machine afficher" },
-  { page: "home", title: "Horloge : style numérique ou analogique", words: "heure horloge cadran aiguilles" },
-  { page: "home", title: "Police de l'heure : Apple, Néon, Digital, Élégant", words: "heure police style neon apple" },
-  { page: "home", title: "Format 12 heures, secondes, date", words: "heure am pm secondes date" },
-  { page: "home", title: "Widget Machine : carte graphique, disques", words: "gpu disque processeur memoire" },
-  { page: "home", title: "Position des panneaux", words: "replacer panneaux fenetres position" },
+  {
+    page: "security",
+    title: t("Sécurité : verrouillage, Windows Hello, code à 6 chiffres"),
+    words:
+      "securite mfa verrou windows hello totp code authentification security lock unlock authentication seguridad bloqueo desbloquear autenticacion",
+  },
+  {
+    page: "security",
+    title: t("Clés d'API : ElevenLabs, Tavily, Brave"),
+    words: "cle api key elevenlabs tavily brave secret clave llave",
+  },
+  {
+    page: "home",
+    title: t("Widgets Campus et Machine"),
+    words: "accueil widget campus machine afficher home show display inicio mostrar",
+  },
+  {
+    page: "home",
+    title: t("Horloge : style numérique ou analogique"),
+    words: "heure horloge cadran aiguilles clock time analog digital reloj hora analogico",
+  },
+  {
+    page: "home",
+    title: t("Police de l'heure : Apple, Néon, Digital, Élégant"),
+    words: "heure police style neon apple font clock typeface fuente reloj hora",
+  },
+  {
+    page: "home",
+    title: t("Format 12 heures, secondes, date"),
+    words: "heure am pm secondes date hours seconds time 12 horas segundos fecha hora",
+  },
+  {
+    page: "home",
+    title: t("Widget Machine : carte graphique, disques"),
+    words: "gpu disque processeur memoire disk disks processor memory ram cpu disco procesador memoria",
+  },
+  {
+    page: "home",
+    title: t("Position des panneaux"),
+    words: "replacer panneaux fenetres position reset panels windows paneles ventanas restablecer",
+  },
   {
     page: "custom",
-    title: "Personnalisation : nom et logo de l'application",
-    words: "nom logo marque studio lab titre image personnaliser",
+    title: t("Personnalisation : nom et logo de l'application"),
+    words:
+      "nom logo marque studio lab titre image personnaliser name brand title customize nombre marca titulo personalizar imagen",
   },
-  { page: "voice", title: "Voix d'Aris : choisir une voix", words: "voix homme femme elevenlabs parler" },
+  {
+    page: "custom",
+    title: t("Langue de l'application"),
+    words: "langue language idioma anglais english espagnol spanish francais french",
+  },
+  {
+    page: "voice",
+    title: t("Voix d'Aris : choisir une voix"),
+    words: "voix homme femme elevenlabs parler voice speak man woman voz hablar hombre mujer",
+  },
   {
     page: "model",
-    title: "Modèle d'Aris : choisir, installer",
-    words: "modele ollama gemma qwen vram carte graphique llm ia",
+    title: t("Modèle d'Aris : choisir, installer"),
+    words: "modele ollama gemma qwen vram carte graphique llm ia model graphics card gpu modelo tarjeta grafica",
   },
   {
     page: "tools",
-    title: "Outils de la voix : moteurs, essais, modèle local",
-    words: "whisper ollama test diagnostic moteur",
+    title: t("Outils de la voix : moteurs, essais, modèle local"),
+    words: "whisper ollama test diagnostic moteur engine speech recognition motor reconocimiento diagnostico prueba",
   },
-  { page: "mic", title: "Micro : couper ou rétablir", words: "micro muet couper" },
-  { page: "mic", title: "Mot d'éveil « Hey Aris »", words: "eveil hey aris ecoute" },
-  { page: "mic", title: "Conversation continue", words: "conversation ecoute suite enchainer" },
   {
     page: "mic",
-    title: "Autorisations du micro (app et Windows)",
-    words: "autorisation permission windows confidentialite",
+    title: t("Micro : couper ou rétablir"),
+    words: "micro muet couper microphone mute mic silenciar microfono",
+  },
+  {
+    page: "mic",
+    title: t("Mot d'éveil « Hey Aris »"),
+    words: "eveil hey aris ecoute wake word listen palabra activacion escuchar",
+  },
+  {
+    page: "mic",
+    title: t("Conversation continue"),
+    words: "conversation ecoute suite enchainer continuous conversation follow up continua conversacion escuchar",
+  },
+  {
+    page: "mic",
+    title: t("Autorisations du micro (app et Windows)"),
+    words:
+      "autorisation permission windows confidentialite privacy permissions microphone permiso privacidad microfono",
   },
   {
     page: "credits",
-    title: "Crédits : contributeurs, moteurs, licences",
-    words: "credits licence police orbitron icones font awesome moteurs whisper ollama contributeurs mentions",
+    title: t("Crédits : contributeurs, moteurs, licences"),
+    words:
+      "credits licence police orbitron icones font awesome moteurs whisper ollama contributeurs mentions license licencia contributors engines motores colaboradores",
   },
-  { page: "about", title: "À propos : version, licence, moteurs", words: "version licence mit mise a jour github" },
+  {
+    page: "about",
+    title: t("À propos : version, licence, moteurs"),
+    words: "version licence mit mise a jour github license update about acerca licencia actualizacion",
+  },
 ];
 
-const fold = (t: string) =>
-  t
+const fold = (text: string) =>
+  text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
@@ -525,7 +613,7 @@ function searchSettings(query: string) {
 }
 
 function SearchResults({ found, onPick }: { found: typeof SETTINGS_INDEX; onPick: (p: Page) => void }) {
-  if (!found.length) return <p className="pref-hint">Aucun réglage ne correspond.</p>;
+  if (!found.length) return <p className="pref-hint">{t("Aucun réglage ne correspond.")}</p>;
   return (
     <Group>
       {found.map((it) => (
@@ -562,17 +650,33 @@ interface ModelsState {
   pulls: Record<string, { status: string; done: number; total: number; error?: string }>;
 }
 
-const FIT_TEXT = { ok: "Tient sur ta carte", tight: "Juste", no: "Trop gros pour ta carte", unknown: "" };
+const FIT_TEXT = {
+  ok: t("Tient sur ta carte"),
+  tight: t("Juste"),
+  no: t("Trop gros pour ta carte"),
+  unknown: "",
+};
 
 /** The language model of Aris: what fits this machine, switched at once, installed from here. */
 function ModelPage() {
   const [st, setSt] = useState<ModelsState | null>(null);
+  const [hw, setHw] = useState<{
+    cpu: { name: string; threads: number };
+    memTotal?: number;
+    gpu: { name: string } | null;
+  } | null>(null);
+  useEffect(() => {
+    void fetch("/__agenticlab/voice/machine")
+      .then((r) => r.json())
+      .then(setHw)
+      .catch(() => {});
+  }, []);
   const [err, setErr] = useState<string | null>(null);
   const load = () =>
     fetch("/__agenticlab/voice/models")
       .then((r) => r.json())
       .then((d: ModelsState) => setSt(d))
-      .catch(() => setErr("Le relais ne répond pas."));
+      .catch(() => setErr(t("Le relais ne répond pas.")));
   useEffect(() => {
     void load();
   }, []);
@@ -590,32 +694,84 @@ function ModelPage() {
         setErr(d.error ?? null);
         void load();
       })
-      .catch(() => setErr("Le relais ne répond pas."));
-  if (!st) return <p className="pref-hint">{err ?? "Lecture des modèles…"}</p>;
+      .catch(() => setErr(t("Le relais ne répond pas.")));
+  if (!st) return <p className="pref-hint">{err ?? t("Lecture des modèles…")}</p>;
   const has = (tag: string) => st.installed.some((m) => m.name === tag);
   const fit = (m: ModelInfo): keyof typeof FIT_TEXT =>
     st.vramGB === null ? "unknown" : m.vramGB <= st.vramGB - 0.5 ? "ok" : m.vramGB <= st.vramGB + 1 ? "tight" : "no";
   const others = st.installed.filter((m) => !st.catalog.some((c) => c.tag === m.name));
+  // Advice: the largest model that leaves room on the graphics card (2 GB for the rest), or a light one
+  // on the processor in game mode or without a card.
+  const room = st.vramGB !== null && !st.cpuOnly ? st.vramGB - 2 : null;
+  const advised =
+    room !== null
+      ? [...st.catalog].reverse().find((m) => m.vramGB <= room)
+      : (st.catalog.find((m) => m.tag === "ministral-3:3b") ?? st.catalog[0]);
   return (
     <>
       <Group
+        title={t("1. Vérification des composants")}
+        hint={t("Lue sur ce PC, pour conseiller le modèle qui lui convient.")}
+      >
+        <Row title={t("Processeur")} subtitle={hw?.cpu.name || t("Lecture…")}>
+          <span className="mono">{hw ? t("{n} fils", { n: hw.cpu.threads }) : "-"}</span>
+        </Row>
+        <Row title={t("Mémoire vive")}>
+          <span className="mono">{hw?.memTotal ? t("{n} Go", { n: Math.round(hw.memTotal / 2 ** 30) }) : "-"}</span>
+        </Row>
+        <Row title={t("Carte graphique")} subtitle={hw?.gpu?.name ?? t("Aucune carte NVIDIA détectée")}>
+          <span className="mono">{st.vramGB ? t("{n} Go de mémoire vidéo", { n: st.vramGB }) : "-"}</span>
+        </Row>
+        {advised && (
+          <Row
+            title={t("Conseillé : {label}", { label: advised.label })}
+            subtitle={
+              st.cpuOnly || room === null
+                ? t("Un modèle léger, adapté au processeur")
+                : t("Le plus complet qui laisse au moins 2 Go de mémoire vidéo libre ({need} Go sur {total})", {
+                    need: advised.vramGB,
+                    total: st.vramGB ?? 0,
+                  })
+            }
+          >
+            {st.active === advised.tag ? (
+              <span className="pref-state" data-ok>
+                {t("Utilisé")}
+              </span>
+            ) : has(advised.tag) ? (
+              <button className="pref-button" onClick={() => void post("use", advised.tag)}>
+                {t("Utiliser")}
+              </button>
+            ) : (
+              <button className="pref-button" disabled={!st.ollama} onClick={() => void post("pull", advised.tag)}>
+                {t("Installer")}
+              </button>
+            )}
+          </Row>
+        )}
+      </Group>
+      <Group
         hint={
           st.vramGB
-            ? `Ta carte graphique a ${st.vramGB} Go de mémoire vidéo. Le changement s'applique à la phrase suivante d'Aris.`
-            : "Carte graphique non détectée : les petits modèles tournent aussi sur le processeur, plus lentement."
+            ? t("Ta carte graphique a {n} Go de mémoire vidéo. Le changement s'applique à la phrase suivante d'Aris.", {
+                n: st.vramGB,
+              })
+            : t("Carte graphique non détectée : les petits modèles tournent aussi sur le processeur, plus lentement.")
         }
       >
         <Row
-          title="Modèle utilisé"
-          subtitle={st.ollama ? "Ollama, en local" : "Ollama ne répond pas : lance-le pour changer de modèle"}
+          title={t("Modèle utilisé")}
+          subtitle={st.ollama ? t("Ollama, en local") : t("Ollama ne répond pas : lance-le pour changer de modèle")}
         >
           <span className="mono">{st.active}</span>
         </Row>
       </Group>
-      <Group title="Mode jeu">
+      <Group title={t("Mode jeu")}>
         <Row
-          title="Aris sur le processeur"
-          subtitle="Le modèle tourne sur le processeur et la mémoire vive : la carte graphique reste libre pour tes jeux. Réponses un peu plus lentes ; un petit modèle (Ministral 3 3B, Qwen 3.5 2B) est conseillé."
+          title={t("Aris sur le processeur")}
+          subtitle={t(
+            "Le modèle tourne sur le processeur et la mémoire vive : la carte graphique reste libre pour tes jeux. Réponses un peu plus lentes ; un petit modèle (Ministral 3 3B, Qwen 3.5 2B) est conseillé.",
+          )}
         >
           <Switch
             on={st.cpuOnly}
@@ -626,16 +782,16 @@ function ModelPage() {
               })
                 .then((r) => r.json())
                 .then((d: ModelsState) => setSt(d))
-                .catch(() => setErr("Le relais ne répond pas."))
+                .catch(() => setErr(t("Le relais ne répond pas.")))
             }
-            label="Mode jeu"
+            label={t("Mode jeu")}
           />
         </Row>
       </Group>
       {err && <p className="pref-hint pref-err">{err}</p>}
       <Group
-        title="Modèles conseillés"
-        hint="Du plus léger au plus gros. La mémoire indiquée compte une conversation longue."
+        title={t("Modèles conseillés")}
+        hint={t("Du plus léger au plus gros. La mémoire indiquée compte une conversation longue.")}
       >
         {st.catalog.map((m) => {
           const p = st.pulls[m.tag];
@@ -645,26 +801,30 @@ function ModelPage() {
               <span className="pref-text">
                 {m.label} <span className="mono dim">{m.tag}</span>
                 <small>
-                  {m.note} · {m.sizeGB} Go à télécharger · environ {m.vramGB} Go de mémoire vidéo
-                  {m.vramSource === "estimated" ? " (estimé)" : ""}
+                  {t(
+                    m.vramSource === "estimated"
+                      ? "{note} · {size} Go à télécharger · environ {vram} Go de mémoire vidéo (estimé)"
+                      : "{note} · {size} Go à télécharger · environ {vram} Go de mémoire vidéo",
+                    { note: m.note, size: m.sizeGB, vram: m.vramGB },
+                  )}
                 </small>
                 {FIT_TEXT[f] && <small className="model-fit">{FIT_TEXT[f]}</small>}
               </span>
               {st.active === m.tag ? (
                 <span className="pref-state" data-ok>
-                  Utilisé
+                  {t("Utilisé")}
                 </span>
               ) : has(m.tag) ? (
                 <button className="pref-button" onClick={() => void post("use", m.tag)}>
-                  Utiliser
+                  {t("Utiliser")}
                 </button>
               ) : p?.status === "pulling" ? (
-                <span className="model-progress" aria-label="Téléchargement">
+                <span className="model-progress" aria-label={t("Téléchargement")}>
                   <i style={{ width: `${p.total ? (p.done / p.total) * 100 : 3}%` }} />
                 </span>
               ) : (
                 <button className="pref-button" disabled={!st.ollama} onClick={() => void post("pull", m.tag)}>
-                  {p?.status === "error" ? "Réessayer" : "Installer"}
+                  {p?.status === "error" ? t("Réessayer") : t("Installer")}
                 </button>
               )}
             </div>
@@ -672,16 +832,20 @@ function ModelPage() {
         })}
       </Group>
       {!!others.length && (
-        <Group title="Autres modèles installés">
+        <Group title={t("Autres modèles installés")}>
           {others.map((m) => (
-            <Row key={m.name} title={m.name} subtitle={`${m.params} · ${(m.size / 1e9).toFixed(1)} Go`}>
+            <Row
+              key={m.name}
+              title={m.name}
+              subtitle={t("{params} · {size} Go", { params: m.params, size: (m.size / 1e9).toFixed(1) })}
+            >
               {st.active === m.name ? (
                 <span className="pref-state" data-ok>
-                  Utilisé
+                  {t("Utilisé")}
                 </span>
               ) : (
                 <button className="pref-button" onClick={() => void post("use", m.name)}>
-                  Utiliser
+                  {t("Utiliser")}
                 </button>
               )}
             </Row>
@@ -695,41 +859,47 @@ function ModelPage() {
 /** Theme of the app: a set of colours that go together, and the accent on its own if wanted. */
 function ThemeGroup() {
   const choice = useTheme();
-  const current = THEMES.find((t) => t.id === choice.id) ?? THEMES[0];
+  const current = THEMES.find((th) => th.id === choice.id) ?? THEMES[0];
   return (
-    <Group title="Thème" hint="Fond, panneaux, barre de titre, textes et boutons changent ensemble, tout de suite.">
+    <Group
+      title={t("Thème")}
+      hint={t("Fond, panneaux, barre de titre, textes et boutons changent ensemble, tout de suite.")}
+    >
       <div className="theme-grid">
-        {THEMES.map((t) => (
+        {THEMES.map((th) => (
           <button
-            key={t.id}
-            className={`theme-card ${t.id === current.id ? "on" : ""}`}
-            onClick={() => saveTheme({ id: t.id, accent: "" })}
-            aria-pressed={t.id === current.id}
-            style={{ background: t.bg, color: t.text, borderColor: t.id === current.id ? t.accent : t.border }}
+            key={th.id}
+            className={`theme-card ${th.id === current.id ? "on" : ""}`}
+            onClick={() => saveTheme({ id: th.id, accent: "" })}
+            aria-pressed={th.id === current.id}
+            style={{ background: th.bg, color: th.text, borderColor: th.id === current.id ? th.accent : th.border }}
           >
-            <span className="theme-bar" style={{ background: t.topbar }} />
+            <span className="theme-bar" style={{ background: th.topbar }} />
             <span className="theme-body">
-              <span className="theme-panel" style={{ background: t.surface2, borderColor: t.border }}>
-                <i style={{ background: t.accent }} />
-                <i style={{ background: t.muted }} />
+              <span className="theme-panel" style={{ background: th.surface2, borderColor: th.border }}>
+                <i style={{ background: th.accent }} />
+                <i style={{ background: th.muted }} />
               </span>
             </span>
-            <span className="theme-name">{t.label}</span>
+            <span className="theme-name">{th.label}</span>
           </button>
         ))}
       </div>
-      <Row title="Couleur d'accent" subtitle={choice.accent ? "Choisie à la main" : `Celle du thème ${current.label}`}>
+      <Row
+        title={t("Couleur d'accent")}
+        subtitle={choice.accent ? t("Choisie à la main") : t("Celle du thème {name}", { name: current.label })}
+      >
         <span className="pref-actions">
           <input
             type="color"
             className="pref-color"
             value={choice.accent || current.accent}
             onChange={(e) => saveTheme({ id: current.id, accent: e.target.value })}
-            aria-label="Couleur d'accent"
+            aria-label={t("Couleur d'accent")}
           />
           {choice.accent && (
             <button className="pref-button" onClick={() => saveTheme({ id: current.id, accent: "" })}>
-              Celle du thème
+              {t("Celle du thème")}
             </button>
           )}
         </span>
@@ -747,11 +917,11 @@ function CustomPage() {
   const pick = (f: File | undefined) => {
     if (!f) return;
     if (!/^image\/(png|jpeg|webp|svg\+xml|gif)$/.test(f.type))
-      return setErr("Choisis une image PNG, JPG, WebP, SVG ou GIF.");
+      return setErr(t("Choisis une image PNG, JPG, WebP, SVG ou GIF."));
     const r = new FileReader();
     r.onload = () => {
       const url = String(r.result ?? "");
-      if (url.length > MAX_LOGO) return setErr("Image trop lourde : 400 Ko au plus.");
+      if (url.length > MAX_LOGO) return setErr(t("Image trop lourde : 400 Ko au plus."));
       setErr(null);
       saveBrand({ ...readBrand(), logo: url });
     };
@@ -759,29 +929,54 @@ function CustomPage() {
   };
   return (
     <>
-      <Group title="Application" hint="En haut à gauche de la fenêtre : le logo s'il y en a un, sinon le nom.">
-        <Row title="Nom" subtitle={`Par défaut : ${appConfig.brand.name}`}>
+      <Group
+        title={t("Langue")}
+        hint={t(
+          "L'application se recharge dans la langue choisie. Les traductions viennent des contributeurs sur GitHub.",
+        )}
+      >
+        <Row title={t("Langue de l'application")}>
+          <span className="pref-segment" role="radiogroup" aria-label={t("Langue de l'application")}>
+            {LANGS.map((l) => (
+              <button
+                key={l.id}
+                role="radio"
+                aria-checked={lang === l.id}
+                className={lang === l.id ? "on" : ""}
+                onClick={() => lang !== l.id && setLang(l.id)}
+              >
+                {l.label}
+              </button>
+            ))}
+          </span>
+        </Row>
+      </Group>
+      <Group
+        title={t("Application")}
+        hint={t("En haut à gauche de la fenêtre : le logo s'il y en a un, sinon le nom.")}
+      >
+        <Row title={t("Nom")} subtitle={t("Par défaut : {name}", { name: appConfig.brand.name })}>
           <input
             className="pref-input"
             value={name}
             maxLength={32}
             placeholder={appConfig.brand.name}
-            aria-label="Nom de l'application"
+            aria-label={t("Nom de l'application")}
             onChange={(e) => {
               setName(e.target.value);
               saveBrand({ ...readBrand(), name: e.target.value });
             }}
           />
         </Row>
-        <Row title="Logo" subtitle="Une image carrée de préférence, 400 Ko au plus">
+        <Row title={t("Logo")} subtitle={t("Une image carrée de préférence, 400 Ko au plus")}>
           <span className="pref-actions">
-            {brand.logo && <img className="pref-logo" src={brand.logo} alt="Logo actuel" />}
+            {brand.logo && <img className="pref-logo" src={brand.logo} alt={t("Logo actuel")} />}
             <button className="pref-button" onClick={() => file.current?.click()}>
-              {brand.logo ? "Changer" : "Envoyer un logo"}
+              {brand.logo ? t("Changer") : t("Envoyer un logo")}
             </button>
             {brand.logo && (
               <button className="pref-button" onClick={() => saveBrand({ ...readBrand(), logo: "" })}>
-                Retirer
+                {t("Retirer")}
               </button>
             )}
           </span>
@@ -800,7 +995,7 @@ function CustomPage() {
       </Group>
       <ThemeGroup />
       <Group>
-        <Row title="Revenir aux valeurs d'origine" subtitle="Nom, logo et thème">
+        <Row title={t("Revenir aux valeurs d'origine")} subtitle={t("Nom, logo et thème")}>
           <button
             className="pref-button"
             onClick={() => {
@@ -809,7 +1004,7 @@ function CustomPage() {
               saveTheme({ id: "nuit", accent: "" });
             }}
           >
-            Réinitialiser
+            {t("Réinitialiser")}
           </button>
         </Row>
       </Group>
@@ -833,61 +1028,25 @@ function AboutPage() {
       <div className="about-card">
         <div className="about-name brand-name">AgenticLab</div>
         <p className="about-text">
-          Un campus vivant pour tes sessions Claude Code. Chaque session est un agent assis à son bureau, rangé dans son
-          lab : tu vois d'un coup d'œil qui travaille, qui attend une réponse et qui est libre.
+          {t(
+            "Un campus vivant pour tes sessions Claude Code. Chaque session est un agent assis à son bureau, rangé dans son lab : tu vois d'un coup d'œil qui travaille, qui attend une réponse et qui est libre.",
+          )}
         </p>
       </div>
-      <Group title="Ce que fait AgenticLab">
+      <Group title={t("Application")}>
         <Row
-          title="Suivre tes agents"
-          subtitle="La ville, la console et l'activité montrent en direct ce que fait chaque session"
-        />
-        <Row
-          title="Leur parler à la voix"
-          subtitle="Aris, l'assistant vocal local, te répond, cherche pour toi et transmet tes demandes aux agents"
-        />
-        <Row title="Garder la main" subtitle="Tâches, mémoire commune et journaux de reprise, sur ta machine" />
-      </Group>
-      <Group title="Pour qui">
-        <Row
-          title="Studios, labs et développeurs"
-          subtitle="Tous ceux qui font travailler plusieurs agents Claude Code en même temps et veulent les piloter sans changer de fenêtre"
-        />
-      </Group>
-      <Group title="Fait par">
-        <Row title="ARIS GROUP" subtitle="Conçu et dirigé par KobuDEV" />
-        <Row title="Contributeurs">
-          <span className="about-people">
-            {CONTRIBUTORS.map((c) => (
-              <button
-                key={c}
-                className="pref-button"
-                onClick={() => void invoke("open_web", { url: `https://github.com/${c}` }).catch(() => {})}
-              >
-                {c}
-              </button>
-            ))}
-          </span>
-        </Row>
-        <Row title="Code source" subtitle="github.com/ARIS-GROUP/agentic-lab, ouvert à toutes les contributions">
-          <button
-            className="pref-button"
-            onClick={() =>
-              void invoke("open_web", { url: "https://github.com/ARIS-GROUP/agentic-lab" }).catch(() => {})
-            }
-          >
-            Ouvrir
-          </button>
-        </Row>
-      </Group>
-      <Group title="Application">
-        <Row title="Version" subtitle={version ? `Dernière publiée : ${version.latest ?? "inconnue"}` : undefined}>
+          title={t("Version")}
+          subtitle={version ? t("Dernière publiée : {v}", { v: version.latest ?? t("inconnue") }) : undefined}
+        >
           <span className="mono">{version?.current ?? "-"}</span>
         </Row>
-        <Row title="Licence" subtitle="Logiciel libre : utilisation, modification et partage permis">
+        <Row title={t("Licence")} subtitle={t("Logiciel libre : utilisation, modification et partage permis")}>
           <span>MIT</span>
         </Row>
-        <Row title="Fonctionne en local" subtitle="Reconnaissance vocale et modèle de langue sur cette machine" />
+        <Row
+          title={t("Fonctionne en local")}
+          subtitle={t("Reconnaissance vocale et modèle de langue sur cette machine")}
+        />
       </Group>
     </>
   );
@@ -917,12 +1076,12 @@ function CreditsPage() {
   const link = (url: string) => () => void invoke("open_web", { url }).catch(() => {});
   return (
     <>
-      <Group title="Contributeurs">
+      <Group title={t("Contributeurs")}>
         {CONTRIBUTORS.map((c) => (
           <Row
             key={c}
             title={c}
-            subtitle={c === "Kobunix" ? "Conception et direction, KobuDEV, ARIS GROUP" : "Contributeur"}
+            subtitle={c === "Kobunix" ? t("Conception et direction, KobuDEV, ARIS GROUP") : t("Contributeur")}
           >
             <button className="pref-button" onClick={link(`https://github.com/${c}`)}>
               GitHub
@@ -930,52 +1089,52 @@ function CreditsPage() {
           </Row>
         ))}
       </Group>
-      <Group title="Moteurs utilisés" hint="L'état est celui de cette machine, à l'instant.">
-        <Row title="Reconnaissance vocale" subtitle="whisper.cpp">
-          {state(e.whisper?.running, "En marche", "Arrêtée")}
+      <Group title={t("Moteurs utilisés")} hint={t("L'état est celui de cette machine, à l'instant.")}>
+        <Row title={t("Reconnaissance vocale")} subtitle="whisper.cpp">
+          {state(e.whisper?.running, t("En marche"), t("Arrêtée"))}
         </Row>
-        <Row title="Modèle local" subtitle={e.ollama?.[0] ?? "Ollama"}>
-          {state(!!e.ollama?.length, "Installé", "Absent")}
+        <Row title={t("Modèle local")} subtitle={e.ollama?.[0] ?? "Ollama"}>
+          {state(!!e.ollama?.length, t("Installé"), t("Absent"))}
         </Row>
-        <Row title="Voix" subtitle="ElevenLabs">
-          {state(e.elevenlabs?.key, "Clé présente", "Voix locale")}
+        <Row title={t("Voix")} subtitle="ElevenLabs">
+          {state(e.elevenlabs?.key, t("Clé présente"), t("Voix locale"))}
         </Row>
-        <Row title="Recherche internet" subtitle={e.search?.provider ?? "Tavily ou Brave"}>
-          {state(e.search?.key, "Prête", "Sans clé")}
+        <Row title={t("Recherche internet")} subtitle={e.search?.provider ?? t("Tavily ou Brave")}>
+          {state(e.search?.key, t("Prête"), t("Sans clé"))}
         </Row>
-        <Row title="Mot d'éveil" subtitle={e.listening?.wakeword ?? "openWakeWord"}>
-          {state(!!e.listening?.wakeword, "Prêt", "Absent")}
+        <Row title={t("Mot d'éveil")} subtitle={e.listening?.wakeword ?? "openWakeWord"}>
+          {state(!!e.listening?.wakeword, t("Prêt"), t("Absent"))}
         </Row>
       </Group>
-      <Group title="Intégrés à l'application">
+      <Group title={t("Intégrés à l'application")}>
         {SHIPPED.map(([name, use, licence, url]) => (
           <Row key={name} title={name} subtitle={`${use} · ${licence}`}>
             <button className="pref-button" onClick={link(url)}>
-              Site
+              {t("Site")}
             </button>
           </Row>
         ))}
       </Group>
-      <Group title="Utilisés à côté" hint="Installés séparément, chacun sous sa propre licence.">
+      <Group title={t("Utilisés à côté")} hint={t("Installés séparément, chacun sous sa propre licence.")}>
         {RUNTIME.map(([name, use, licence, url]) => (
           <Row key={name} title={name} subtitle={`${use} · ${licence}`}>
             <button className="pref-button" onClick={link(url)}>
-              Site
+              {t("Site")}
             </button>
           </Row>
         ))}
       </Group>
-      <Group title="Mentions">
+      <Group title={t("Mentions")}>
         <Row
-          title="Modèles de langue"
-          subtitle="Gemma, Qwen et Ministral gardent leur propre licence, indiquée sur leur page ollama.com"
+          title={t("Modèles de langue")}
+          subtitle={t("Gemma, Qwen et Ministral gardent leur propre licence, indiquée sur leur page ollama.com")}
         />
-        <Row title="Météo" subtitle="Données Open-Meteo, licence CC BY 4.0" />
+        <Row title={t("Météo")} subtitle={t("Données Open-Meteo, licence CC BY 4.0")} />
         <Row
-          title="Services en ligne (facultatifs)"
-          subtitle="ElevenLabs, Tavily et Brave suivent leurs propres conditions"
+          title={t("Services en ligne (facultatifs)")}
+          subtitle={t("ElevenLabs, Tavily et Brave suivent leurs propres conditions")}
         />
-        <Row title="AgenticLab" subtitle="Licence MIT, détail complet dans docs/credits.md du dépôt" />
+        <Row title="AgenticLab" subtitle={t("Licence MIT, détail complet dans docs/credits.md du dépôt")} />
       </Group>
     </>
   );
@@ -985,22 +1144,27 @@ function CreditsPage() {
 const SHIPPED: [string, string, string, string][] = [
   [
     "Orbitron",
-    "Police du logo, par The League of Moveable Type",
+    t("Police du logo, par The League of Moveable Type"),
     "SIL Open Font License 1.1",
     "https://github.com/theleagueof/orbitron",
   ],
-  ["Font Awesome Free", "Icônes de l'interface", "icônes CC BY 4.0, code MIT", "https://fontawesome.com/license/free"],
-  ["PixiJS", "Dessin de la ville", "MIT", "https://pixijs.com"],
-  ["React", "Interface", "MIT", "https://react.dev"],
-  ["Tauri", "Fenêtre de l'application", "MIT ou Apache 2.0", "https://tauri.app"],
-  ["ONNX Runtime Web", "Moteur d'écoute", "MIT", "https://onnxruntime.ai"],
+  [
+    "Font Awesome Free",
+    t("Icônes de l'interface"),
+    t("icônes CC BY 4.0, code MIT"),
+    "https://fontawesome.com/license/free",
+  ],
+  ["PixiJS", t("Dessin de la ville"), "MIT", "https://pixijs.com"],
+  ["React", t("Interface"), "MIT", "https://react.dev"],
+  ["Tauri", t("Fenêtre de l'application"), t("MIT ou Apache 2.0"), "https://tauri.app"],
+  ["ONNX Runtime Web", t("Moteur d'écoute"), "MIT", "https://onnxruntime.ai"],
 ];
 
 /** Engines used at run time, installed separately. */
 const RUNTIME: [string, string, string, string][] = [
-  ["whisper.cpp", "Reconnaissance vocale", "MIT", "https://github.com/ggml-org/whisper.cpp"],
-  ["Silero VAD", "Fin de phrase", "MIT", "https://github.com/snakers4/silero-vad"],
-  ["openWakeWord", "Mot d'éveil « Hey Aris »", "Apache 2.0", "https://github.com/dscripka/openWakeWord"],
-  ["Piper", "Voix locale", "MIT", "https://github.com/rhasspy/piper"],
-  ["Ollama", "Modèles de langue locaux", "MIT", "https://ollama.com"],
+  ["whisper.cpp", t("Reconnaissance vocale"), "MIT", "https://github.com/ggml-org/whisper.cpp"],
+  ["Silero VAD", t("Fin de phrase"), "MIT", "https://github.com/snakers4/silero-vad"],
+  ["openWakeWord", t("Mot d'éveil « Hey Aris »"), "Apache 2.0", "https://github.com/dscripka/openWakeWord"],
+  ["Piper", t("Voix locale"), "MIT", "https://github.com/rhasspy/piper"],
+  ["Ollama", t("Modèles de langue locaux"), "MIT", "https://ollama.com"],
 ];

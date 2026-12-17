@@ -28,11 +28,20 @@ serde_json = "1"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 sysinfo = { version = "0.40.3", default-features = false, features = ["system"] }
+# Codes à 6 chiffres (TOTP, RFC 6238) for the launch lock, with the QR code to scan once.
+totp-rs = { version = "5", features = ["qr", "gen_secret"] }
 
 # Same versions as Tauri's own: the microphone permission of the WebView2 page, the Windows privacy settings.
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Registry"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_System_Registry",
+  "Win32_System_WinRT",
+  "Security_Credentials_UI",
+  "Win32_Security_Cryptography",
+] }
+windows-future = "0.3"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

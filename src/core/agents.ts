@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { AgentView, SessionInfo } from "./types";
 import { FREELANCE, JOBS, STUDIOS, jobById, studioById } from "./studios";
 import { pseudoOf, type Pseudos } from "./pseudos";
@@ -84,10 +85,10 @@ export function toAgentViews(sessions: SessionInfo[], overrides: Overrides = {},
 }
 
 export const STATUS_LABEL: Record<AgentView["status"], string> = {
-  busy: "Occupé",
-  idle: "Disponible",
-  waiting: "En attente",
-  unknown: "Inconnu",
+  busy: t("Occupé"),
+  idle: t("Disponible"),
+  waiting: t("En attente"),
+  unknown: t("Inconnu"),
 };
 
 export const STATUS_COLOR: Record<AgentView["status"], string> = {

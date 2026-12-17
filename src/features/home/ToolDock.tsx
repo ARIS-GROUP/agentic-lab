@@ -1,24 +1,25 @@
+import { t } from "../../i18n";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { TOOLS, type Tool } from "./prefs";
 
 /** Tool dock, macOS style: opens and closes the floating panels of the home view. */
 export function ToolDock({ panels, togglePanel }: { panels: Record<Tool, boolean>; togglePanel: (id: Tool) => void }) {
   return (
-    <div className="tooldock" role="toolbar" aria-label="Outils">
-      {TOOLS.map((t) => (
+    <div className="tooldock" role="toolbar" aria-label={t("Outils")}>
+      {TOOLS.map((tool) => (
         <button
-          key={t.id}
+          key={tool.id}
           className="tooldock-btn"
-          data-on={panels[t.id] || undefined}
-          aria-pressed={panels[t.id]}
-          aria-label={t.label}
-          style={{ "--tool-from": t.from, "--tool-to": t.to } as React.CSSProperties}
-          onClick={() => togglePanel(t.id)}
+          data-on={panels[tool.id] || undefined}
+          aria-pressed={panels[tool.id]}
+          aria-label={tool.label}
+          style={{ "--tool-from": tool.from, "--tool-to": tool.to } as React.CSSProperties}
+          onClick={() => togglePanel(tool.id)}
         >
           <span className="tooldock-tile">
-            <FontAwesomeIcon icon={t.icon} />
+            <FontAwesomeIcon icon={tool.icon} />
           </span>
-          <span className="tooldock-tip">{t.label}</span>
+          <span className="tooldock-tip">{tool.label}</span>
           <i className="tooldock-dot" aria-hidden />
         </button>
       ))}

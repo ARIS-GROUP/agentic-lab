@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { AgentView } from "../core/types";
 import { STATUS_COLOR, STATUS_LABEL, type Identity } from "../core/agents";
 import type { History } from "../core/history";
@@ -36,7 +37,7 @@ export function SideDocks({
   return (
     <aside className="side">
       {withChat && (
-        <Dock id="aris" title="Aris" hint="conversation" grow>
+        <Dock id="aris" title="Aris" hint={t("conversation")} grow>
           <div ref={setChatHost} className="dock-fill" />
         </Dock>
       )}
@@ -53,14 +54,16 @@ export function SideDocks({
         </Dock>
       )}
       {
-        <Dock id="taches" title="Tâches" hint={`${openTasks.length} en cours`}>
+        <Dock id="taches" title={t("Tâches")} hint={t("{n} en cours", { n: openTasks.length })}>
           <TaskPanel tasks={tasks} agents={agents} compact />
         </Dock>
       }
       <Dock
         id="journal"
-        title="Journal"
-        hint={`${h.events.length} événement${h.events.length > 1 ? "s" : ""}`}
+        title={t("Journal")}
+        hint={
+          h.events.length > 1 ? t("{n} événements", { n: h.events.length }) : t("{n} événement", { n: h.events.length })
+        }
         startClosed
       >
         <ol className="feed">
@@ -77,19 +80,19 @@ export function SideDocks({
                   <span className="feed-t">
                     <b>{e.name}</b>{" "}
                     {e.kind === "msg"
-                      ? `→ ${e.to} : « ${(e.text ?? "").slice(0, 160)} »`
+                      ? t("→ {to} : « {text} »", { to: e.to ?? "", text: (e.text ?? "").slice(0, 160) })
                       : e.kind === "open"
-                        ? "ouvre une session"
+                        ? t("ouvre une session")
                         : e.kind === "close"
-                          ? "ferme sa session"
-                          : `passe à « ${STATUS_LABEL[e.status]} »`}
+                          ? t("ferme sa session")
+                          : t("passe à « {status} »", { status: STATUS_LABEL[e.status] })}
                   </span>
                 </button>
               </li>
             );
           })}
         </ol>
-        {!h.events.length && <p className="empty">Aucun changement d'état pour l'instant.</p>}
+        {!h.events.length && <p className="empty">{t("Aucun changement d'état pour l'instant.")}</p>}
       </Dock>
     </aside>
   );

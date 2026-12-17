@@ -1,3 +1,4 @@
+import { t, locale } from "../../i18n";
 import type { AgentView, SystemSample } from "../../core/types";
 import { STATUS_COLOR, fmtBytes } from "../../core/agents";
 import { hexCss } from "../../core/studios";
@@ -8,8 +9,6 @@ import { TASK_LABEL, type Task } from "../tasks/Tasks";
 import { useEffect, useState } from "react";
 import { useClockPrefs, type ClockPrefs } from "./clockPrefs";
 import { useMachinePrefs } from "./machinePrefs";
-
-const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
 type CampusTab = "overview" | "studios" | "tasks";
 const TAB_KEY = "agenticlab.home.campus-tab.v1";
@@ -29,33 +28,33 @@ export function CampusWidgets({
   openTasks: Task[];
 }) {
   const [tab, setTab] = useState<CampusTab>(() => (localStorage.getItem(TAB_KEY) as CampusTab) || "overview");
-  const pick = (t: CampusTab) => {
-    localStorage.setItem(TAB_KEY, t);
-    setTab(t);
+  const pick = (next: CampusTab) => {
+    localStorage.setItem(TAB_KEY, next);
+    setTab(next);
   };
   const tabs: { id: CampusTab; label: string; n: number }[] = [
     { id: "overview", label: "Campus", n: agents.length },
     { id: "studios", label: "Labs", n: groups.length },
-    { id: "tasks", label: "Tâches", n: openTasks.length },
+    { id: "tasks", label: t("Tâches"), n: openTasks.length },
   ];
   return (
     <div className="widgets" data-side="left">
       <section className="widget widget-campus">
         <header className="widget-head">
           <span className="widget-title">Campus</span>
-          <span className="widget-live" aria-label="En direct" />
+          <span className="widget-live" aria-label={t("En direct")} />
         </header>
         <nav className="widget-tabs" role="tablist" aria-label="Campus">
-          {tabs.map((t) => (
+          {tabs.map((tb) => (
             <button
-              key={t.id}
+              key={tb.id}
               role="tab"
-              aria-selected={tab === t.id}
-              className={tab === t.id ? "on" : ""}
-              onClick={() => pick(t.id)}
+              aria-selected={tab === tb.id}
+              className={tab === tb.id ? "on" : ""}
+              onClick={() => pick(tb.id)}
             >
-              {t.label}
-              <span className="mono">{t.n}</span>
+              {tb.label}
+              <span className="mono">{tb.n}</span>
             </button>
           ))}
         </nav>
@@ -78,10 +77,10 @@ function Overview({ agents, busy, waiting }: { agents: AgentView[]; busy: number
   const idle = countStatus(agents, "idle");
   const other = Math.max(0, agents.length - busy - waiting - idle);
   const states = [
-    { n: busy, label: plural(busy, "occupé"), color: STATUS_COLOR.busy },
-    { n: waiting, label: "en attente", color: STATUS_COLOR.waiting },
-    { n: idle, label: plural(idle, "disponible"), color: STATUS_COLOR.idle },
-    { n: other, label: "inconnu", color: STATUS_COLOR.unknown },
+    { id: "busy", n: busy, label: busy > 1 ? t("occupés") : t("occupé"), color: STATUS_COLOR.busy },
+    { id: "waiting", n: waiting, label: t("en attente"), color: STATUS_COLOR.waiting },
+    { id: "idle", n: idle, label: idle > 1 ? t("disponibles") : t("disponible"), color: STATUS_COLOR.idle },
+    { id: "unknown", n: other, label: t("inconnu"), color: STATUS_COLOR.unknown },
   ];
   const total = Math.max(1, agents.length);
   const R = 40,
@@ -97,7 +96,7 @@ function Overview({ agents, busy, waiting }: { agents: AgentView[]; busy: number
           const gap = agents.length > 1 && s.n < agents.length ? 2 : 0;
           const el = (
             <circle
-              key={s.label}
+              key={s.id}
               cx="50"
               cy="50"
               r={R}
@@ -113,15 +112,13 @@ function Overview({ agents, busy, waiting }: { agents: AgentView[]; busy: number
       </svg>
       <div className="campus-total">
         <b>{agents.length}</b>
-        <span>
-          {plural(agents.length, "agent")} {plural(agents.length, "ouvert")}
-        </span>
+        <span>{agents.length > 1 ? t("agents ouverts") : t("agent ouvert")}</span>
       </div>
       <ul className="campus-states">
         {states
-          .filter((s) => s.n || s.label !== "inconnu")
+          .filter((s) => s.n || s.id !== "unknown")
           .map((s) => (
-            <li key={s.label}>
+            <li key={s.id}>
               <i style={{ background: s.color }} />
               <span>{s.label}</span>
               <b className="mono">{s.n}</b>
@@ -134,7 +131,7 @@ function Overview({ agents, busy, waiting }: { agents: AgentView[]; busy: number
 
 /** Each studio: its agents, split by state in one bar. */
 function Studios({ groups }: { groups: Group[] }) {
-  if (!groups.length) return <p className="widget-empty">Aucun lab.</p>;
+  if (!groups.length) return <p className="widget-empty">{t("Aucun lab.")}</p>;
   return (
     <ul className="studio-list">
       {groups.map(({ def, all }) => {
@@ -157,7 +154,9 @@ function Studios({ groups }: { groups: Group[] }) {
                 <i style={{ flexGrow: (all.length - busy - waiting) / n, background: "rgb(var(--a-ink) / 0.14)" }} />
               </span>
               <span className="studio-meta">
-                {busy} {plural(busy, "occupé")} · {waiting} en attente
+                {busy > 1
+                  ? t("{busy} occupés · {waiting} en attente", { busy, waiting })
+                  : t("{busy} occupé · {waiting} en attente", { busy, waiting })}
               </span>
             </span>
           </li>
@@ -169,16 +168,16 @@ function Studios({ groups }: { groups: Group[] }) {
 
 /** Open tasks: where each one stands, who it is for, what was asked. */
 function Tasks({ tasks }: { tasks: Task[] }) {
-  if (!tasks.length) return <p className="widget-empty">Aucune tâche en cours.</p>;
+  if (!tasks.length) return <p className="widget-empty">{t("Aucune tâche en cours.")}</p>;
   return (
     <ul className="widget-tasks">
-      {tasks.slice(-5).map((t) => (
-        <li key={t.id} title={t.text} data-status={t.status}>
+      {tasks.slice(-5).map((tk) => (
+        <li key={tk.id} title={tk.text} data-status={tk.status}>
           <span className="task-line">
-            <span className="task-who mono">{t.alias}</span>
-            <span className="task-st">{TASK_LABEL[t.status]}</span>
+            <span className="task-who mono">{tk.alias}</span>
+            <span className="task-st">{TASK_LABEL[tk.status]}</span>
           </span>
-          <span className="task-text">{t.text}</span>
+          <span className="task-text">{tk.text}</span>
         </li>
       ))}
     </ul>
@@ -218,7 +217,11 @@ function useMachine() {
 const uptimeText = (sec: number) => {
   const h = Math.floor(sec / 3600),
     min = Math.floor((sec % 3600) / 60);
-  return h >= 24 ? `${Math.floor(h / 24)} j ${h % 24} h` : h ? `${h} h ${String(min).padStart(2, "0")}` : `${min} min`;
+  return h >= 24
+    ? t("{d} j {h} h", { d: Math.floor(h / 24), h: h % 24 })
+    : h
+      ? `${h} h ${String(min).padStart(2, "0")}`
+      : `${min} min`;
 };
 
 /** Right column of the home view: clock and machine load. */
@@ -243,34 +246,34 @@ export function SystemWidgets({
       <ClockWidget now={now} prefs={prefs} />
       <section className="widget widget-machine">
         <header className="widget-head">
-          <span className="widget-title">Machine</span>
-          <span className="widget-live" aria-label="En direct" />
+          <span className="widget-title">{t("Machine")}</span>
+          <span className="widget-live" aria-label={t("En direct")} />
         </header>
         <ul className="eq-rows">
-          <EqRow label="Processeur" value={sys ? `${cpu.toFixed(0)} %` : "-"} pct={cpu} />
+          <EqRow label={t("Processeur")} value={sys ? `${cpu.toFixed(0)} %` : "-"} pct={cpu} />
           <EqRow
-            label="Mémoire"
+            label={t("Mémoire")}
             value={sys ? `${memPct.toFixed(0)} %` : "-"}
             tip={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : ""}
             pct={memPct}
           />
           {g && show.gpu && (
             <>
-              <EqRow label="Carte graphique" value={`${g.util} %`} tip={g.name} pct={g.util} />
+              <EqRow label={t("Carte graphique")} value={`${g.util} %`} tip={g.name} pct={g.util} />
               <EqRow
-                label="Mémoire vidéo"
+                label={t("Mémoire vidéo")}
                 value={`${g.memTotal ? Math.round((g.memUsed / g.memTotal) * 100) : 0} %`}
                 tip={`${fmtBytes(g.memUsed)} / ${fmtBytes(g.memTotal)}`}
                 pct={g.memTotal ? (g.memUsed / g.memTotal) * 100 : 0}
               />
-              <EqRow label="Temp. GPU" value={`${Math.round(g.temp)} °C`} pct={g.temp} />
-              <EqRow label="Puissance GPU" value={`${Math.round(g.power)} W`} pct={g.power / 3} />
+              <EqRow label={t("Temp. GPU")} value={`${Math.round(g.temp)} °C`} pct={g.temp} />
+              <EqRow label={t("Puissance GPU")} value={`${Math.round(g.power)} W`} pct={g.power / 3} />
             </>
           )}
         </ul>
         {show.disks && !!m?.disks.length && (
           <>
-            <div className="eq-group">Disques</div>
+            <div className="eq-group">{t("Disques")}</div>
             <ul className="eq-rows">
               {m.disks.map((d) => {
                 const pct = d.total ? (d.used / d.total) * 100 : 0;
@@ -280,7 +283,7 @@ export function SystemWidgets({
                     dots
                     label={d.name}
                     value={`${Math.round(pct)} %`}
-                    tip={`${fmtBytes(d.total - d.used)} libres sur ${fmtBytes(d.total)}`}
+                    tip={t("{free} libres sur {total}", { free: fmtBytes(d.total - d.used), total: fmtBytes(d.total) })}
                     pct={pct}
                   />
                 );
@@ -289,7 +292,7 @@ export function SystemWidgets({
           </>
         )}
         <p className="widget-foot">
-          <span>{m ? `Allumé depuis ${uptimeText(m.uptime)}` : "AgenticLab"}</span>
+          <span>{m ? t("Allumé depuis {time}", { time: uptimeText(m.uptime) }) : "AgenticLab"}</span>
           <span className="mono">
             {sys ? `App ${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "-"}
           </span>
@@ -324,7 +327,10 @@ function EqRow({
   const lit = Math.round((p / 100) * segs);
   const level = p > 90 ? "hot" : p > 75 ? "warm" : "ok";
   return (
-    <li className="eq-row" title={tip ? `${label} : ${value}, ${tip}` : `${label} : ${value}`}>
+    <li
+      className="eq-row"
+      title={tip ? t("{label} : {value}, {tip}", { label, value, tip }) : t("{label} : {value}", { label, value })}
+    >
       <span className="eq-label">{label}</span>
       <span className={`eq ${dots ? "dots" : ""}`} data-level={level} aria-hidden>
         {Array.from({ length: segs }, (_, i) => (
@@ -343,14 +349,14 @@ function ClockWidget({ now, prefs }: { now: number; prefs: ClockPrefs }) {
   const hh = prefs.hour12 ? ((h24 + 11) % 12) + 1 : h24;
   const mm = String(d.getMinutes()).padStart(2, "0");
   const ss = String(d.getSeconds()).padStart(2, "0");
-  const day = d.toLocaleDateString("fr-FR", { weekday: "long" });
-  const date = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  const day = d.toLocaleDateString(locale, { weekday: "long" });
+  const date = d.toLocaleDateString(locale, { day: "numeric", month: "long" });
   return (
     <section
       className="widget widget-clock"
       data-style={prefs.style}
       data-font={prefs.font}
-      aria-label={`Il est ${h24} h ${mm}`}
+      aria-label={t("Il est {h} h {m}", { h: h24, m: mm })}
     >
       {prefs.style === "analog" ? (
         <div className="clock-analog">

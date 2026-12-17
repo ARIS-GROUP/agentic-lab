@@ -1,4 +1,5 @@
 // Aris's voice: the ElevenLabs voices of the account, and the one in use. A change applies to the next sentence.
+import { t } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 
 const API = "/__agenticlab/voice";
@@ -25,8 +26,8 @@ export function useVoices() {
   useEffect(() => {
     void fetch(`${API}/eleven-voices`)
       .then((r) => r.json())
-      .then((d) => (Array.isArray(d) ? setVoices(d) : setError(d.error ?? "Voix indisponibles")))
-      .catch(() => setError("Voix indisponibles"));
+      .then((d) => (Array.isArray(d) ? setVoices(d) : setError(d.error ?? t("Voix indisponibles"))))
+      .catch(() => setError(t("Voix indisponibles")));
     void fetch(`${API}/voice-pref`)
       .then((r) => r.json())
       .then((d) => setCurrent(String(d.voice ?? "")))

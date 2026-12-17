@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 
 type Box = { x: number; y: number };
@@ -168,8 +169,8 @@ export function FloatPanel({
           <button
             className="float-panel-x"
             onClick={() => setFull((f) => !f)}
-            aria-label={full ? "Réduire" : "Agrandir"}
-            title={full ? "Réduire" : "Agrandir"}
+            aria-label={full ? t("Réduire") : t("Agrandir")}
+            title={full ? t("Réduire") : t("Agrandir")}
           >
             <svg
               width="12"
@@ -183,7 +184,12 @@ export function FloatPanel({
               {full ? <path d="M4.5 1.5v3h-3M7.5 10.5v-3h3" /> : <path d="M1.5 4.5v-3h3M10.5 7.5v3h-3" />}
             </svg>
           </button>
-          <button className="float-panel-x close" onClick={onClose} aria-label={`Fermer ${title}`} title="Fermer">
+          <button
+            className="float-panel-x close"
+            onClick={onClose}
+            aria-label={t("Fermer {title}", { title })}
+            title={t("Fermer")}
+          >
             <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.5" aria-hidden>
               <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
             </svg>
@@ -195,7 +201,7 @@ export function FloatPanel({
         <>
           <span className="float-grip edge-r" onPointerDown={resize(1, 0)} aria-hidden />
           <span className="float-grip edge-b" onPointerDown={resize(0, 1)} aria-hidden />
-          <span className="float-grip corner" onPointerDown={resize(1, 1)} title="Redimensionner" aria-hidden />
+          <span className="float-grip corner" onPointerDown={resize(1, 1)} title={t("Redimensionner")} aria-hidden />
         </>
       )}
     </section>

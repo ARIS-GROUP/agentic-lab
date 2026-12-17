@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useState } from "react";
 
 /** How the home clock looks, chosen in Settings > Accueil. */
@@ -13,9 +14,9 @@ export interface ClockPrefs {
 export type ClockFont = "apple" | "neon" | "digital" | "serif";
 export const CLOCK_FONTS: [ClockFont, string][] = [
   ["apple", "Apple"],
-  ["neon", "Néon"],
+  ["neon", t("Néon")],
   ["digital", "Digital"],
-  ["serif", "Élégant"],
+  ["serif", t("Élégant")],
 ];
 
 const KEY = "agenticlab.clock.v1";

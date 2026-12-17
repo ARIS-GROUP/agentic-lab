@@ -1,4 +1,5 @@
 // Bottom-right widget of the home view: Aris's current voice, and a list to change it at once.
+import { t } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronUp, faWaveSquare } from "@fortawesome/free-solid-svg-icons";
@@ -24,12 +25,12 @@ export function VoicePicker() {
       window.removeEventListener("keydown", esc);
     };
   }, [open]);
-  const label = currentVoice ? splitName(currentVoice.name).short : "Voix d'Aris";
+  const label = currentVoice ? splitName(currentVoice.name).short : t("Voix d'Aris");
   return (
     <div className="voice-picker" ref={box}>
       {open && (
-        <div className="voice-pop" role="dialog" aria-label="Voix d'Aris">
-          <div className="voice-pop-h">Voix d'Aris</div>
+        <div className="voice-pop" role="dialog" aria-label={t("Voix d'Aris")}>
+          <div className="voice-pop-h">{t("Voix d'Aris")}</div>
           {error ? (
             <p className="voice-empty">{error}</p>
           ) : (
@@ -41,7 +42,7 @@ export function VoicePicker() {
         className="voice-chip"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        title="Changer la voix d'Aris"
+        title={t("Changer la voix d'Aris")}
       >
         <FontAwesomeIcon icon={faWaveSquare} />
         <span>{label}</span>

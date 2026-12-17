@@ -34,6 +34,22 @@ cargo test --manifest-path src-tauri/Cargo.toml   # when Rust code changed
 
 `pnpm format` fixes formatting for you.
 
+## Translations
+
+AgenticLab is in English, French and Spanish; English is the default. The French text is the source: in the
+code, every visible text is written in French and wrapped in `t("…")` (see `src/i18n/index.ts`). Each language
+has a folder in `src/i18n/locales/<lang>/` with JSON files mapping the French text to its translation:
+
+```json
+{ "Réglages": "Settings", "{n} agents ouverts": "{n} open agents" }
+```
+
+- **Fix a translation:** edit the line in the JSON file and open a pull request.
+- **Add a language:** copy `src/i18n/locales/en/` to a folder named after the language code (for example
+  `de/`), translate the values (never the keys), add the language to `LANGS` in `src/i18n/index.ts`, and open a
+  pull request. Keep the `{placeholders}` as they are.
+- A text missing from a file shows in French: run the app in your language and look for French to find them.
+
 ## Versions
 
 The version lives in the `VERSION` file at the root (kept equal in `package.json`, `src-tauri/Cargo.toml`

@@ -18,6 +18,10 @@ export function allowedOrigins(port) {
  * Claude Code hooks, same-origin GETs) are local tools and are let through.
  */
 export function isForeignOrigin(headers, port) {
+  // DNS rebinding: a page on another name that resolves to this PC would be "same origin" for its own
+  // name. Only the local names of the dev server are accepted.
+  const host = String(headers?.host ?? "").toLowerCase();
+  if (host && !new Set([`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`]).has(host)) return true;
   const origin = headers?.origin;
   if (origin && origin !== "null") return !allowedOrigins(port).has(String(origin).replace(/\/$/, ""));
   if (origin === "null") return true; // sandboxed or file:// page

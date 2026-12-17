@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // "Ville" (city) mode: a small town seen from a drone. One building per studio, the director's district to the north,
 // and leisure places (park, café) where idle agents go for a walk.
 // Depends only on AgentView and the studio table. Everything is drawn in code (no image assets).
@@ -1280,7 +1281,7 @@ export class OfficeScene {
     this.plant(g, 12.9, 6.6, 0.85);
     this.plant(g, 0.9, 8.6, 0.75);
     root.addChild(g);
-    root.addChild(this.wallText("DIRECTION", T.x + 1.55, T.y + T.d + 0.03, 24, 16, G));
+    root.addChild(this.wallText(t("DIRECTION"), T.x + 1.55, T.y + T.d + 0.03, 24, 16, G));
 
     // The director: dark suit, golden tie, taller than the agents
     const k = new Graphics();
@@ -1311,7 +1312,7 @@ export class OfficeScene {
       resolution: 2,
     });
     const role = new Text({
-      text: "DIRECTEUR",
+      text: t("DIRECTEUR"),
       style: { fontFamily: FONT, fontSize: 9, fontWeight: "700", fill: G, letterSpacing: 2.5 },
       resolution: 2,
     });
@@ -1346,7 +1347,7 @@ export class OfficeScene {
       resolution: 2,
     });
     const aRole = new Text({
-      text: "RELAIS",
+      text: t("RELAIS"),
       style: { fontFamily: FONT, fontSize: 8.5, fontWeight: "700", fill: 0x5fd4ff, letterSpacing: 2.5 },
       resolution: 2,
     });
@@ -1434,7 +1435,7 @@ export class OfficeScene {
     let title = "";
     if (kind === "hotel") {
       // Hotel: an open-top dormitory with two rows of beds. Resting and disconnected agents sleep there.
-      title = "HÔTEL";
+      title = t("HÔTEL");
       const fx = o.x + YARD,
         fy = o.y + YARD,
         ID = B - 2 * YARD,
@@ -1458,7 +1459,7 @@ export class OfficeScene {
       box(f, fx - 0.3, fy - 0.3, IW + 0.3, 0.3, 3, acc, WALL_H);
       box(f, fx + 2.6, fy - 0.3, 4.8, 0.2, 30, 0x0d1116, WALL_H + 10);
       faceX(f, fx + 2.6, fx + 7.4, fy - 0.09, WALL_H + 10, WALL_H + 12, acc);
-      this.city.addChild(this.wallText("HÔTEL", fx + 3.5, fy - 0.09, WALL_H + 36, 20, acc));
+      this.city.addChild(this.wallText(t("HÔTEL"), fx + 3.5, fy - 0.09, WALL_H + 36, 20, acc));
       this.beds = [];
       for (const row of [0.6, 5.2])
         for (let i = 0; i < 6; i++) {
@@ -1495,7 +1496,7 @@ export class OfficeScene {
       this.plant(s, o.x + B - 0.9, o.y + B - 0.8, 0.8);
       this.light(s, o.x + 7.6, o.y + B - 0.3);
     } else if (kind === "park") {
-      title = "PARC";
+      title = t("PARC");
       tile(g, o.x, o.y, w, B, 0x16281f);
       tile(g, o.x + 0.3, o.y + 0.3, w - 0.6, B - 0.6, 0x1b3527);
       for (let i = 0; i < 40; i++)
@@ -1543,7 +1544,7 @@ export class OfficeScene {
       spot(w - 2.4, 11.6);
       spot(w / 2 + 0.2, 12.6);
     } else if (kind === "cafe") {
-      title = "CAFÉ";
+      title = t("CAFÉ");
       tile(g, o.x, o.y, w, B, 0x1d222c);
       for (let x = 0; x < w; x++)
         for (let y = 0; y < B; y++) if ((x + y) % 2) tile(g, o.x + x + 0.04, o.y + y + 0.04, 0.92, 0.92, 0x232a36);
@@ -1582,7 +1583,7 @@ export class OfficeScene {
         this.plant(s, o.x + w - 0.8, o.y + 13.1, 0.8);
       }
     } else {
-      title = "TERRAIN";
+      title = t("TERRAIN");
       tile(g, o.x, o.y, w, B, 0x18202a);
       court(o.y + 1.6, B - 3.4);
       this.plant(s, o.x + 0.6, o.y + B - 0.9, 0.8);
@@ -1749,7 +1750,13 @@ export class OfficeScene {
     const txt = a.displayName.length > 26 ? `${a.displayName.slice(0, 25)}…` : a.displayName;
     if (d.name.text !== txt) d.name.text = txt;
     const full = this.ctx.get(a.sessionId) ?? 0;
-    const sub = `${jobById(a.job).label}${a.shared ? "  ·  partagé" : ""}${full >= 0.8 ? `  ·  contexte ${Math.round(full * 100)} %` : ""}`;
+    const sub = [
+      jobById(a.job).label,
+      a.shared && t("partagé"),
+      full >= 0.8 && t("contexte {n} %", { n: Math.round(full * 100) }),
+    ]
+      .filter(Boolean)
+      .join("  ·  ");
     if (d.job.text !== sub) d.job.text = sub;
     d.job.style.fill = full >= 0.8 ? 0xe76a6e : studioById(a.studio).accent;
     const w = d.name.width + 30,
@@ -1849,9 +1856,17 @@ export class OfficeScene {
       z.busy = busy;
       z.wait = wait;
       z.total = mine.length;
-      z.sub.text = mine.length
-        ? `${mine.length} agent${mine.length > 1 ? "s" : ""}  ·  ${busy} occupé${busy > 1 ? "s" : ""}${wait ? `  ·  ${wait} en attente` : ""}`
-        : `${z.def.tagline}  ·  aucun agent`;
+      z.sub.text = (
+        mine.length
+          ? [
+              mine.length > 1 ? t("{n} agents", { n: mine.length }) : t("{n} agent", { n: mine.length }),
+              busy > 1 ? t("{n} occupés", { n: busy }) : t("{n} occupé", { n: busy }),
+              wait > 0 && t("{n} en attente", { n: wait }),
+            ]
+          : [z.def.tagline, t("aucun agent")]
+      )
+        .filter(Boolean)
+        .join("  ·  ");
       this.drawLights(z);
     }
     this.applyFps();
@@ -1916,7 +1931,7 @@ export class OfficeScene {
       drawSleeping(g, SKIN[h % SKIN.length], HAIR[(h >> 3) % HAIR.length], 0x4a5263);
       g.position.set(p.x, p.y - 11 * HZ);
       const label = new Text({
-        text: `${o.pseudo} · déconnecté`,
+        text: t("{name} · déconnecté", { name: o.pseudo }),
         style: { fontFamily: FONT, fontSize: 9.5, fontWeight: "400", fill: 0x8a93a6 },
         resolution: 2,
       });

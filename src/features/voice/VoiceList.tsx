@@ -1,15 +1,16 @@
 // List of voices with a male / female filter: click a voice to use it, the play button to hear it.
+import { t } from "../../i18n";
 import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faPlay } from "@fortawesome/free-solid-svg-icons";
 import { playSample, splitName, type Gender, type Voice } from "./useVoices";
 
 const FILTERS: { id: Gender; label: string }[] = [
-  { id: "all", label: "Toutes" },
-  { id: "male", label: "Homme" },
-  { id: "female", label: "Femme" },
+  { id: "all", label: t("Toutes") },
+  { id: "male", label: t("Homme") },
+  { id: "female", label: t("Femme") },
 ];
-const GENDER_LABEL: Record<string, string> = { male: "Homme", female: "Femme", neutral: "Neutre" };
+const GENDER_LABEL: Record<string, string> = { male: t("Homme"), female: t("Femme"), neutral: t("Neutre") };
 
 export function VoiceList({
   voices,
@@ -24,7 +25,7 @@ export function VoiceList({
   const shown = voices.filter((v) => filter === "all" || v.gender === filter);
   return (
     <div className="voice-list">
-      <div className="voice-filter" role="tablist" aria-label="Genre de la voix">
+      <div className="voice-filter" role="tablist" aria-label={t("Genre de la voix")}>
         {FILTERS.map((f) => (
           <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}>
             {f.label}
@@ -47,15 +48,15 @@ export function VoiceList({
               <button
                 className="voice-play"
                 onClick={() => playSample(v)}
-                aria-label={`Écouter ${short}`}
-                title="Écouter"
+                aria-label={t("Écouter {name}", { name: short })}
+                title={t("Écouter")}
               >
                 <FontAwesomeIcon icon={faPlay} />
               </button>
             </li>
           );
         })}
-        {!shown.length && <li className="voice-empty">Aucune voix dans cette catégorie.</li>}
+        {!shown.length && <li className="voice-empty">{t("Aucune voix dans cette catégorie.")}</li>}
       </ul>
     </div>
   );

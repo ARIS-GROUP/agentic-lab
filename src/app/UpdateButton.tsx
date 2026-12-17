@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { faCircleArrowUp, faCircleCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useRef, useState } from "react";
@@ -48,8 +49,8 @@ export function UpdateButton() {
 
   if (!st) return null;
   const label = st.update
-    ? `Mise à jour disponible : version ${st.latest}`
-    : `AgenticLab est à jour (version ${st.current})`;
+    ? t("Mise à jour disponible : version {v}", { v: st.latest ?? "" })
+    : t("AgenticLab est à jour (version {v})", { v: st.current });
   const copy = () =>
     navigator.clipboard
       .writeText(STEPS)
@@ -67,28 +68,31 @@ export function UpdateButton() {
         <FontAwesomeIcon icon={st.update ? faCircleArrowUp : faCircleCheck} />
       </button>
       {open && (
-        <div className="tb-pop" role="dialog" aria-label="Mise à jour">
+        <div className="tb-pop" role="dialog" aria-label={t("Mise à jour")}>
           {st.update ? (
             <>
-              <b>Version {st.latest} disponible</b>
+              <b>{t("Version {v} disponible", { v: st.latest ?? "" })}</b>
               <p>
-                Tu as la version {st.current}. La mise à jour ne se fait pas toute seule : ferme AgenticLab, puis lance
-                ces commandes dans le dossier du projet, et rouvre l'application.
+                {t(
+                  "Tu as la version {v}. La mise à jour ne se fait pas toute seule : ferme AgenticLab, puis lance ces commandes dans le dossier du projet, et rouvre l'application.",
+                  { v: st.current },
+                )}
               </p>
               <pre className="mono">{STEPS}</pre>
               <div className="tb-pop-actions">
                 <button className="tool" onClick={copy}>
-                  {copied ? "Copié" : "Copier les commandes"}
+                  {copied ? t("Copié") : t("Copier les commandes")}
                 </button>
                 <span className="dim mono">{st.repo.replace(/^https:\/\//, "")}</span>
               </div>
             </>
           ) : (
             <>
-              <b>AgenticLab est à jour</b>
+              <b>{t("AgenticLab est à jour")}</b>
               <p>
-                Version {st.current}
-                {st.latest ? "." : ", la dernière version n'a pas pu être vérifiée (hors ligne ?)."}
+                {st.latest
+                  ? t("Version {v}.", { v: st.current })
+                  : t("Version {v}, la dernière version n'a pas pu être vérifiée (hors ligne ?).", { v: st.current })}
               </p>
             </>
           )}

@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { onOpenUrl } from "../../lib/ui-events";
@@ -31,35 +32,36 @@ export function BrowserPanel() {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Adresse (ex. wikipedia.org)"
-          aria-label="Adresse"
+          placeholder={t("Adresse (ex. wikipedia.org)")}
+          aria-label={t("Adresse")}
           spellCheck={false}
         />
         <button className="tool" type="submit">
-          Ouvrir
+          {t("Ouvrir")}
         </button>
         <button
           className="tool"
           type="button"
           disabled={!input.trim()}
-          title="Ouvrir dans une fenêtre de navigation : tous les sites s'y affichent"
+          title={t("Ouvrir dans une fenêtre de navigation : tous les sites s'y affichent")}
           onClick={() => invoke("open_web", { url: withScheme(input.trim()) }).catch(() => {})}
         >
-          Fenêtre
+          {t("Fenêtre")}
         </button>
       </form>
       {url ? (
         <iframe
           key={url}
           src={url}
-          title="Navigateur"
+          title={t("Navigateur")}
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
           referrerPolicy="no-referrer"
         />
       ) : (
         <p className="empty">
-          Saisis une adresse. Certains sites (Google, GitHub, les banques…) refusent de s'afficher ici : la page reste
-          blanche. Le bouton Fenêtre les ouvre alors dans une vraie fenêtre de navigation.
+          {t(
+            "Saisis une adresse. Certains sites (Google, GitHub, les banques…) refusent de s'afficher ici : la page reste blanche. Le bouton Fenêtre les ouvre alors dans une vraie fenêtre de navigation.",
+          )}
         </p>
       )}
     </div>

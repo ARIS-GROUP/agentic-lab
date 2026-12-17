@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faCity,
@@ -49,32 +50,32 @@ export function TitleBar({
   const sections: { id: string; label: string; hint: string; on: boolean; go: () => void; icon: IconDefinition }[] = [
     {
       id: "home",
-      label: "Accueil",
-      hint: "Aris et le campus en un coup d'œil",
+      label: t("Accueil"),
+      hint: t("Aris et le campus en un coup d'œil"),
       on: view === "home",
       go: () => switchView("home"),
       icon: faHouse,
     },
     {
       id: "city",
-      label: "Ville",
-      hint: "Le campus en vue isométrique",
+      label: t("Ville"),
+      hint: t("Le campus en vue isométrique"),
       on: view === "city",
       go: () => switchView("city"),
       icon: faCity,
     },
     {
       id: "console",
-      label: "Console",
-      hint: "Indicateurs, réseau des agents et une file par lab",
+      label: t("Console"),
+      hint: t("Indicateurs, réseau des agents et une file par lab"),
       on: view === "console",
       go: () => switchView("console"),
       icon: faTerminal,
     },
     {
       id: "activity",
-      label: "Activité",
-      hint: "Tout ce que font les agents, en direct",
+      label: t("Activité"),
+      hint: t("Tout ce que font les agents, en direct"),
       on: view === "activity",
       go: () => switchView("activity"),
       icon: faWaveSquare,
@@ -92,7 +93,7 @@ export function TitleBar({
           </span>
         )}
       </div>
-      <nav className="tb-switch" role="tablist" aria-label="Sections">
+      <nav className="tb-switch" role="tablist" aria-label={t("Sections")}>
         {sections.map((it) => (
           <button key={it.id} className="tb-tab" role="tab" aria-selected={it.on} onClick={it.go}>
             <FontAwesomeIcon icon={it.icon} />
@@ -102,8 +103,11 @@ export function TitleBar({
       </nav>
       <div className="tb-spacer" data-tauri-drag-region>
         <span className="tb-summary" data-tauri-drag-region>
-          {agents.length} agent{agents.length > 1 ? "s" : ""} · {busyCount} occupé{busyCount > 1 ? "s" : ""}
-          {waitCount > 0 && <b className="warn"> · {waitCount} en attente de toi</b>}
+          {t("{agents} · {busy}", {
+            agents: agents.length > 1 ? t("{n} agents", { n: agents.length }) : t("{n} agent", { n: agents.length }),
+            busy: busyCount > 1 ? t("{n} occupés", { n: busyCount }) : t("{n} occupé", { n: busyCount }),
+          })}
+          {waitCount > 0 && <b className="warn"> · {t("{n} en attente de toi", { n: waitCount })}</b>}
         </span>
       </div>
       <div className="tb-tools">
@@ -114,11 +118,11 @@ export function TitleBar({
           className={`tb-icon ${micMuted ? "danger on" : "listen"}`}
           onClick={toggleMic}
           aria-pressed={micMuted}
-          aria-label={micMuted ? "Rétablir le micro" : "Couper le micro"}
+          aria-label={micMuted ? t("Rétablir le micro") : t("Couper le micro")}
           data-tip={
             micMuted
-              ? "Micro coupé : Aris ne t'entend plus (il continue de répondre et de travailler)"
-              : "Couper le micro"
+              ? t("Micro coupé : Aris ne t'entend plus (il continue de répondre et de travailler)")
+              : t("Couper le micro")
           }
         >
           <FontAwesomeIcon icon={micMuted ? faMicrophoneSlash : faMicrophone} />
@@ -126,8 +130,8 @@ export function TitleBar({
         <button
           className="tb-icon"
           onClick={onOpenTools}
-          aria-label="Réglages et outils de la voix"
-          data-tip="Réglages et outils de la voix"
+          aria-label={t("Réglages et outils de la voix")}
+          data-tip={t("Réglages et outils de la voix")}
         >
           <FontAwesomeIcon icon={faGear} />
         </button>
@@ -135,8 +139,8 @@ export function TitleBar({
           className={`tb-icon ${onTop ? "on" : ""}`}
           onClick={toggleTop}
           aria-pressed={onTop}
-          aria-label="Premier plan"
-          data-tip="Garder la fenêtre au premier plan"
+          aria-label={t("Premier plan")}
+          data-tip={t("Garder la fenêtre au premier plan")}
         >
           <FontAwesomeIcon icon={faThumbtack} />
         </button>

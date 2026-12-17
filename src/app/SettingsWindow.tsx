@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // The settings in a window of their own, to put on another screen. Same page as inside the app; every change is
 // written to the shared local storage, which the main window follows (storage events), so both stay in step.
 import { invoke } from "@tauri-apps/api/core";
@@ -61,7 +62,7 @@ export function SettingsWindow({ start }: { start: SettingsPageId | null }) {
             <circle cx="100" cy="100" r="22" className="core-heart" />
           </svg>
           <span className="brand-name" data-tauri-drag-region>
-            Réglages
+            {t("Réglages")}
           </span>
         </div>
         <div className="tb-spacer" data-tauri-drag-region />

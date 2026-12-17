@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import {
   onDuck,
   onMediaCommand,
@@ -142,12 +143,12 @@ export function VideoPanel({ open }: { open: boolean }) {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Lien YouTube ou adresse d'une vidéo"
-          aria-label="Adresse de la vidéo"
+          placeholder={t("Lien YouTube ou adresse d'une vidéo")}
+          aria-label={t("Adresse de la vidéo")}
           spellCheck={false}
         />
         <button className="tool" type="submit">
-          Lire
+          {t("Lire")}
         </button>
       </form>
       {title && (
@@ -156,13 +157,13 @@ export function VideoPanel({ open }: { open: boolean }) {
         </p>
       )}
       {!src ? (
-        <p className="empty">Colle un lien YouTube, ou demande une musique à Aris.</p>
+        <p className="empty">{t("Colle un lien YouTube, ou demande une musique à Aris.")}</p>
       ) : src.kind === "embed" ? (
         <iframe
           ref={frame}
           key={src.src}
           src={src.src}
-          title="Vidéo"
+          title={t("Vidéo")}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           referrerPolicy="strict-origin-when-cross-origin"
           onLoad={() => {

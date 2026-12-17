@@ -1,9 +1,9 @@
+import { t } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { appConfig } from "../../core/config";
 import { STATUS_COLOR, STATUS_LABEL } from "../../core/agents";
 import { hexCss, jobById } from "../../core/studios";
 import type { Group } from "../../core/groups";
-import { plural } from "../../lib/format";
 
 /** Link graph: director → studios → sessions. */
 export function Topology({
@@ -51,7 +51,7 @@ export function Topology({
   const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
   return (
     <div className="topo" ref={box}>
-      <svg width={W} height={H} role="img" aria-label="Graphe des labs et de leurs agents">
+      <svg width={W} height={H} role="img" aria-label={t("Graphe des labs et de leurs agents")}>
         {blocks.map((b) => (
           <path key={b.def.id} className="wire" d={curve(X_ROOT + W_ROOT, rootY, X_ST, b.mid)} />
         ))}
@@ -59,7 +59,7 @@ export function Topology({
           <rect className="node" x={X_ROOT} y={rootY - 20} width={W_ROOT} height={40} />
           <rect x={X_ROOT} y={rootY - 20} width={3} height={40} fill="var(--violet)" />
           <text className="t-cap" x={X_ROOT + 14} y={rootY - 4}>
-            DIRECTION
+            {t("DIRECTION")}
           </text>
           <text className="t-name" x={X_ROOT + 14} y={rootY + 12}>
             {appConfig.director}
@@ -87,11 +87,17 @@ export function Topology({
                 {b.def.label}
               </text>
               <text className="t-sub" x={X_ST + 14} y={b.mid + 12}>
-                {b.all.length ? `${plural(b.all.length, "agent")} · ${plural(busy, "occupé")}` : "aucun agent"}
+                {b.all.length
+                  ? t("{agents} · {busy}", {
+                      agents:
+                        b.all.length > 1 ? t("{n} agents", { n: b.all.length }) : t("{n} agent", { n: b.all.length }),
+                      busy: busy > 1 ? t("{n} occupés", { n: busy }) : t("{n} occupé", { n: busy }),
+                    })
+                  : t("aucun agent")}
               </text>
               {!b.shown.length && (
                 <text className="t-sub" x={X_AG} y={b.mid + 4}>
-                  aucune session à afficher
+                  {t("aucune session à afficher")}
                 </text>
               )}
               {b.shown.map((a, i) => {

@@ -40,7 +40,10 @@ pub fn spawn(app: AppHandle, shared: Shared) {
             loop {
                 let start = Instant::now();
                 if let Some(snap) = m.tick() {
-                    let _ = app.emit("monitor://snapshot", &snap);
+                    // Nothing leaves for the window while it is locked (Windows Hello not passed yet).
+                    if !crate::security::locked(&app) {
+                        let _ = app.emit("monitor://snapshot", &snap);
+                    }
                     if let Ok(mut g) = shared.lock() {
                         *g = Some(snap);
                     }

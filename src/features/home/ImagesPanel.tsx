@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { ImageViewer } from "../../components/ImageViewer";
 import {
@@ -74,7 +75,7 @@ export function ImagesPanel() {
     <>
       <FloatPanel
         id="images"
-        title={set ? `Images · ${set.query}` : "Images"}
+        title={set ? t("Images · {query}", { query: set.query }) : t("Images")}
         open={open}
         onClose={() => showImages(null)}
         className="float-images"
@@ -83,10 +84,14 @@ export function ImagesPanel() {
         <div className="found-grid">
           {visible.map((it, i) => (
             <figure key={it.id} className="found-tile">
-              <button onClick={() => setZoom(i)} aria-label={`Agrandir l'image ${i + 1}`} title={it.caption}>
+              <button
+                onClick={() => setZoom(i)}
+                aria-label={t("Agrandir l'image {n}", { n: i + 1 })}
+                title={it.caption}
+              >
                 <img
                   src={foundImageUrl(it.id)}
-                  alt={it.caption || `Image ${i + 1}`}
+                  alt={it.caption || t("Image {n}", { n: i + 1 })}
                   onError={() => setFailed((s) => new Set(s).add(it.id))}
                 />
                 <span className="found-n mono">{i + 1}</span>
@@ -103,7 +108,7 @@ export function ImagesPanel() {
           start={zoom}
           onClose={() => setZoom(null)}
           src={foundImageUrl}
-          name={(id) => `Image ${visible.findIndex((it) => it.id === id) + 1}`}
+          name={(id) => t("Image {n}", { n: visible.findIndex((it) => it.id === id) + 1 })}
           detail={caption}
         />
       )}

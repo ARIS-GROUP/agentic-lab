@@ -1,5 +1,6 @@
 // HTTP routes of the relay, served under /__agenticlab/voice by the dev server. Local only.
 import { isForeignOrigin } from "./origin.mjs";
+import { relayLocked } from "./lock.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -30,6 +31,7 @@ import { addTask, applyTaskAction, dispatchTasks, saveTasks, tasks } from "./tas
 import { oneLine } from "./text.mjs";
 import { machineDetails, searchKey } from "./tools.mjs";
 import { versionStatus } from "./version.mjs";
+import { keysState, setKey } from "./keys.mjs";
 import { modelsState, pullModel, setGameMode, useModel } from "./models.mjs";
 
 const readBody = (req, max = 20_000_000) =>
@@ -237,6 +239,15 @@ const ROUTES = [
   ],
   ["/version", null, versionStatus],
   ["/machine", null, machineDetails],
+  ["/keys", "GET", () => ({ keys: keysState() })],
+  [
+    "/keys",
+    "POST",
+    async ({ req }) => {
+      const b = await readJson(req, 2000);
+      return setKey(String(b.name ?? ""), String(b.value ?? ""));
+    },
+  ],
   ["/models", "GET", modelsState],
   ["/models/use", "POST", async ({ req }) => useModel(String((await readJson(req, 2000)).name ?? ""))],
   ["/models/game", "POST", async ({ req }) => setGameMode((await readJson(req, 2000)).on === true)],
@@ -255,6 +266,8 @@ const ROUTES = [
 /** Connect middleware: answers every request under the mount point. */
 export async function handleRequest(req, res) {
   if (isForeignOrigin(req.headers, PORT)) return send(res, 403, { error: "Origine refusée" });
+  // Launch lock of the desktop app: nothing is served until a verification succeeds there.
+  if (relayLocked()) return send(res, 423, { error: "Application verrouillée" });
   const url = new URL(req.url, "http://localhost");
   try {
     // Models and WebAssembly runtime of the listening engine: /model/<name> and /ort/<file>.

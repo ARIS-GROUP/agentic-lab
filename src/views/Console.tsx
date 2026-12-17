@@ -1,9 +1,9 @@
+import { t } from "../i18n";
 import type { AgentView, Snapshot } from "../core/types";
 import { STATUS_COLOR, fmtBytes } from "../core/agents";
 import { countStatus } from "../core/status";
 import type { Group } from "../core/groups";
 import type { History } from "../core/history";
-import { plural } from "../lib/format";
 import { Kpi } from "../features/console/Kpi";
 import { Lane } from "../features/console/Lane";
 import { Topology } from "../features/console/Topology";
@@ -34,23 +34,23 @@ export function ConsoleView({
 }) {
   return (
     <main className="center">
-      <section className="kpis" aria-label="Indicateurs">
-        <Kpi label="Sessions" value={agents.length} />
-        <Kpi label="Occupés" value={countStatus(agents, "busy")} color={STATUS_COLOR.busy} />
+      <section className="kpis" aria-label={t("Indicateurs")}>
+        <Kpi label={t("Sessions")} value={agents.length} />
+        <Kpi label={t("Occupés")} value={countStatus(agents, "busy")} color={STATUS_COLOR.busy} />
         <Kpi
-          label="En attente de toi"
+          label={t("En attente de toi")}
           value={countStatus(agents, "waiting")}
           color={STATUS_COLOR.waiting}
           alert={countStatus(agents, "waiting") > 0}
         />
-        <Kpi label="Disponibles" value={countStatus(agents, "idle")} color={STATUS_COLOR.idle} />
-        <Kpi label="Studios actifs" value={`${groups.filter((g) => g.all.length).length} / ${groups.length}`} />
+        <Kpi label={t("Disponibles")} value={countStatus(agents, "idle")} color={STATUS_COLOR.idle} />
+        <Kpi label={t("Studios actifs")} value={`${groups.filter((g) => g.all.length).length} / ${groups.length}`} />
       </section>
 
       <section className="panel">
         <header className="panel-h">
-          <h2 className="cap">Réseau des agents</h2>
-          <span className="dim">Direction → labs → sessions</span>
+          <h2 className="cap">{t("Réseau des agents")}</h2>
+          <span className="dim">{t("Direction → labs → sessions")}</span>
         </header>
         <Topology groups={visible} selected={selected} onSelect={setSelected} />
       </section>
@@ -75,13 +75,22 @@ export function ConsoleView({
 
       {snap && snap.unattributed.length > 0 && (
         <p className="foot">
-          {plural(snap.unattributed.length, "processus")} claude.exe hors session :{" "}
-          {snap.unattributed.map((u) => `PID ${u.pid} (${fmtBytes(u.workingSet)})`).join(", ")}
+          {t(
+            snap.unattributed.length > 1
+              ? "{n} processus claude.exe hors sessions : {list}"
+              : "{n} processus claude.exe hors session : {list}",
+            {
+              n: snap.unattributed.length,
+              list: snap.unattributed.map((u) => `PID ${u.pid} (${fmtBytes(u.workingSet)})`).join(", "),
+            },
+          )}
         </p>
       )}
       <p className="foot">
-        Source : registre local Claude Code ({snap?.health.registryDir ?? "…"}), lecture seule. Glisse une carte vers un
-        autre lab pour réaffecter un agent.
+        {t(
+          "Source : registre local Claude Code ({dir}), lecture seule. Glisse une carte vers un autre lab pour réaffecter un agent.",
+          { dir: snap?.health.registryDir ?? "…" },
+        )}
       </p>
     </main>
   );

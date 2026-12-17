@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useState } from "react";
 import type { AgentView } from "../../core/types";
 import { STATUS_COLOR, STATUS_LABEL, fmtAgo, fmtBytes } from "../../core/agents";
@@ -75,9 +76,9 @@ export function Lane({
                 <span className="card-sub">
                   <span>
                     {jobById(a.job).label}
-                    {a.shared && " · partagé"}
+                    {a.shared && <> · {t("partagé")}</>}
                     {(ctxFill[a.sessionId] ?? 0) >= 0.8 && (
-                      <b className="bad"> · contexte {Math.round(ctxFill[a.sessionId] * 100)} %</b>
+                      <b className="bad"> · {t("contexte {n} %", { n: Math.round(ctxFill[a.sessionId] * 100) })}</b>
                     )}
                   </span>
                   <span className="mono">{fmtAgo(a.session.statusSince, now)}</span>
@@ -94,7 +95,7 @@ export function Lane({
       </ul>
       {!shown.length && (
         <p className="empty">
-          {all.length ? "Aucun agent ne correspond au filtre." : "Aucun agent dans ce lab pour l'instant."}
+          {all.length ? t("Aucun agent ne correspond au filtre.") : t("Aucun agent dans ce lab pour l'instant.")}
         </p>
       )}
     </section>

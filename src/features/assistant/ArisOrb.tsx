@@ -26,6 +26,7 @@ import { campusContext } from "./campusContext";
 import { BANDS, drawMirrorBars, easeBands, quietBands, readBands } from "./mirrorBars";
 import { studioById } from "../../core/studios";
 import { addTask, type Task } from "../tasks/Tasks";
+import { t } from "../../i18n";
 
 const API = "/__agenticlab/voice";
 const TURNS_KEY = "agenticlab.aris.turns.v1";
@@ -40,12 +41,12 @@ const TOLD_KEY = "agenticlab.told.v1";
 
 type Phase = "idle" | "listening" | "transcribing" | "confirm" | "thinking" | "speaking";
 const LABEL: Record<Phase, string> = {
-  idle: "Cliquer pour parler",
-  listening: "Je t'écoute… clique pour envoyer",
-  transcribing: "Je transcris…",
-  confirm: "Vérifie puis envoie",
-  thinking: "Aris réfléchit…",
-  speaking: "Aris répond",
+  idle: t("Cliquer pour parler"),
+  listening: t("Je t'écoute… clique pour envoyer"),
+  transcribing: t("Je transcris…"),
+  confirm: t("Vérifie puis envoie"),
+  thinking: t("Aris réfléchit…"),
+  speaking: t("Aris répond"),
 };
 interface Turn {
   id: number;
@@ -284,8 +285,8 @@ export function ArisOrb({
       listenerFailed.current = true;
       setMicErr(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Accès au micro refusé : vérifie Réglages, Micro et écoute."
-          : "Écoute automatique indisponible : enregistrement manuel.",
+          ? t("Accès au micro refusé : vérifie Réglages, Micro et écoute.")
+          : t("Écoute automatique indisponible : enregistrement manuel."),
       );
     }
     return listener.current;
@@ -302,8 +303,8 @@ export function ArisOrb({
     } catch (e) {
       setMicErr(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Accès au micro refusé : vérifie Réglages, Micro et écoute."
-          : "Micro indisponible.",
+          ? t("Accès au micro refusé : vérifie Réglages, Micro et écoute.")
+          : t("Micro indisponible."),
       );
       return false;
     }
@@ -349,7 +350,7 @@ export function ArisOrb({
       setPhase("transcribing");
       const r1 = await fetch(`${API}/transcribe`, { method: "POST", body: wav });
       const d1 = await r1.json();
-      if (!r1.ok) throw new Error(d1.error ?? "transcription impossible");
+      if (!r1.ok) throw new Error(d1.error ?? t("transcription impossible"));
       const you = String(d1.text ?? "").trim();
       if (!you) return setPhase("idle");
       lang.current = d1.lang === "en" ? "en" : "fr";
@@ -384,7 +385,7 @@ export function ArisOrb({
       });
       clearTimeout(hold);
       const d2 = await r2.json();
-      if (!r2.ok) throw new Error(d2.error ?? "le modèle local ne répond pas");
+      if (!r2.ok) throw new Error(d2.error ?? t("le modèle local ne répond pas"));
       history.current = [
         ...history.current,
         { role: "assistant" as const, content: String(d2.text).slice(0, 600) },
@@ -420,10 +421,10 @@ export function ArisOrb({
       to = live.current.target;
     if (!d || !to) return;
     setDraft(null);
-    push({ id: d.id, you: `Pour ${to.displayName} : ${d.text}`, aris: null, error: null });
+    push({ id: d.id, you: t("Pour {who} : {text}", { who: to.displayName, text: d.text }), aris: null, error: null });
     try {
       const task = await addTask(to, d.text);
-      const ack = `Tâche ${task.id} ajoutée pour ${to.displayName}.`;
+      const ack = t("Tâche {id} ajoutée pour {who}.", { id: task.id, who: to.displayName });
       patch(d.id, { aris: ack });
       await sayAloud(ack);
     } catch (e) {
@@ -528,37 +529,40 @@ export function ArisOrb({
     }
     // A request made through Aris waits for its summary (a few seconds) before being announced.
     const fresh = tasks.filter(
-      (t) =>
-        (t.status === "faite" || t.status === "bloquee") &&
-        !told.includes(t.id) &&
-        !(t.viaAris && !t.spoken && t.doneAt && Date.now() - t.doneAt < 60_000),
+      (tk) =>
+        (tk.status === "faite" || tk.status === "bloquee") &&
+        !told.includes(tk.id) &&
+        !(tk.viaAris && !tk.spoken && tk.doneAt && Date.now() - tk.doneAt < 60_000),
     );
     if (!fresh.length) return;
-    localStorage.setItem(TOLD_KEY, JSON.stringify([...told, ...fresh.map((t) => t.id)].slice(-500)));
-    for (const t of fresh.filter((x) => x.doneAt && Date.now() - x.doneAt < 120_000)) {
+    localStorage.setItem(TOLD_KEY, JSON.stringify([...told, ...fresh.map((tk) => tk.id)].slice(-500)));
+    for (const tk of fresh.filter((x) => x.doneAt && Date.now() - x.doneAt < 120_000)) {
       // Answer to a request made through Aris: he reports it even when no box is ticked.
-      if (t.viaAris) {
-        const answer = t.spoken || t.result.slice(0, 300);
-        push({ id: ++seq.current, you: `→ ${t.alias} : ${t.text.slice(0, 160)}`, aris: t.result, error: null });
+      if (tk.viaAris) {
+        const answer = tk.spoken || tk.result.slice(0, 300);
+        push({ id: ++seq.current, you: `→ ${tk.alias} : ${tk.text.slice(0, 160)}`, aris: tk.result, error: null });
         const verb =
           lang.current === "en"
-            ? t.status === "faite"
+            ? tk.status === "faite"
               ? "says"
               : "is blocked"
-            : t.status === "faite"
+            : tk.status === "faite"
               ? "répond"
               : "est bloqué";
-        if (live.current.phase === "idle") void sayAloud(`${t.alias} ${verb} : ${answer}`).catch(() => {});
+        if (live.current.phase === "idle") void sayAloud(`${tk.alias} ${verb} : ${answer}`).catch(() => {});
         continue;
       }
-      const say = `${t.alias} ${t.status === "faite" ? "a terminé" : "est bloqué sur"} la tâche ${t.id}.`;
+      const say =
+        tk.status === "faite"
+          ? t("{who} a terminé la tâche {id}.", { who: tk.alias, id: tk.id })
+          : t("{who} est bloqué sur la tâche {id}.", { who: tk.alias, id: tk.id });
       push({
         id: ++seq.current,
-        you: `Tâche ${t.id} : ${t.text.slice(0, 120)}`,
-        aris: `${say} ${t.result.slice(0, 400)}`.trim(),
+        you: t("Tâche {id} : {text}", { id: tk.id, text: tk.text.slice(0, 120) }),
+        aris: `${say} ${tk.result.slice(0, 400)}`.trim(),
         error: null,
       });
-      if (when.includes(t.status) && live.current.phase === "idle") void sayAloud(say).catch(() => {});
+      if (when.includes(tk.status) && live.current.phase === "idle") void sayAloud(say).catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasks]);
@@ -699,13 +703,13 @@ export function ArisOrb({
       : "";
   const busy = phase === "transcribing" || phase === "thinking" || phase === "confirm";
   const orbLabel = micMuted
-    ? "Micro coupé"
+    ? t("Micro coupé")
     : phase === "idle"
       ? target
-        ? "Cliquer pour lui parler"
+        ? t("Cliquer pour lui parler")
         : wakeArmed
-          ? "Dis « Hey Aris » ou clique"
-          : "Cliquer pour parler à Aris"
+          ? t("Dis « Hey Aris » ou clique")
+          : t("Cliquer pour parler à Aris")
       : LABEL[phase];
   const orb =
     orbKind === "core" ? (
@@ -727,8 +731,8 @@ export function ArisOrb({
           </div>
         )}
         {target && (
-          <button className="orb-to" onClick={onClearTarget} title="Revenir à Aris">
-            à <b>{target.displayName}</b> ✕
+          <button className="orb-to" onClick={onClearTarget} title={t("Revenir à Aris")}>
+            {t("à")} <b>{target.displayName}</b> ✕
           </button>
         )}
         <button
@@ -758,8 +762,8 @@ export function ArisOrb({
     ) : (
       <div className="orb" data-phase={phase}>
         {target && (
-          <button className="orb-to" onClick={onClearTarget} title="Revenir à Aris">
-            à <b>{target.displayName}</b> ✕
+          <button className="orb-to" onClick={onClearTarget} title={t("Revenir à Aris")}>
+            {t("à")} <b>{target.displayName}</b> ✕
           </button>
         )}
         <button
@@ -777,21 +781,21 @@ export function ArisOrb({
   const chatUi = (
     <div className="chat" data-phase={phase} data-floating={floating || undefined} style={chatStyle}>
       <div className="chat-msgs" ref={chat}>
-        {turns.map((t) => (
-          <div key={t.id} className="chat-turn">
+        {turns.map((turn) => (
+          <div key={turn.id} className="chat-turn">
             <div className="msg" data-role="user">
-              <div className="msg-body">{t.you}</div>
+              <div className="msg-body">{turn.you}</div>
             </div>
             <div
               className="msg"
               data-role="assistant"
-              data-status={t.error ? "error" : t.aris ? "complete" : "pending"}
+              data-status={turn.error ? "error" : turn.aris ? "complete" : "pending"}
             >
               <div className="msg-body">
-                {t.error ? (
-                  t.error
-                ) : t.aris ? (
-                  <Rich text={t.aris} />
+                {turn.error ? (
+                  turn.error
+                ) : turn.aris ? (
+                  <Rich text={turn.aris} />
                 ) : (
                   <span className="dots">
                     <i />
@@ -800,28 +804,28 @@ export function ArisOrb({
                   </span>
                 )}
               </div>
-              {!!t.sources?.length && (
+              {!!turn.sources?.length && (
                 <div className="msg-sources">
-                  {[...new Set(t.sources.map((s) => s.name))].map((n) => (
+                  {[...new Set(turn.sources.map((s) => s.name))].map((n) => (
                     <span key={n}>{n}</span>
                   ))}
                 </div>
               )}
-              {t.serverId && (
-                <div className="msg-verdict" data-set={t.verdict}>
+              {turn.serverId && (
+                <div className="msg-verdict" data-set={turn.verdict}>
                   <button
-                    aria-pressed={t.verdict === "good"}
-                    title="Bonne réponse"
-                    aria-label="Bonne réponse"
-                    onClick={() => rate(t, "good")}
+                    aria-pressed={turn.verdict === "good"}
+                    title={t("Bonne réponse")}
+                    aria-label={t("Bonne réponse")}
+                    onClick={() => rate(turn, "good")}
                   >
                     <FontAwesomeIcon icon={faThumbsUp} />
                   </button>
                   <button
-                    aria-pressed={t.verdict === "bad"}
-                    title="Mauvaise réponse"
-                    aria-label="Mauvaise réponse"
-                    onClick={() => rate(t, "bad")}
+                    aria-pressed={turn.verdict === "bad"}
+                    title={t("Mauvaise réponse")}
+                    aria-label={t("Mauvaise réponse")}
+                    onClick={() => rate(turn, "bad")}
                   >
                     <FontAwesomeIcon icon={faThumbsDown} />
                   </button>
@@ -833,7 +837,11 @@ export function ArisOrb({
         {micErr && <p className="v-err">{micErr}</p>}
         {draft && (
           <div className="draft">
-            <span className="cap">Tâche pour {target?.displayName ?? "l'agent"}, vérifie avant d'envoyer</span>
+            <span className="cap">
+              {target
+                ? t("Tâche pour {who}, vérifie avant d'envoyer", { who: target.displayName })
+                : t("Tâche pour l'agent, vérifie avant d'envoyer")}
+            </span>
             <textarea
               autoFocus
               rows={3}
@@ -846,14 +854,14 @@ export function ArisOrb({
                 }
                 if (e.key === "Escape") cancelDraft();
               }}
-              aria-label="Tâche à envoyer"
+              aria-label={t("Tâche à envoyer")}
             />
             <div className="v-line">
               <button className="tool on" onClick={() => void sendDraft()} disabled={!draft.text.trim()}>
-                Envoyer
+                {t("Envoyer")}
               </button>
               <button className="tool" onClick={cancelDraft}>
-                Annuler
+                {t("Annuler")}
               </button>
             </div>
           </div>
@@ -862,7 +870,7 @@ export function ArisOrb({
       {target && (
         <div className="chat-state">
           <span className="led" />
-          Destinataire : {target.displayName}
+          {t("Destinataire : {who}", { who: target.displayName })}
         </div>
       )}
     </div>
