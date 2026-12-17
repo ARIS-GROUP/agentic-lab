@@ -13,9 +13,9 @@ const load = <T,>(key: string): T | null => {
 
 const MIN_W = 300,
   MIN_H = 200;
-/** Margin to the app edges, and the bottom strip kept for the tool dock. */
+/** Margin to the app edges; panels may go behind the tool dock, down to the status bar. */
 const EDGE = 8,
-  DOCK = 88;
+  DOCK = 0;
 
 /**
  * A floating panel of the home view: dragged by its header, resized from its edges and corner,
