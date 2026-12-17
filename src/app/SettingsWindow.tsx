@@ -8,6 +8,7 @@ import type { AgentView, Snapshot } from "../core/types";
 import { DEFAULT_WIDGETS, MIC_KEY, WIDGETS_KEY, type Widget } from "../features/home/prefs";
 import { SettingsPage, type SettingsPageId } from "../features/settings/SettingsPage";
 import { VoicePanel } from "../features/voice-settings/VoicePanel";
+import { WindowControls } from "../components/WindowControls";
 
 const readWidgets = (): Record<Widget, boolean> => {
   try {
@@ -51,6 +52,21 @@ export function SettingsWindow({ start }: { start: SettingsPageId | null }) {
 
   return (
     <div className="settings-window">
+      {/* Same title bar as the app: drag area, then the window buttons. */}
+      <header className="titlebar settings-window-bar" data-tauri-drag-region>
+        <div className="tb-brand" data-tauri-drag-region>
+          <svg viewBox="0 0 200 200" className="brand-mark" aria-hidden data-tauri-drag-region>
+            <circle cx="100" cy="100" r="74" className="core-ring core-ring-outer" />
+            <circle cx="100" cy="100" r="46" className="core-ring core-ring-inner" />
+            <circle cx="100" cy="100" r="22" className="core-heart" />
+          </svg>
+          <span className="brand-name" data-tauri-drag-region>
+            Réglages
+          </span>
+        </div>
+        <div className="tb-spacer" data-tauri-drag-region />
+        <WindowControls />
+      </header>
       <SettingsPage
         start={start}
         widgets={widgets}

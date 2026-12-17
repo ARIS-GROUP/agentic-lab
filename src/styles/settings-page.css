@@ -395,7 +395,17 @@
   position: fixed;
   inset: 0;
   display: flex;
+  flex-direction: column;
   background: #10141b;
+}
+
+.settings-window-bar {
+  flex: none;
+}
+
+.settings-window > .settings-page {
+  flex: 1;
+  min-height: 0;
 }
 
 /* Model page: what fits the graphics card, and the download progress. */

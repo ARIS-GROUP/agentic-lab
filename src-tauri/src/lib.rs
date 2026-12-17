@@ -51,11 +51,18 @@ fn open_settings(app: AppHandle, page: Option<String>) -> Result<(), String> {
         let _ = w.show();
         return w.set_focus().map_err(|e| e.to_string());
     }
-    let url = format!("index.html?window=settings&page={page}");
-    tauri::WebviewWindowBuilder::new(&app, "settings", tauri::WebviewUrl::App(url.into()))
+    // Same address as the main window (dev server or bundled app), with the settings asked in the query.
+    let main = app.get_webview_window("main").ok_or("no main window")?;
+    let mut url = main.url().map_err(|e| e.to_string())?;
+    url.set_path("/");
+    url.set_query(Some(&format!("window=settings&page={page}")));
+    url.set_fragment(None);
+    tauri::WebviewWindowBuilder::new(&app, "settings", tauri::WebviewUrl::External(url))
         .title("AgenticLab : réglages")
         .inner_size(980.0, 700.0)
         .min_inner_size(640.0, 420.0)
+        .decorations(false)
+        .background_color(tauri::window::Color(13, 16, 23, 255))
         .theme(Some(tauri::Theme::Dark))
         .build()
         .map(|_| ())
