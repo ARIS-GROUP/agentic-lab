@@ -106,7 +106,7 @@ export function offlineAgents() {
         const name = d.agent || d.name;
         if (!name || live.has(name) || isRelayCwd(d.cwd || "")) continue;
         const at = fs.statSync(file).mtimeMs;
-        if (!seen.has(name) || seen.get(name) < at) seen.set(name, at);
+        if (!seen.has(name) || seen.get(name).at < at) seen.set(name, { at, cwd: d.cwd || null });
       } catch {
         /* ignored */
       }
@@ -115,7 +115,7 @@ export function offlineAgents() {
     /* no registry */
   }
   return [...seen]
-    .sort((x, y) => y[1] - x[1])
-    .slice(0, 8)
-    .map(([name]) => ({ name, pseudo: pseudoOf(name) }));
+    .sort((x, y) => y[1].at - x[1].at)
+    .slice(0, 40)
+    .map(([name, { cwd }]) => ({ name, pseudo: pseudoOf(name), cwd }));
 }

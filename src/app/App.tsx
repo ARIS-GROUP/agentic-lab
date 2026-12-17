@@ -2,7 +2,7 @@ import { openUrlIn } from "../lib/ui-events";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { AgentView, Snapshot } from "../core/types";
+import type { AgentView, SessionInfo, Snapshot } from "../core/types";
 import { toAgentViews, loadOverrides, saveOverrides, type Identity, type Overrides } from "../core/agents";
 import { jobById, studioById } from "../core/studios";
 import { useContextFill, usePseudos } from "../core/pseudos";
@@ -62,10 +62,8 @@ export function App() {
   const ctxRef = useRef(ctxFill);
   ctxRef.current = ctxFill;
   useEffect(() => scene.current?.setContext(ctxFill), [ctxFill]);
-  // Disconnected agents (closed sessions known to the registry): shown asleep at the hotel.
-  const [offline, setOffline] = useState<{ name: string; pseudo: string }[]>([]);
-  const offlineRef = useRef(offline);
-  offlineRef.current = offline;
+  // Disconnected agents (closed sessions known to the registry): they stay at their desk, dimmed.
+  const [offline, setOffline] = useState<{ name: string; pseudo: string; cwd?: string | null }[]>([]);
   useEffect(() => {
     const load = () =>
       fetch("/__agenticlab/voice/offline")
@@ -76,7 +74,6 @@ export function App() {
     const id = setInterval(load, 30_000);
     return () => clearInterval(id);
   }, []);
-  useEffect(() => scene.current?.setOffline(offline), [offline]);
   const hist = useRef<History>({
     ts: 0,
     primed: false,
@@ -123,9 +120,8 @@ export function App() {
     scene.current = sc;
     sc.init(host.current).then(() => {
       if (scene.current !== sc) return;
-      sc.setAgents(agentsRef.current);
+      sc.setAgents(cityRef.current);
       sc.setContext(ctxRef.current);
-      sc.setOffline(offlineRef.current);
       sc.select(selectedRef.current);
     });
     return () => {
@@ -133,7 +129,32 @@ export function App() {
       if (scene.current === sc) scene.current = null;
     };
   }, [view]);
-  useEffect(() => scene.current?.setAgents(agents), [agents]);
+  // The city also seats the disconnected agents, so that nobody wanders outside.
+  const cityAgents = useMemo(() => {
+    const live = new Set(agents.map((a) => a.identity));
+    const gone = offline
+      .filter((o) => !live.has(o.name))
+      .map((o): SessionInfo => ({
+        sessionId: `offline:${o.name}`,
+        pid: 0,
+        name: o.name,
+        nameSource: "user",
+        agent: null,
+        cwd: o.cwd ?? null,
+        kind: null,
+        entrypoint: null,
+        status: null,
+        statusSince: null,
+        startedAt: null,
+        version: null,
+        identityVerified: false,
+        proc: null,
+      }));
+    return [...agents, ...toAgentViews(gone, overrides, pseudos)];
+  }, [agents, offline, overrides, pseudos]);
+  const cityRef = useRef(cityAgents);
+  cityRef.current = cityAgents;
+  useEffect(() => scene.current?.setAgents(cityAgents), [cityAgents]);
   useEffect(() => scene.current?.select(selected), [selected]);
   // Messages between agents (Claude Code hook): speech bubble in the city + a line in the log
   useHookMessages(agentsRef, hist, scene, setNow);

@@ -45,7 +45,7 @@ const STUDIO_LOTS: [number, number][] = [
 type Leisure = "park" | "cafe" | "court" | "hotel";
 
 // ── Agent life
-const ROAM = true; // agents idle for 10 minutes leave their desk and go to sleep at the hotel
+const ROAM = false; // true: agents idle for 10 minutes leave their desk and go to sleep at the hotel
 const LEAVE_AFTER_MS = 10 * 60_000; // after its last piece of work, an agent stays at its desk for 10 more minutes before leaving
 const WALK = 2.4; // tiles per second
 const RUN = 6.5; // back to the desk when work resumes
@@ -1788,7 +1788,8 @@ export class OfficeScene {
       }
     }
     for (const z of this.zones.values()) {
-      const mine = agents.filter((a) => a.studio === z.def.id);
+      // Disconnected agents sit at their desk too, but are not counted.
+      const mine = agents.filter((a) => a.studio === z.def.id && !a.sessionId.startsWith("offline:"));
       const busy = mine.filter((a) => a.status === "busy").length;
       const wait = mine.filter((a) => a.status === "waiting").length;
       if (busy === z.busy && wait === z.wait && mine.length === z.total) continue;
