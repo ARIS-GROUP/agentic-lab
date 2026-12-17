@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { offlineAgents, pseudos, setPseudo } from "./agents.mjs";
 import { chat } from "./chat.mjs";
-import { contentType, listeningStatus, servedFile } from "./listening.mjs";
+import { contentType, listeningStatus, localImage, servedFile } from "./listening.mjs";
 import { readJournal, recordFeedback } from "./journal.mjs";
 import { relaySend } from "./claude.mjs";
 import { CFG_STUDIOS, CONFIG, DIRECTOR, FEED_DIR, MEM, TASKS_MD, VOICE_DIR, PORT } from "./config.mjs";
@@ -241,6 +241,15 @@ export async function handleRequest(req, res) {
   const url = new URL(req.url, "http://localhost");
   try {
     // Models and WebAssembly runtime of the listening engine: /model/<name> and /ort/<file>.
+    // Images named in the activity feed, shown as thumbnails and in the viewer.
+    if (url.pathname === "/image") {
+      const img = localImage(url.searchParams.get("path"));
+      if (!img) return send(res, 404, { error: "Inconnu" });
+      res.statusCode = 200;
+      res.setHeader("Content-Type", img.type);
+      res.setHeader("Cache-Control", "max-age=60");
+      return fs.createReadStream(img.file).pipe(res);
+    }
     const asset = /^\/(model|ort)\/(.+)$/.exec(url.pathname);
     if (asset) {
       const file = servedFile(asset[1], asset[2]);

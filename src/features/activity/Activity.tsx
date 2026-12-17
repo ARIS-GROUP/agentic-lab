@@ -5,6 +5,8 @@ import type { AgentView } from "../../core/types";
 import { ALL_STUDIOS, hexCss, studioById } from "../../core/studios";
 import { defaultPseudo, pseudoOf, type Pseudos } from "../../core/pseudos";
 import { Rich } from "../../components/Rich";
+import { ImageStrip, ImageViewer } from "../../components/ImageViewer";
+import { imagePaths } from "../../lib/images";
 
 const API = "/__agenticlab/voice";
 
@@ -52,6 +54,7 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
   const [who, setWho] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<{ paths: string[]; start: number } | null>(null);
   const [paused, setPaused] = useState<Item[] | null>(null);
   const [digest, setDigest] = useState<{ busy: boolean; text: string | null }>({ busy: false, text: null });
 
@@ -232,6 +235,7 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
         {rows.map(({ it, by }) => {
           const c = CAT[it.cat] ?? CAT.session;
           const more = !!it.body && it.body.trim() !== it.title.trim();
+          const images = imagePaths(`${it.title}\n${it.body}`);
           return (
             <li
               key={it.id}
@@ -252,6 +256,9 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
                 <span className="act-cat">{c.label.replace(/s$/, "")}</span>
                 <span className="act-what">{it.summary ?? clean(it, it.title)}</span>
               </button>
+              {images.length > 0 && (
+                <ImageStrip paths={images} onOpen={(start) => setViewer({ paths: images, start })} />
+              )}
               {open === it.id && more && (
                 <div className="act-body">{it.cat === "commande" ? <pre>{it.body}</pre> : <Rich text={it.body} />}</div>
               )}
@@ -259,6 +266,7 @@ export function Activity({ agents, pseudos }: { agents: AgentView[]; pseudos: Ps
           );
         })}
       </ol>
+      {viewer && <ImageViewer paths={viewer.paths} start={viewer.start} onClose={() => setViewer(null)} />}
       {!rows.length && (
         <p className="empty">
           {source.length

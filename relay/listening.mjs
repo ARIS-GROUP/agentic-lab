@@ -35,3 +35,31 @@ export function servedFile(kind, name) {
 
 export const contentType = (file) =>
   file.endsWith(".wasm") ? "application/wasm" : file.endsWith(".mjs") ? "text/javascript" : "application/octet-stream";
+
+const IMAGE_TYPES = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".bmp": "image/bmp",
+};
+/** Largest image the relay serves to the window. */
+const MAX_IMAGE_BYTES = 60 * 1024 * 1024;
+
+/**
+ * A local image named in the activity feed: absolute path, image extension, existing regular file.
+ * Returns { file, type } or null. Nothing but image files can be read this way.
+ */
+export function localImage(raw) {
+  const file = path.resolve(String(raw ?? ""));
+  if (!raw || !path.isAbsolute(String(raw))) return null;
+  const type = IMAGE_TYPES[path.extname(file).toLowerCase()];
+  if (!type) return null;
+  try {
+    const st = fs.statSync(file);
+    return st.isFile() && st.size <= MAX_IMAGE_BYTES ? { file, type } : null;
+  } catch {
+    return null;
+  }
+}
