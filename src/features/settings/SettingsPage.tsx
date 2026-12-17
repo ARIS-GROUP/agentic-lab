@@ -30,6 +30,7 @@ const PAGES: { id: Page; label: string; icon: IconDefinition }[] = [
 ];
 const PAGE_KEY = "agenticlab.settings.page.v1";
 const WAKE_KEY = "agenticlab.wake.v1";
+const CONVERSE_KEY = "agenticlab.converse.v1";
 
 export function SettingsPage({
   widgets,
@@ -239,6 +240,11 @@ function MicPage({ micMuted, onToggleMic }: { micMuted: boolean; onToggleMic: ()
     localStorage.setItem(WAKE_KEY, wake ? "0" : "1");
     setWake(!wake);
   };
+  const [converse, setConverse] = useState(() => localStorage.getItem(CONVERSE_KEY) !== "0");
+  const toggleConverse = () => {
+    localStorage.setItem(CONVERSE_KEY, converse ? "0" : "1");
+    setConverse(!converse);
+  };
   return (
     <>
       <Group>
@@ -250,6 +256,12 @@ function MicPage({ micMuted, onToggleMic }: { micMuted: boolean; onToggleMic: ()
           subtitle="Aris écoute en continu et démarre quand il entend son nom. Pris en compte au prochain lancement."
         >
           <Switch on={wake} onChange={toggleWake} label="Mot d'éveil" />
+        </Row>
+        <Row
+          title="Conversation continue"
+          subtitle="Après chaque réponse, Aris t'écoute encore quelques secondes : tu enchaînes sans redire « Hey Aris »"
+        >
+          <Switch on={converse} onChange={toggleConverse} label="Conversation continue" />
         </Row>
       </Group>
       <MicAccess />

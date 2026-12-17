@@ -10,6 +10,8 @@ export const push = {
   context: () => {},
   /** Every chosen pseudo: session name → pseudo. */
   pseudos: () => {},
+  /** A spoken step of Aris while he answers: { text }. */
+  step: () => {},
 };
 
 /** Connects the channels to a Vite dev server. */
@@ -19,4 +21,5 @@ export function connect(server) {
   push.feed = to("agenticlab:feed");
   push.context = to("agenticlab:context");
   push.pseudos = to("agenticlab:pseudos");
+  push.step = to("agenticlab:aris-step");
 }

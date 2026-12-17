@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { CFG_STUDIOS, CHAT_MODEL, CONVERSATIONS_DIR, DIRECTOR, KEEP, OLLAMA, today } from "./config.mjs";
 import { searchDocs, STUDIO_WORDS } from "./docs.mjs";
+import { push } from "./events.mjs";
 import { feed } from "./feed.mjs";
 import { shortSpoken } from "./llm.mjs";
 import {
@@ -47,6 +48,11 @@ const TONE = {
   curieux: "[curious]",
   complice: "[mischievously]",
 };
+
+/** Says aloud what Aris is doing while he answers ("je cherche sur internet"). Silent in test runs. */
+function step({ dry, tr }, fr, en) {
+  if (!dry) push.step({ text: tr(fr, en) });
+}
 
 function logAris(you, aris) {
   if (dryRun) return;
@@ -241,7 +247,8 @@ function repeatLast({ said, tr }) {
 }
 
 /** "What did <agent> say?": the agent's latest reply, shown in full and summarized aloud. */
-async function lastReplyOf({ said, tr, roster, named, reply }) {
+async function lastReplyOf(turn) {
+  const { said, tr, roster, named, reply } = turn;
   if (
     !named.size ||
     !/(qu['’ ]?a dit|qu['’ ]?est[- ]ce qu['’ ]?a dit|qu['’ ]?a repondu|a dit quoi|derniere reponse|dernier message|what did .{1,40} say|latest (reply|answer)|last (reply|answer))/.test(
@@ -260,6 +267,7 @@ async function lastReplyOf({ said, tr, roster, named, reply }) {
       {},
       "desole",
     );
+  step(turn, `Je regarde ce qu'a dit ${ag.pseudo}.`, `Checking what ${ag.pseudo} said.`);
   const short = await shortSpoken(said, last.body || last.title);
   const speech = `${ag.pseudo} ${tr("a dit", "said")} : ${short}`;
   logAris(said, speech);
@@ -355,7 +363,8 @@ function directOrder(turn) {
  * Web search: asked for explicitly ("search the web for…") or a news question.
  * Returns { web } (null when no search was needed) or { response } when the turn ends here.
  */
-async function webLookup({ said, tr, dry, prevUser, reply }) {
+async function webLookup(turn) {
+  const { said, tr, dry, prevUser, reply } = turn;
   const q = ` ${norm(said).replace(/['’-]/g, " ")} `;
   const explicit =
     / (internet|sur le web|le web|sur le net|google|en ligne|search the web|search online|on the internet|on the web|look up) /.test(
@@ -389,6 +398,7 @@ async function webLookup({ said, tr, dry, prevUser, reply }) {
     .replace(/^[ ,:]+|[ ,:?.!]+$/g, "");
   if (query.split(" ").length < 2 && prevUser) query = prevUser; // a bare "search the web": the question before
   let web;
+  step(turn, news ? "Je regarde les dernières nouvelles." : "Je cherche sur internet.", "Searching the web.");
   try {
     web = dry ? [] : await webSearch(query, news);
   } catch (e) {
@@ -469,6 +479,7 @@ async function askModel(turn, web) {
   // The model asks for a web search when the answer needs fresh or outside data: run it, then answer with it.
   if (out.action === "chercher" && !web && !turn.searched && searchKey() && !turn.dry) {
     turn.searched = true;
+    step(turn, "Je vérifie sur internet.", "Checking online.");
     try {
       const found = await webSearch(String(out.message || said).slice(0, 300), false);
       if (found?.length) return askModel(turn, found);
@@ -549,9 +560,11 @@ function musicTaste() {
 }
 
 /** Finds a video or a music on YouTube and has the window play it. */
-async function play({ tr, dry, en, reply }, { query, kind }) {
+async function play(turn, { query, kind }) {
+  const { tr, dry, en, reply } = turn;
   const q = query || musicTaste() || (en ? "top hits" : "hits du moment");
   if (dry) return reply(tr(`Je lance « ${q} ».`, `Playing "${q}".`));
+  step(turn, "Je cherche sur YouTube.", "Looking on YouTube.");
   let videos;
   try {
     videos = await searchVideos(q, kind);
@@ -601,9 +614,11 @@ async function media(turn) {
 }
 
 /** Searches images and has the window show them, each one numbered. */
-async function showImages({ tr, dry, reply }, subject, count, noun) {
+async function showImages(turn, subject, count, noun) {
+  const { tr, dry, reply } = turn;
   const what = noun === "photo" ? tr("photos", "photos") : tr("images", "images");
   if (dry) return reply(tr(`Voici des ${what} de ${subject}.`, `Here are some ${what} of ${subject}.`));
+  step(turn, `Je cherche des ${what}.`, `Looking for ${what}.`);
   let items;
   try {
     items = await searchImages(subject, count + 3); // a few spares: some sites refuse to give their images

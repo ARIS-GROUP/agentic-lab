@@ -30,6 +30,10 @@ const API = "/__agenticlab/voice";
 const TURNS_KEY = "agenticlab.aris.turns.v1";
 /** "0" turns the wake word off; any other value (or none) leaves it on. */
 const WAKE_KEY = "agenticlab.wake.v1";
+/** "0": Aris goes back to the wake word after each answer instead of listening for a follow-up. */
+export const CONVERSE_KEY = "agenticlab.converse.v1";
+/** What Aris says when an answer takes a moment. */
+const HOLD_ON = ["Attends, je regarde.", "Je regarde ça.", "Une seconde, je vérifie."];
 const SPEAK_KEY = "agenticlab.speakwhen.v1";
 const TOLD_KEY = "agenticlab.told.v1";
 
@@ -191,25 +195,52 @@ export function ArisOrb({
     return audio.current;
   };
 
-  const sayAloud = async (what: string) => {
-    const spoken = what.replace(/@\[?([\w-]+)\]?/g, (_, h: string) => h.replace(/-/g, " "));
-    // Streamed playback: sound starts with the first bytes. The voice is the one configured for Aris (voix.json in Agentic Mem).
-    const a = new Audio(`${API}/speak?text=${encodeURIComponent(spoken.slice(0, 1400))}&n=${Date.now()}`);
-    player.current = a;
-    try {
-      // Aris's voice goes through an analyser: it drives the button animation while he speaks.
-      const c = ensureAudio(),
-        an = c.createAnalyser();
-      an.fftSize = 512;
-      c.createMediaElementSource(a).connect(an);
-      an.connect(c.destination);
-      outAn.current = an;
-    } catch {
-      /* without an analyser, the voice still plays */
-    }
-    a.onended = a.onerror = () => setPhase((p) => (p === "speaking" ? "idle" : p));
-    setPhase("speaking");
-    await a.play();
+  /** Plays one sentence of Aris; resolves when it ends, fails or is interrupted. */
+  const playAudio = (what: string) =>
+    new Promise<void>((resolve) => {
+      const spoken = what.replace(/@\[?([\w-]+)\]?/g, (_, h: string) => h.replace(/-/g, " "));
+      // Streamed playback: sound starts with the first bytes. The voice is the one configured for Aris (voix.json in Agentic Mem).
+      const a = new Audio(`${API}/speak?text=${encodeURIComponent(spoken.slice(0, 1400))}&n=${Date.now()}`);
+      player.current = a;
+      try {
+        // Aris's voice goes through an analyser: it drives the button animation while he speaks.
+        const c = ensureAudio(),
+          an = c.createAnalyser();
+        an.fftSize = 512;
+        c.createMediaElementSource(a).connect(an);
+        an.connect(c.destination);
+        outAn.current = an;
+      } catch {
+        /* without an analyser, the voice still plays */
+      }
+      a.onended = a.onerror = a.onpause = () => resolve();
+      a.play().catch(() => resolve());
+    });
+  // Everything Aris says goes through one queue: a step ("je cherche sur internet") never covers the answer.
+  const speech = useRef<Promise<void>>(Promise.resolve());
+
+  /** A short spoken step while Aris works ("attends, je regarde"). Skipped once he is no longer thinking. */
+  const sayStep = (what: string) => {
+    speech.current = speech.current.then(() => (live.current.phase === "thinking" ? playAudio(what) : undefined));
+  };
+
+  /**
+   * An answer. With `followUp`, Aris listens again right after it, without the wake word, so that the
+   * conversation goes on; a silence of a few seconds ends it.
+   */
+  const sayAloud = async (what: string, followUp = false) => {
+    speech.current = speech.current.then(async () => {
+      setPhase("speaking");
+      await playAudio(what);
+      const l = listener.current;
+      const again = followUp && !!l && !live.current.micMuted && localStorage.getItem(CONVERSE_KEY) !== "0";
+      if (live.current.phase !== "speaking") return; // interrupted: the click already started listening
+      if (again && l) {
+        l.capture();
+        setPhase("listening");
+      } else setPhase("idle");
+    });
+    await speech.current;
   };
 
   /** The microphone feeds an analyser: it animates the button while the user speaks. */
@@ -326,6 +357,11 @@ export function ArisOrb({
       }
       push({ id, you, aris: null, error: null });
       setPhase("thinking");
+      // An answer that takes a moment: Aris says he is on it, unless a step of his work was already said.
+      stepSaid.current = false;
+      const hold = setTimeout(() => {
+        if (!stepSaid.current && live.current.phase === "thinking") sayStep(HOLD_ON[id % HOLD_ON.length]);
+      }, 1200);
       history.current.push({ role: "user", content: you });
       const L = live.current;
       const r2 = await fetch(`${API}/chat`, {
@@ -344,6 +380,7 @@ export function ArisOrb({
           })),
         }),
       });
+      clearTimeout(hold);
       const d2 = await r2.json();
       if (!r2.ok) throw new Error(d2.error ?? "le modèle local ne répond pas");
       history.current = [
@@ -367,7 +404,7 @@ export function ArisOrb({
         if (d2.media === "resume" || d2.media === "restart") onUi?.({ panel: "video", open: true });
         sendMediaCommand(d2.media as MediaCommand);
       }
-      await sayAloud(d2.speech ?? d2.text); // the spoken version carries the intonation; the chat keeps the plain text
+      await sayAloud(d2.speech ?? d2.text, true); // the spoken version carries the intonation; the chat keeps the plain text
     } catch (e) {
       setTurns((t) => (t.some((x) => x.id === id) ? t : [...t, { id, you: "…", aris: null, error: null }]));
       patch(id, { error: e instanceof Error ? e.message : String(e) });
@@ -421,6 +458,21 @@ export function ArisOrb({
     void ensureListener();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- created once; the factory reads live state through refs
   }, [micMuted]);
+
+  // Steps of Aris's work, pushed by the relay while he answers ("je cherche sur internet", "j'écris à Leader").
+  const stepSaid = useRef(false);
+  useEffect(() => {
+    const hot = import.meta.hot;
+    if (!hot) return;
+    const onStep = (d: { text?: string }) => {
+      if (!d?.text || live.current.phase !== "thinking") return;
+      stepSaid.current = true;
+      sayStep(d.text);
+    };
+    hot.on("agenticlab:aris-step", onStep);
+    return () => hot.off("agenticlab:aris-step", onStep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sayStep reads live state through refs
+  }, []);
 
   // While Aris transcribes, thinks or speaks, the wake word is ignored (it would hear itself).
   useEffect(() => {
