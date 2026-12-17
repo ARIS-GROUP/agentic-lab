@@ -463,6 +463,8 @@
 
 .eq {
   --eq: #4c9dff;
+  min-width: 0;
+  overflow: hidden;
   display: grid;
   grid-template-columns: repeat(20, 1fr);
   gap: 2px;
@@ -490,11 +492,16 @@
   box-shadow: 0 0 5px color-mix(in srgb, var(--eq) 55%, transparent);
 }
 
+.eq.dots {
+  grid-template-columns: repeat(12, 1fr);
+}
+
 .eq.dots i {
   justify-self: center;
   align-self: center;
-  width: 6px;
-  height: 6px;
+  width: min(6px, 100%);
+  aspect-ratio: 1;
+  height: auto;
   border-radius: 50%;
 }
 

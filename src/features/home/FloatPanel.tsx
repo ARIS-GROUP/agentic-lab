@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Box = { x: number; y: number };
 type Size = { w: number; h: number };
@@ -44,6 +44,30 @@ export function FloatPanel({
   const [size, setSize] = useState<Size | null>(() => load<Size>(sizeKey));
   const [full, setFull] = useState(false);
   const box = useRef<HTMLElement>(null);
+
+  // A panel always stays inside the window: when it opens, and whenever the window gets smaller,
+  // it moves back in and, if it still does not fit, shrinks (a smaller screen, a remembered place).
+  useEffect(() => {
+    const el = box.current,
+      parent = el?.offsetParent as HTMLElement | null;
+    if (!el || !parent || !open || full) return;
+    const fit = () => {
+      // The bottom strip belongs to the tool dock: panels never cover it.
+      const W = parent.clientWidth,
+        H = parent.clientHeight - 88,
+        m = 8;
+      const w = Math.min(el.offsetWidth, W - 2 * m),
+        h = Math.min(el.offsetHeight, H - 2 * m);
+      const x = Math.max(m, Math.min(el.offsetLeft, W - w - m)),
+        y = Math.max(m, Math.min(el.offsetTop, H - h - m));
+      if (w < el.offsetWidth || h < el.offsetHeight) setSize({ w: Math.max(MIN_W, w), h: Math.max(MIN_H, h) });
+      if (x !== el.offsetLeft || y !== el.offsetTop) setPos({ x, y });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(parent);
+    return () => ro.disconnect();
+  }, [open, full]);
 
   /** Follows the pointer until it is released; `step` gets the distance moved. */
   const follow = (e: React.PointerEvent, step: (dx: number, dy: number) => void, done: () => void) => {

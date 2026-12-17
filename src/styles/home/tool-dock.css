@@ -3,8 +3,8 @@
 .tooldock {
   position: absolute;
   left: 50%;
-  bottom: 64px;
-  z-index: 6;
+  bottom: 16px;
+  z-index: 30; /* always above the panels and the settings */
   display: flex;
   align-items: flex-end;
   gap: 8px;

@@ -300,6 +300,7 @@ export function SystemWidgets({
 }
 
 const SEGMENTS = 20;
+const DOTS = 12;
 
 /**
  * One reading as a line, all lines alike: its name, a level meter that fills in blue as the value goes up
@@ -319,13 +320,14 @@ function EqRow({
   dots?: boolean;
 }) {
   const p = Math.max(0, Math.min(100, pct));
-  const lit = Math.round((p / 100) * SEGMENTS);
+  const segs = dots ? DOTS : SEGMENTS;
+  const lit = Math.round((p / 100) * segs);
   const level = p > 90 ? "hot" : p > 75 ? "warm" : "ok";
   return (
     <li className="eq-row" title={tip ? `${label} : ${value}, ${tip}` : `${label} : ${value}`}>
       <span className="eq-label">{label}</span>
       <span className={`eq ${dots ? "dots" : ""}`} data-level={level} aria-hidden>
-        {Array.from({ length: SEGMENTS }, (_, i) => (
+        {Array.from({ length: segs }, (_, i) => (
           <i key={i} className={i < lit ? "on" : ""} />
         ))}
       </span>

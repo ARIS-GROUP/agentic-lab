@@ -14,11 +14,11 @@ import { VoicePicker } from "../features/voice/VoicePicker";
 
 /**
  * Scale of the home view: widgets, panels, texts and dock grow on a large screen and shrink on a small one,
- * so that everything fits without scrolling. Reference: a 1600 x 950 work area.
+ * so that everything fits without scrolling. Reference: a 1920 x 1080 window.
  */
 function useUiScale() {
   const calc = () =>
-    Math.max(0.72, Math.min(1.35, Math.min(window.innerWidth / 1600, (window.innerHeight - 60) / 950)));
+    Math.max(0.72, Math.min(1.35, Math.min(window.innerWidth / 1920, (window.innerHeight - 60) / 1020)));
   const [scale, setScale] = useState(calc);
   useEffect(() => {
     const onResize = () => setScale(calc());
