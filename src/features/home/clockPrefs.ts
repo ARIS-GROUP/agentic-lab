@@ -40,8 +40,13 @@ export function useClockPrefs(): ClockPrefs {
   const [prefs, setPrefs] = useState(readClockPrefs);
   useEffect(() => {
     const update = () => setPrefs(readClockPrefs());
+    const fromOther = (e: StorageEvent) => e.key === KEY && update(); // the settings window
     window.addEventListener(EVENT, update);
-    return () => window.removeEventListener(EVENT, update);
+    window.addEventListener("storage", fromOther);
+    return () => {
+      window.removeEventListener(EVENT, update);
+      window.removeEventListener("storage", fromOther);
+    };
   }, []);
   return prefs;
 }

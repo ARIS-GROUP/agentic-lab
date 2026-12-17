@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DEFAULT_PANELS, DEFAULT_WIDGETS, PANELS_KEY, WIDGETS_KEY, type Tool, type Widget } from "./prefs";
 
 /** Home tools opened from the dock and home widgets: each one remembers whether it is shown. */
@@ -23,6 +23,19 @@ export function useHomePanels() {
       return DEFAULT_WIDGETS;
     }
   });
+  // The settings window may switch widgets on or off: follow it.
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key !== WIDGETS_KEY) return;
+      try {
+        setWidgets({ ...DEFAULT_WIDGETS, ...(JSON.parse(e.newValue ?? "{}") as Partial<Record<Widget, boolean>>) });
+      } catch {
+        /* unreadable: keep the current widgets */
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
   const toggleWidget = (id: Widget) =>
     setWidgets((w) => {
       const next = { ...w, [id]: !w[id] };

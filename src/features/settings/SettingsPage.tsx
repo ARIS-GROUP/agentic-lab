@@ -7,25 +7,25 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCircleInfo,
   faHouse,
-  faKeyboard,
   faMicrophone,
   faScrewdriverWrench,
+  faUpRightFromSquare,
   faWaveSquare,
 } from "@fortawesome/free-solid-svg-icons";
 import type { Widget } from "../home/prefs";
 import { FloatPanel } from "../home/FloatPanel";
 import { CLOCK_FONTS, saveClockPrefs, useClockPrefs, type ClockPrefs } from "../home/clockPrefs";
+import { saveMachinePrefs, useMachinePrefs } from "../home/machinePrefs";
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
 
-export type SettingsPageId = "home" | "voice" | "tools" | "mic" | "keys" | "about";
+export type SettingsPageId = "home" | "voice" | "tools" | "mic" | "about";
 type Page = SettingsPageId;
 const PAGES: { id: Page; label: string; icon: IconDefinition }[] = [
   { id: "home", label: "Accueil", icon: faHouse },
   { id: "voice", label: "Voix d'Aris", icon: faWaveSquare },
   { id: "tools", label: "Outils de la voix", icon: faScrewdriverWrench },
   { id: "mic", label: "Micro et écoute", icon: faMicrophone },
-  { id: "keys", label: "Raccourcis", icon: faKeyboard },
   { id: "about", label: "À propos", icon: faCircleInfo },
 ];
 const PAGE_KEY = "agenticlab.settings.page.v1";
@@ -39,6 +39,8 @@ export function SettingsPage({
   onToggleMic,
   voiceTools,
   start,
+  windowed = false,
+  onDetach,
   onClose,
 }: {
   widgets: Record<Widget, boolean>;
@@ -49,6 +51,10 @@ export function SettingsPage({
   voiceTools: React.ReactNode;
   /** Page to open on; the last one seen otherwise. */
   start?: Page | null;
+  /** In a window of its own (no floating panel around it). */
+  windowed?: boolean;
+  /** Takes the settings out of the app's window, into a window of their own. */
+  onDetach?: (page: Page) => void;
   onClose: () => void;
 }) {
   const [page, setPage] = useState<Page>(() => start || (localStorage.getItem(PAGE_KEY) as Page | null) || "home");
@@ -63,12 +69,28 @@ export function SettingsPage({
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
-  const title = PAGES.find((p) => p.id === page)?.label ?? "";
+  // Search across every setting: the matches replace the page until the query is cleared.
+  const [query, setQuery] = useState("");
+  const found = searchSettings(query);
   return (
-    <FloatPanel id="settings" title="Réglages" open onClose={onClose} className="float-settings">
+    <SettingsFrame windowed={windowed} onClose={onClose} onDetach={onDetach && (() => onDetach(page))}>
       <div className="settings-page">
         <nav className="settings-nav" aria-label="Catégories">
           <div className="settings-nav-h">Réglages</div>
+          <input
+            className="settings-search"
+            type="search"
+            placeholder="Rechercher un réglage"
+            aria-label="Rechercher un réglage"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && found[0]) {
+                go(found[0].page);
+                setQuery("");
+              }
+            }}
+          />
           {PAGES.map((p) => (
             <button
               key={p.id}
@@ -82,19 +104,65 @@ export function SettingsPage({
           ))}
         </nav>
         <div className="settings-main">
-          <header className="settings-head">
-            <h2>{title}</h2>
-          </header>
           <div className="settings-content">
-            {page === "home" && <HomePage widgets={widgets} onToggleWidget={onToggleWidget} />}
-            {page === "voice" && <VoicePage onOpenVoice={() => go("tools")} />}
-            {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
-            {page === "mic" && <MicPage micMuted={micMuted} onToggleMic={onToggleMic} />}
-            {page === "keys" && <KeysPage />}
-            {page === "about" && <AboutPage />}
+            {query.trim() ? (
+              <SearchResults
+                found={found}
+                onPick={(p) => {
+                  go(p);
+                  setQuery("");
+                }}
+              />
+            ) : (
+              <>
+                {page === "home" && <HomePage widgets={widgets} onToggleWidget={onToggleWidget} />}
+                {page === "voice" && <VoicePage onOpenVoice={() => go("tools")} />}
+                {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
+                {page === "mic" && <MicPage micMuted={micMuted} onToggleMic={onToggleMic} />}
+                {page === "about" && <AboutPage />}
+              </>
+            )}
           </div>
         </div>
       </div>
+    </SettingsFrame>
+  );
+}
+
+/** Around the settings: a floating panel of the app window, or nothing in a window of their own. */
+function SettingsFrame({
+  windowed,
+  onClose,
+  onDetach,
+  children,
+}: {
+  windowed: boolean;
+  onClose: () => void;
+  onDetach?: () => void;
+  children: React.ReactNode;
+}) {
+  if (windowed) return <>{children}</>;
+  return (
+    <FloatPanel
+      id="settings"
+      title="Réglages"
+      open
+      onClose={onClose}
+      className="float-settings"
+      actions={
+        onDetach && (
+          <button
+            className="float-panel-x"
+            onClick={onDetach}
+            aria-label="Sortir les réglages dans leur propre fenêtre"
+            title="Sortir dans une fenêtre (pour un autre écran)"
+          >
+            <FontAwesomeIcon icon={faUpRightFromSquare} />
+          </button>
+        )
+      }
+    >
+      {children}
     </FloatPanel>
   );
 }
@@ -150,6 +218,7 @@ function HomePage({
         </Row>
       </Group>
       <ClockGroup />
+      <MachineGroup />
       <Group title="Panneaux">
         <Row title="Position des panneaux" subtitle="Remet chaque panneau déplacé à sa place d'origine">
           <button className="pref-button" onClick={resetPanels}>
@@ -158,6 +227,25 @@ function HomePage({
         </Row>
       </Group>
     </>
+  );
+}
+
+/** The machine widget: which parts it shows. */
+function MachineGroup() {
+  const prefs = useMachinePrefs();
+  return (
+    <Group title="Widget Machine" hint="Le processeur et la mémoire sont toujours affichés.">
+      <Row title="Carte graphique" subtitle="Charge, mémoire vidéo, température et puissance">
+        <Switch
+          on={prefs.gpu}
+          onChange={() => saveMachinePrefs({ ...prefs, gpu: !prefs.gpu })}
+          label="Carte graphique"
+        />
+      </Row>
+      <Row title="Disques" subtitle="Place occupée sur chaque disque">
+        <Switch on={prefs.disks} onChange={() => saveMachinePrefs({ ...prefs, disks: !prefs.disks })} label="Disques" />
+      </Row>
+    </Group>
   );
 }
 
@@ -354,21 +442,61 @@ function MicAccess() {
   );
 }
 
-const KEYS: [string, string][] = [
-  ["Espace", "Parler à Aris, puis envoyer"],
-  ["Échap", "Fermer une fenêtre, les réglages ou la visionneuse"],
-  ["Molette", "Zoomer dans la ville ou dans une image"],
-  ["Glisser", "Déplacer la ville, un panneau ou une image"],
-  ["← →", "Image précédente ou suivante dans la visionneuse"],
+/** Every setting, by page, with the words someone may type to find it. */
+const SETTINGS_INDEX: { page: Page; title: string; words: string }[] = [
+  { page: "home", title: "Widgets Campus et Machine", words: "accueil widget campus machine afficher" },
+  { page: "home", title: "Horloge : style numérique ou analogique", words: "heure horloge cadran aiguilles" },
+  { page: "home", title: "Police de l'heure : Apple, Néon, Digital, Élégant", words: "heure police style neon apple" },
+  { page: "home", title: "Format 12 heures, secondes, date", words: "heure am pm secondes date" },
+  { page: "home", title: "Widget Machine : carte graphique, disques", words: "gpu disque processeur memoire" },
+  { page: "home", title: "Position des panneaux", words: "replacer panneaux fenetres position" },
+  { page: "voice", title: "Voix d'Aris : choisir une voix", words: "voix homme femme elevenlabs parler" },
+  {
+    page: "tools",
+    title: "Outils de la voix : moteurs, essais, modèle local",
+    words: "whisper ollama test diagnostic moteur",
+  },
+  { page: "mic", title: "Micro : couper ou rétablir", words: "micro muet couper" },
+  { page: "mic", title: "Mot d'éveil « Hey Aris »", words: "eveil hey aris ecoute" },
+  { page: "mic", title: "Conversation continue", words: "conversation ecoute suite enchainer" },
+  {
+    page: "mic",
+    title: "Autorisations du micro (app et Windows)",
+    words: "autorisation permission windows confidentialite",
+  },
+  { page: "about", title: "À propos : version, licence, moteurs", words: "version licence mit mise a jour github" },
 ];
 
-function KeysPage() {
+const fold = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** Settings whose title or words contain every word of the query. */
+function searchSettings(query: string) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return SETTINGS_INDEX.filter((it) => {
+    const hay = fold(`${it.title} ${it.words} ${PAGES.find((p) => p.id === it.page)?.label ?? ""}`);
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+function SearchResults({ found, onPick }: { found: typeof SETTINGS_INDEX; onPick: (p: Page) => void }) {
+  if (!found.length) return <p className="pref-hint">Aucun réglage ne correspond.</p>;
   return (
     <Group>
-      {KEYS.map(([k, what]) => (
-        <Row key={k} title={what}>
-          <kbd className="pref-kbd">{k}</kbd>
-        </Row>
+      {found.map((it) => (
+        <button key={it.title} className="pref-row pref-result" onClick={() => onPick(it.page)}>
+          <span className="pref-text">
+            {it.title}
+            <small>{PAGES.find((p) => p.id === it.page)?.label}</small>
+          </span>
+          <span className="pref-go" aria-hidden>
+            ›
+          </span>
+        </button>
       ))}
     </Group>
   );
@@ -376,7 +504,12 @@ function KeysPage() {
 
 function AboutPage() {
   const [engines, setEngines] = useState<Record<string, unknown> | null>(null);
+  const [version, setVersion] = useState<{ current: string; latest: string | null } | null>(null);
   useEffect(() => {
+    void fetch("/__agenticlab/voice/version")
+      .then((r) => r.json())
+      .then(setVersion)
+      .catch(() => {});
     void fetch("/__agenticlab/voice/status")
       .then((r) => r.json())
       .then(setEngines)
@@ -397,14 +530,21 @@ function AboutPage() {
   return (
     <>
       <div className="about-card">
-        <svg viewBox="0 0 200 200" className="about-mark" aria-hidden>
-          <circle cx="100" cy="100" r="74" className="core-ring core-ring-outer" />
-          <circle cx="100" cy="100" r="46" className="core-ring core-ring-inner" />
-          <circle cx="100" cy="100" r="22" className="core-heart" />
-        </svg>
         <div className="about-name">AgenticLab</div>
-        <div className="pref-hint">Version 0.1.0 · Licence MIT · Logiciel libre</div>
+        <p className="about-text">
+          Un campus vivant pour tes sessions Claude Code : chaque session est un agent à son bureau, rangé dans son lab.
+          Aris, l'assistant vocal local, te dit ce qu'ils font et leur transmet tes demandes.
+        </p>
       </div>
+      <Group title="Application">
+        <Row title="Version" subtitle={version ? `Dernière publiée : ${version.latest ?? "inconnue"}` : undefined}>
+          <span className="mono">{version?.current ?? "-"}</span>
+        </Row>
+        <Row title="Licence" subtitle="Logiciel libre : utilisation, modification et partage permis">
+          <span>MIT</span>
+        </Row>
+        <Row title="Fonctionne en local" subtitle="Reconnaissance vocale et modèle de langue sur cette machine" />
+      </Group>
       <Group title="Moteurs">
         <Row title="Reconnaissance vocale" subtitle="whisper.cpp">
           {state(e.whisper?.running, "En marche", "Arrêtée")}

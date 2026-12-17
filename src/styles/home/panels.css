@@ -285,3 +285,9 @@
   text-align: center;
   color: var(--a-muted);
 }
+
+/* The close button of every floating panel turns red on hover. */
+.float-panel-x.close:hover {
+  background: var(--a-danger);
+  color: #fff;
+}

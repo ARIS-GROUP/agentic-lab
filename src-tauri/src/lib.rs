@@ -37,6 +37,31 @@ fn open_web(app: AppHandle, url: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Opens the settings in a window of their own (to put on another screen), on a given page.
+/// Same app, same storage: the main window follows every change.
+#[tauri::command]
+fn open_settings(app: AppHandle, page: Option<String>) -> Result<(), String> {
+    let page: String = page
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect();
+    if let Some(w) = app.get_webview_window("settings") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        return w.set_focus().map_err(|e| e.to_string());
+    }
+    let url = format!("index.html?window=settings&page={page}");
+    tauri::WebviewWindowBuilder::new(&app, "settings", tauri::WebviewUrl::App(url.into()))
+        .title("AgenticLab : réglages")
+        .inner_size(980.0, 700.0)
+        .min_inner_size(640.0, 420.0)
+        .theme(Some(tauri::Theme::Dark))
+        .build()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn set_always_on_top(app: AppHandle, value: bool) -> Result<(), String> {
     let w = app.get_webview_window("main").ok_or("no window")?;
@@ -71,6 +96,7 @@ pub fn run() {
             get_snapshot,
             set_always_on_top,
             open_web,
+            open_settings,
             mic::mic_auto,
             mic::set_mic_auto,
             mic::mic_windows_status,

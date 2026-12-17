@@ -2,11 +2,21 @@
 import "pixi.js/unsafe-eval";
 import ReactDOM from "react-dom/client";
 import { App } from "./app/App";
+import { SettingsWindow } from "./app/SettingsWindow";
+import type { SettingsPageId } from "./features/settings/SettingsPage";
 import { loadAppConfig } from "./core/config";
 import "./styles/index.css";
 
 // Studios, director name and brand come from the local configuration: load it before the first render.
-void loadAppConfig().finally(() => ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(<App />));
+// The settings window (index.html?window=settings) shows only the settings.
+const params = new URLSearchParams(location.search);
+const root = () =>
+  params.get("window") === "settings" ? (
+    <SettingsWindow start={(params.get("page") as SettingsPageId | null) ?? null} />
+  ) : (
+    <App />
+  );
+void loadAppConfig().finally(() => ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(root()));
 
 // Every window error is reported to the local relay, which writes it to a log.
 const report = (what: string) =>

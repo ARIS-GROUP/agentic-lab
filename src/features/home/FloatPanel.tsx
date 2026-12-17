@@ -24,6 +24,7 @@ export function FloatPanel({
   open,
   onClose,
   className = "",
+  actions,
   children,
 }: {
   id: string;
@@ -31,6 +32,8 @@ export function FloatPanel({
   open: boolean;
   onClose: () => void;
   className?: string;
+  /** Extra buttons in the header, left of the size and close buttons. */
+  actions?: React.ReactNode;
   /** Kept for older callers: every panel can be resized now. */
   resizable?: boolean;
   children: React.ReactNode;
@@ -120,6 +123,7 @@ export function FloatPanel({
       <header className="float-panel-h" onPointerDown={drag} onDoubleClick={() => setFull((f) => !f)}>
         <span className="float-panel-title">{title}</span>
         <span className="float-panel-actions">
+          {actions}
           <button
             className="float-panel-x"
             onClick={() => setFull((f) => !f)}
@@ -138,7 +142,7 @@ export function FloatPanel({
               {full ? <path d="M4.5 1.5v3h-3M7.5 10.5v-3h3" /> : <path d="M1.5 4.5v-3h3M10.5 7.5v3h-3" />}
             </svg>
           </button>
-          <button className="float-panel-x" onClick={onClose} aria-label={`Fermer ${title}`} title="Fermer">
+          <button className="float-panel-x close" onClick={onClose} aria-label={`Fermer ${title}`} title="Fermer">
             <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.5" aria-hidden>
               <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
             </svg>

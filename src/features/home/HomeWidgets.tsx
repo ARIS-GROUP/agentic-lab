@@ -7,6 +7,7 @@ import type { History } from "../../core/history";
 import { TASK_LABEL, type Task } from "../tasks/Tasks";
 import { useEffect, useState } from "react";
 import { useClockPrefs, type ClockPrefs } from "./clockPrefs";
+import { useMachinePrefs } from "./machinePrefs";
 
 const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
@@ -191,18 +192,9 @@ interface MachineDetails {
   uptime: number;
 }
 
-const HISTORY = 18;
-const push = (arr: number[], v: number) => [...arr.slice(-(HISTORY - 1)), v];
-
 /** Detailed readings of the machine (graphics card, drives, uptime), asked to the relay every 2 seconds. */
 function useMachine() {
   const [m, setM] = useState<MachineDetails | null>(null);
-  const [hist, setHist] = useState<{ gpu: number[]; vram: number[]; temp: number[]; power: number[] }>({
-    gpu: [],
-    vram: [],
-    temp: [],
-    power: [],
-  });
   useEffect(() => {
     let alive = true;
     const tick = () =>
@@ -211,14 +203,6 @@ function useMachine() {
         .then((d: MachineDetails | null) => {
           if (!alive || !d) return;
           setM(d);
-          const g = d.gpu;
-          if (g)
-            setHist((h) => ({
-              gpu: push(h.gpu, g.util),
-              vram: push(h.vram, g.memTotal ? (g.memUsed / g.memTotal) * 100 : 0),
-              temp: push(h.temp, g.temp),
-              power: push(h.power, Math.min(100, g.power / 3)),
-            }));
         })
         .catch(() => {});
     tick();
@@ -228,7 +212,7 @@ function useMachine() {
       clearInterval(id);
     };
   }, []);
-  return { m, hist };
+  return m;
 }
 
 const uptimeText = (sec: number) => {
@@ -241,7 +225,7 @@ const uptimeText = (sec: number) => {
 export function SystemWidgets({
   now,
   sys,
-  hist: h,
+  hist: _hist,
   memPct,
 }: {
   now: number;
@@ -250,7 +234,8 @@ export function SystemWidgets({
   memPct: number;
 }) {
   const prefs = useClockPrefs();
-  const { m, hist } = useMachine();
+  const m = useMachine();
+  const show = useMachinePrefs();
   const cpu = sys?.cpuPct ?? 0;
   const g = m?.gpu;
   return (
@@ -262,46 +247,47 @@ export function SystemWidgets({
           <span className="widget-live" aria-label="En direct" />
         </header>
         <ul className="eq-rows">
-          <EqRow
-            label="Processeur"
-            value={sys ? `${cpu.toFixed(0)} %` : "-"}
-            data={h.sysCpu.slice(-HISTORY)}
-            pct={cpu}
-          />
+          <EqRow label="Processeur" value={sys ? `${cpu.toFixed(0)} %` : "-"} pct={cpu} />
           <EqRow
             label="Mémoire"
             value={sys ? `${memPct.toFixed(0)} %` : "-"}
-            detail={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : ""}
-            data={h.sysMem.slice(-HISTORY)}
+            tip={sys ? `${fmtBytes(sys.memUsed)} / ${fmtBytes(sys.memTotal)}` : ""}
             pct={memPct}
           />
-          {g && (
+          {g && show.gpu && (
             <>
-              <EqRow label="Carte graphique" value={`${g.util} %`} data={hist.gpu} pct={g.util} />
+              <EqRow label="Carte graphique" value={`${g.util} %`} tip={g.name} pct={g.util} />
               <EqRow
                 label="Mémoire vidéo"
                 value={`${g.memTotal ? Math.round((g.memUsed / g.memTotal) * 100) : 0} %`}
-                detail={`${fmtBytes(g.memUsed)} / ${fmtBytes(g.memTotal)}`}
-                data={hist.vram}
+                tip={`${fmtBytes(g.memUsed)} / ${fmtBytes(g.memTotal)}`}
                 pct={g.memTotal ? (g.memUsed / g.memTotal) * 100 : 0}
               />
-              <EqRow label="Température GPU" value={`${Math.round(g.temp)} °C`} data={hist.temp} pct={g.temp} />
-              <EqRow label="Puissance GPU" value={`${Math.round(g.power)} W`} data={hist.power} pct={g.power / 3} />
+              <EqRow label="Temp. GPU" value={`${Math.round(g.temp)} °C`} pct={g.temp} />
+              <EqRow label="Puissance GPU" value={`${Math.round(g.power)} W`} pct={g.power / 3} />
             </>
           )}
-          {m?.disks.map((d) => {
-            const pct = d.total ? (d.used / d.total) * 100 : 0;
-            return (
-              <EqRow
-                key={d.name}
-                label={`Disque ${d.name}`}
-                value={`${Math.round(pct)} %`}
-                detail={`${fmtBytes(d.total - d.used)} libres`}
-                pct={pct}
-              />
-            );
-          })}
         </ul>
+        {show.disks && !!m?.disks.length && (
+          <>
+            <div className="eq-group">Disques</div>
+            <ul className="eq-rows">
+              {m.disks.map((d) => {
+                const pct = d.total ? (d.used / d.total) * 100 : 0;
+                return (
+                  <EqRow
+                    key={d.name}
+                    dots
+                    label={d.name}
+                    value={`${Math.round(pct)} %`}
+                    tip={`${fmtBytes(d.total - d.used)} libres sur ${fmtBytes(d.total)}`}
+                    pct={pct}
+                  />
+                );
+              })}
+            </ul>
+          </>
+        )}
         <p className="widget-foot">
           <span>{m ? `Allumé depuis ${uptimeText(m.uptime)}` : "AgenticLab"}</span>
           <span className="mono">
@@ -313,41 +299,35 @@ export function SystemWidgets({
   );
 }
 
+const SEGMENTS = 20;
+
 /**
- * One reading as a line: its name, its value, and an inline equalizer. With a history, each bar is one
- * recent sample (the newest on the right); without one, the bars fill up to the value, like a level meter.
+ * One reading as a line, all lines alike: its name, a level meter that fills in blue as the value goes up
+ * (live, eased), and the value. `dots` draws the meter as a row of dots (the drives).
  */
 function EqRow({
   label,
   value,
-  detail,
-  data,
+  tip,
   pct,
+  dots = false,
 }: {
   label: string;
   value: string;
-  detail?: string;
-  data?: number[];
+  tip?: string;
   pct: number;
+  dots?: boolean;
 }) {
-  const level = (v: number) => (v > 90 ? "hot" : v > 75 ? "warm" : "ok");
-  const bars = data?.length
-    ? Array.from({ length: HISTORY }, (_, i) => data[data.length - HISTORY + i] ?? null)
-    : Array.from({ length: HISTORY }, (_, i) => (((i + 1) / HISTORY) * 100 <= pct + 100 / HISTORY / 2 ? 100 : null));
+  const p = Math.max(0, Math.min(100, pct));
+  const lit = Math.round((p / 100) * SEGMENTS);
+  const level = p > 90 ? "hot" : p > 75 ? "warm" : "ok";
   return (
-    <li className="eq-row" title={detail ? `${label} : ${value} (${detail})` : `${label} : ${value}`}>
-      <span className="eq-label">
-        {label}
-        {detail && <small>{detail}</small>}
-      </span>
-      <span className="eq" data-level={level(pct)} aria-hidden>
-        {bars.map((v, i) =>
-          v === null ? (
-            <i key={i} className="off" />
-          ) : (
-            <i key={i} style={{ height: `${Math.max(12, Math.min(100, data?.length ? v : 100))}%` }} />
-          ),
-        )}
+    <li className="eq-row" title={tip ? `${label} : ${value}, ${tip}` : `${label} : ${value}`}>
+      <span className="eq-label">{label}</span>
+      <span className={`eq ${dots ? "dots" : ""}`} data-level={level} aria-hidden>
+        {Array.from({ length: SEGMENTS }, (_, i) => (
+          <i key={i} className={i < lit ? "on" : ""} />
+        ))}
       </span>
       <span className="eq-value mono">{value}</span>
     </li>

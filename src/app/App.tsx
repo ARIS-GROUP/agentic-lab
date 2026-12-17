@@ -43,6 +43,14 @@ export function App() {
   const [onTop, setOnTop] = useState(false);
   const [micMuted, setMicMuted] = useState(() => localStorage.getItem(MIC_KEY) === "1");
   const toggleMic = () => setMicMuted((m) => (localStorage.setItem(MIC_KEY, m ? "0" : "1"), !m));
+  // The settings window (on another screen) writes the same storage: follow its microphone switch.
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key === MIC_KEY) setMicMuted(e.newValue === "1");
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
   // Home tools opened from the dock (each one remembers whether it is open).
   const { panels, togglePanel, setPanel, widgets, toggleWidget } = useHomePanels();
   const [view, setView] = useState<View>(() => {
@@ -319,6 +327,10 @@ export function App() {
             micMuted={micMuted}
             onToggleMic={toggleMic}
             voiceTools={<VoicePanel agents={agents} now={now} tasks={tasks} ctx={ctxFill} />}
+            onDetach={(page) => {
+              setPanel("settings", false);
+              invoke("open_settings", { page }).catch(() => {});
+            }}
             onClose={() => setPanel("settings", false)}
           />
         )}

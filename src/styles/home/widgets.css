@@ -424,48 +424,49 @@
   letter-spacing: -0.02em;
 }
 
-/* Machine: one line per part, each with its live equalizer. */
+/* Machine: one line per part, all alike: name, level meter, value. */
 .eq-rows {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+}
+
+.eq-group {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(var(--a-ink) / 0.06);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--a-muted);
 }
 
 .eq-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px 48px;
+  grid-template-columns: 104px minmax(0, 1fr) 46px;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  height: 14px;
 }
 
 .eq-label {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
   font-size: 12px;
-  line-height: 1.2;
   color: var(--a-text);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.eq-label small {
-  font-size: 10px;
-  color: var(--a-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .eq {
-  --eq: var(--a-accent);
-  display: flex;
-  align-items: flex-end;
-  gap: 1.5px;
-  height: 20px;
+  --eq: #4c9dff;
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 2px;
+  height: 10px;
 }
 
 .eq[data-level="warm"] {
@@ -477,20 +478,24 @@
 }
 
 .eq i {
-  flex: 1;
-  min-width: 0;
-  border-radius: 1px;
-  background: linear-gradient(0deg, color-mix(in srgb, var(--eq) 70%, transparent), var(--eq));
-  transition: height 0.5s ease;
+  border-radius: 1.5px;
+  background: rgb(255 255 255 / 0.16);
+  transition:
+    background-color 0.35s ease,
+    box-shadow 0.35s ease;
 }
 
-.eq i.off {
-  height: 12%;
-  background: rgb(var(--a-ink) / 0.08);
+.eq i.on {
+  background: var(--eq);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--eq) 55%, transparent);
 }
 
-.eq i:last-child:not(.off) {
-  box-shadow: 0 0 6px var(--eq);
+.eq.dots i {
+  justify-self: center;
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
 }
 
 .eq-value {
