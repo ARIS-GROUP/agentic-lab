@@ -51,11 +51,14 @@
   height: 40px;
   padding: 0 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 5px;
   background: transparent;
   color: var(--a-text);
-  font: inherit;
-  font-size: 13.5px;
+  font-family: "Orbitron", "Segoe UI", sans-serif;
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-align: left;
 }
 
@@ -343,23 +346,43 @@
   margin: 0 -8px;
 }
 
-/* Search across every setting, at the top of the categories. */
+/* Search across every setting, at the top of the categories, with its magnifier on the right. */
 .settings-search {
-  margin: 0 8px 10px;
-  height: 32px;
-  padding: 0 12px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 4px 8px 12px;
+}
+
+.settings-search input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 36px 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   outline: none;
   background: rgb(var(--a-ink) / 0.07);
   box-shadow: inset 0 0 0 1px rgb(var(--a-ink) / 0.06);
   color: var(--a-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
-.settings-search:focus {
+.settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.settings-search input:focus {
   box-shadow: inset 0 0 0 1.5px var(--a-accent);
+}
+
+.settings-search svg {
+  position: absolute;
+  right: 12px;
+  font-size: 13px;
+  color: var(--a-muted);
+  pointer-events: none;
 }
 
 .pref-result {

@@ -9,6 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCircleInfo,
   faHouse,
+  faMagnifyingGlass,
   faMicrochip,
   faPalette,
   faMicrophone,
@@ -86,21 +87,22 @@ export function SettingsPage({
     <SettingsFrame windowed={windowed} onClose={onClose} onDetach={onDetach && (() => onDetach(page))}>
       <div className="settings-page">
         <nav className="settings-nav" aria-label="Catégories">
-          <div className="settings-nav-h">Réglages</div>
-          <input
-            className="settings-search"
-            type="search"
-            placeholder="Rechercher un réglage"
-            aria-label="Rechercher un réglage"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && found[0]) {
-                go(found[0].page);
-                setQuery("");
-              }
-            }}
-          />
+          <label className="settings-search">
+            <input
+              type="search"
+              placeholder="Rechercher"
+              aria-label="Rechercher un réglage"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && found[0]) {
+                  go(found[0].page);
+                  setQuery("");
+                }
+              }}
+            />
+            <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden />
+          </label>
           {PAGES.map((p) => (
             <button
               key={p.id}
