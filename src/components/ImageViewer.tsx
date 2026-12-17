@@ -57,6 +57,7 @@ export function ImageViewer({
   const [view, setView] = useState({ s: 1, x: 0, y: 0 });
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  const moved = useRef(false);
   const path = paths[index];
 
   useEffect(() => setView({ s: 1, x: 0, y: 0 }), [index]);
@@ -93,24 +94,6 @@ export function ImageViewer({
       aria-label={name(path)}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <header className="img-viewer-bar">
-        <span className="img-viewer-name" title={detail(path)}>
-          {name(path)}
-          <small>{detail(path)}</small>
-        </span>
-        <span className="mono dim">{Math.round(view.s * 100)} %</span>
-        {paths.length > 1 && (
-          <span className="mono dim">
-            {index + 1} / {paths.length}
-          </span>
-        )}
-        <button className="tool" onClick={() => setView({ s: 1, x: 0, y: 0 })}>
-          Ajuster
-        </button>
-        <button className="tool" onClick={onClose} aria-label="Fermer">
-          Fermer
-        </button>
-      </header>
       <div
         ref={stage}
         className="img-viewer-stage"
@@ -119,14 +102,22 @@ export function ImageViewer({
           zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, cx, cy);
         }}
         onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest("button")) return;
           (e.target as HTMLElement).setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+          moved.current = false;
         }}
         onPointerMove={(e) => {
           const d = drag.current;
-          if (d) setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }));
+          if (!d) return;
+          if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) moved.current = true;
+          setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }));
         }}
         onPointerUp={() => (drag.current = null)}
+        // A click beside the image (not a drag) closes the viewer.
+        onClick={(e) => {
+          if (!moved.current && e.target === e.currentTarget) onClose();
+        }}
         onDoubleClick={(e) => {
           if (view.s > 1.01) setView({ s: 1, x: 0, y: 0 });
           else {
@@ -135,12 +126,21 @@ export function ImageViewer({
           }
         }}
       >
-        <img
-          src={src(path)}
-          alt={name(path)}
-          draggable={false}
-          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
-        />
+        <div className="img-frame" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
+          <img src={src(path)} alt={name(path)} draggable={false} />
+          {/* Close button on the image's top right corner; it keeps its size whatever the zoom. */}
+          <button
+            className="img-close"
+            onClick={onClose}
+            aria-label="Fermer l'image"
+            title="Fermer (Échap)"
+            style={{ transform: `scale(${1 / view.s})` }}
+          >
+            <svg width="14" height="14" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+              <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
+            </svg>
+          </button>
+        </div>
       </div>
       {paths.length > 1 && (
         <>
@@ -160,6 +160,10 @@ export function ImageViewer({
           </button>
         </>
       )}
+      <footer className="img-viewer-caption" title={detail(path)}>
+        <b>{name(path)}</b>
+        <small>{detail(path)}</small>
+      </footer>
       <footer className="img-viewer-help">
         Molette : zoom · glisser : déplacer · double-clic : 1× / 2× · flèches : image suivante · Échap : fermer
       </footer>

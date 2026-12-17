@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { onOpenUrl } from "../../lib/ui-events";
 import { withScheme } from "../../lib/url";
 
-/** A simple embedded browser. Sites that forbid being framed stay blank: that is their choice, not a bug. */
+/** A simple embedded browser. Sites that forbid being framed stay blank here; "Fenêtre" opens them in a window. */
 export function BrowserPanel() {
   const [url, setUrl] = useState(() => localStorage.getItem("agenticlab.browser.url.v1") ?? "");
   const [input, setInput] = useState(url);
@@ -37,6 +38,15 @@ export function BrowserPanel() {
         <button className="tool" type="submit">
           Ouvrir
         </button>
+        <button
+          className="tool"
+          type="button"
+          disabled={!input.trim()}
+          title="Ouvrir dans une fenêtre de navigation : tous les sites s'y affichent"
+          onClick={() => invoke("open_web", { url: withScheme(input.trim()) }).catch(() => {})}
+        >
+          Fenêtre
+        </button>
       </form>
       {url ? (
         <iframe
@@ -48,8 +58,8 @@ export function BrowserPanel() {
         />
       ) : (
         <p className="empty">
-          Saisis une adresse. Certains sites refusent de s'afficher dans une fenêtre intégrée : la page reste alors
-          blanche.
+          Saisis une adresse. Certains sites (Google, GitHub, les banques…) refusent de s'afficher ici : la page reste
+          blanche. Le bouton Fenêtre les ouvre alors dans une vraie fenêtre de navigation.
         </p>
       )}
     </div>

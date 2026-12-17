@@ -14,6 +14,29 @@ fn get_snapshot(state: tauri::State<Shared>) -> Option<model::Snapshot> {
     state.lock().ok().and_then(|g| g.clone())
 }
 
+/// Opens a web address in a separate browser window of the app (any site works there, unlike the
+/// embedded panel that many sites refuse). The window has no access to the app's commands.
+#[tauri::command]
+fn open_web(app: AppHandle, url: String) -> Result<(), String> {
+    let parsed: tauri::Url = url.parse().map_err(|_| "adresse invalide".to_string())?;
+    if parsed.scheme() != "https" && parsed.scheme() != "http" {
+        return Err("adresse non web".into());
+    }
+    if let Some(w) = app.get_webview_window("web") {
+        w.navigate(parsed).map_err(|e| e.to_string())?;
+        let _ = w.unminimize();
+        let _ = w.show();
+        return w.set_focus().map_err(|e| e.to_string());
+    }
+    tauri::WebviewWindowBuilder::new(&app, "web", tauri::WebviewUrl::External(parsed))
+        .title("AgenticLab : navigateur")
+        .inner_size(1200.0, 800.0)
+        .min_inner_size(480.0, 360.0)
+        .build()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn set_always_on_top(app: AppHandle, value: bool) -> Result<(), String> {
     let w = app.get_webview_window("main").ok_or("no window")?;
@@ -47,6 +70,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_snapshot,
             set_always_on_top,
+            open_web,
             mic::mic_auto,
             mic::set_mic_auto,
             mic::mic_windows_status,
@@ -103,6 +127,8 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|w, ev| match ev {
+            // Only the main window hides to the tray and reports its state; the browser window closes normally.
+            _ if w.label() != "main" => {}
             // Closing hides the window to the system tray. Quit from the tray menu.
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
