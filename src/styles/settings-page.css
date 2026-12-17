@@ -3,9 +3,11 @@
 /* Settings: a floating window, dragged by its header and resized like the home panels, over any tab. */
 .float-panel.float-settings {
   top: 48px;
-  left: max(16px, calc(50% - 470px));
-  width: min(940px, calc(100% - 32px));
-  height: min(680px, calc(100% - 120px));
+  left: max(16px, calc(50% - 505px));
+  width: min(1010px, calc(100% - 32px));
+  height: min(765px, calc(100% - 60px));
+  min-width: min(1010px, calc(100% - 32px));
+  min-height: min(765px, calc(100% - 60px));
   z-index: 20;
 }
 
@@ -127,9 +129,9 @@
   scrollbar-width: thin;
 }
 
+/* The pages use the whole width of the settings window. */
 .settings-content > * {
-  max-width: 680px;
-  margin-inline: auto;
+  max-width: none;
 }
 
 .pref-group {
@@ -358,7 +360,7 @@
   flex: 1;
   min-width: 0;
   height: 38px;
-  padding: 0 36px 0 12px;
+  padding: 0 58px 0 12px;
   border: 0;
   border-radius: 6px;
   outline: none;
@@ -512,4 +514,25 @@
   flex-wrap: wrap;
   gap: 6px;
   justify-content: flex-end;
+}
+
+.settings-search-clear {
+  position: absolute;
+  right: 32px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--a-ink) / 0.12);
+  color: var(--a-text);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.settings-search-clear:hover {
+  background: var(--a-danger);
+  color: #fff;
 }

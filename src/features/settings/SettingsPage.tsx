@@ -7,6 +7,7 @@ import { MAX_LOGO, readBrand, saveBrand, useBrand } from "../../core/brand";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faAward,
   faCircleInfo,
   faHouse,
   faMagnifyingGlass,
@@ -16,6 +17,7 @@ import {
   faScrewdriverWrench,
   faUpRightFromSquare,
   faWaveSquare,
+  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import type { Widget } from "../home/prefs";
 import { FloatPanel } from "../home/FloatPanel";
@@ -24,7 +26,7 @@ import { saveMachinePrefs, useMachinePrefs } from "../home/machinePrefs";
 import { VoiceList } from "../voice/VoiceList";
 import { splitName, useVoices } from "../voice/useVoices";
 
-export type SettingsPageId = "home" | "custom" | "voice" | "model" | "tools" | "mic" | "about";
+export type SettingsPageId = "home" | "custom" | "voice" | "model" | "tools" | "mic" | "about" | "credits";
 type Page = SettingsPageId;
 const PAGES: { id: Page; label: string; icon: IconDefinition }[] = [
   { id: "home", label: "Accueil", icon: faHouse },
@@ -34,6 +36,7 @@ const PAGES: { id: Page; label: string; icon: IconDefinition }[] = [
   { id: "tools", label: "Outils de la voix", icon: faScrewdriverWrench },
   { id: "mic", label: "Micro et écoute", icon: faMicrophone },
   { id: "about", label: "À propos", icon: faCircleInfo },
+  { id: "credits", label: "Crédits", icon: faAward },
 ];
 const PAGE_KEY = "agenticlab.settings.page.v1";
 const WAKE_KEY = "agenticlab.wake.v1";
@@ -101,6 +104,11 @@ export function SettingsPage({
                 }
               }}
             />
+            {query && (
+              <button className="settings-search-clear" onClick={() => setQuery("")} aria-label="Effacer la recherche">
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            )}
             <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden />
           </label>
           {PAGES.map((p) => (
@@ -134,6 +142,7 @@ export function SettingsPage({
                 {page === "tools" && <div className="settings-tools">{voiceTools}</div>}
                 {page === "mic" && <MicPage micMuted={micMuted} onToggleMic={onToggleMic} />}
                 {page === "about" && <AboutPage />}
+                {page === "credits" && <CreditsPage />}
               </>
             )}
           </div>
@@ -163,6 +172,8 @@ function SettingsFrame({
       open
       onClose={onClose}
       className="float-settings"
+      minW={1010}
+      minH={765}
       actions={
         onDetach && (
           <button
@@ -488,6 +499,11 @@ const SETTINGS_INDEX: { page: Page; title: string; words: string }[] = [
     title: "Autorisations du micro (app et Windows)",
     words: "autorisation permission windows confidentialite",
   },
+  {
+    page: "credits",
+    title: "Crédits : contributeurs, moteurs, licences",
+    words: "credits licence police orbitron icones font awesome moteurs whisper ollama contributeurs mentions",
+  },
   { page: "about", title: "À propos : version, licence, moteurs", words: "version licence mit mise a jour github" },
 ];
 
@@ -754,30 +770,13 @@ function CustomPage() {
 const CONTRIBUTORS = ["Kobunix", "vanatorr"];
 
 function AboutPage() {
-  const [engines, setEngines] = useState<Record<string, unknown> | null>(null);
   const [version, setVersion] = useState<{ current: string; latest: string | null } | null>(null);
   useEffect(() => {
     void fetch("/__agenticlab/voice/version")
       .then((r) => r.json())
       .then(setVersion)
       .catch(() => {});
-    void fetch("/__agenticlab/voice/status")
-      .then((r) => r.json())
-      .then(setEngines)
-      .catch(() => setEngines({}));
   }, []);
-  const e = (engines ?? {}) as {
-    whisper?: { running?: boolean };
-    ollama?: string[];
-    elevenlabs?: { key?: boolean };
-    search?: { key?: boolean; provider?: string | null };
-    listening?: { vad?: boolean; wakeword?: string | null };
-  };
-  const state = (ok: boolean | undefined, yes: string, no: string) => (
-    <span className="pref-state" data-ok={ok || undefined}>
-      {ok ? yes : no}
-    </span>
-  );
   return (
     <>
       <div className="about-card">
@@ -838,12 +837,49 @@ function AboutPage() {
           <span>MIT</span>
         </Row>
         <Row title="Fonctionne en local" subtitle="Reconnaissance vocale et modèle de langue sur cette machine" />
-        <Row
-          title="Crédits"
-          subtitle="Police Orbitron (SIL Open Font License), icônes Font Awesome (CC BY 4.0), PixiJS, React, Tauri, whisper.cpp, Silero, openWakeWord, Piper, Ollama. Détail dans docs/credits.md."
-        />
       </Group>
-      <Group title="Moteurs">
+    </>
+  );
+}
+
+/** Who made AgenticLab, the engines it runs on, and the works it uses with their licences. */
+function CreditsPage() {
+  const [engines, setEngines] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    void fetch("/__agenticlab/voice/status")
+      .then((r) => r.json())
+      .then(setEngines)
+      .catch(() => setEngines({}));
+  }, []);
+  const e = (engines ?? {}) as {
+    whisper?: { running?: boolean };
+    ollama?: string[];
+    elevenlabs?: { key?: boolean };
+    search?: { key?: boolean; provider?: string | null };
+    listening?: { vad?: boolean; wakeword?: string | null };
+  };
+  const state = (ok: boolean | undefined, yes: string, no: string) => (
+    <span className="pref-state" data-ok={ok || undefined}>
+      {ok ? yes : no}
+    </span>
+  );
+  const link = (url: string) => () => void invoke("open_web", { url }).catch(() => {});
+  return (
+    <>
+      <Group title="Contributeurs">
+        {CONTRIBUTORS.map((c) => (
+          <Row
+            key={c}
+            title={c}
+            subtitle={c === "Kobunix" ? "Conception et direction, KobuDEV, ARIS GROUP" : "Contributeur"}
+          >
+            <button className="pref-button" onClick={link(`https://github.com/${c}`)}>
+              GitHub
+            </button>
+          </Row>
+        ))}
+      </Group>
+      <Group title="Moteurs utilisés" hint="L'état est celui de cette machine, à l'instant.">
         <Row title="Reconnaissance vocale" subtitle="whisper.cpp">
           {state(e.whisper?.running, "En marche", "Arrêtée")}
         </Row>
@@ -860,6 +896,60 @@ function AboutPage() {
           {state(!!e.listening?.wakeword, "Prêt", "Absent")}
         </Row>
       </Group>
+      <Group title="Intégrés à l'application">
+        {SHIPPED.map(([name, use, licence, url]) => (
+          <Row key={name} title={name} subtitle={`${use} · ${licence}`}>
+            <button className="pref-button" onClick={link(url)}>
+              Site
+            </button>
+          </Row>
+        ))}
+      </Group>
+      <Group title="Utilisés à côté" hint="Installés séparément, chacun sous sa propre licence.">
+        {RUNTIME.map(([name, use, licence, url]) => (
+          <Row key={name} title={name} subtitle={`${use} · ${licence}`}>
+            <button className="pref-button" onClick={link(url)}>
+              Site
+            </button>
+          </Row>
+        ))}
+      </Group>
+      <Group title="Mentions">
+        <Row
+          title="Modèles de langue"
+          subtitle="Gemma, Qwen et Ministral gardent leur propre licence, indiquée sur leur page ollama.com"
+        />
+        <Row title="Météo" subtitle="Données Open-Meteo, licence CC BY 4.0" />
+        <Row
+          title="Services en ligne (facultatifs)"
+          subtitle="ElevenLabs, Tavily et Brave suivent leurs propres conditions"
+        />
+        <Row title="AgenticLab" subtitle="Licence MIT, détail complet dans docs/credits.md du dépôt" />
+      </Group>
     </>
   );
 }
+
+/** Works shipped with the app: name, use, licence, site. */
+const SHIPPED: [string, string, string, string][] = [
+  [
+    "Orbitron",
+    "Police du logo, par The League of Moveable Type",
+    "SIL Open Font License 1.1",
+    "https://github.com/theleagueof/orbitron",
+  ],
+  ["Font Awesome Free", "Icônes de l'interface", "icônes CC BY 4.0, code MIT", "https://fontawesome.com/license/free"],
+  ["PixiJS", "Dessin de la ville", "MIT", "https://pixijs.com"],
+  ["React", "Interface", "MIT", "https://react.dev"],
+  ["Tauri", "Fenêtre de l'application", "MIT ou Apache 2.0", "https://tauri.app"],
+  ["ONNX Runtime Web", "Moteur d'écoute", "MIT", "https://onnxruntime.ai"],
+];
+
+/** Engines used at run time, installed separately. */
+const RUNTIME: [string, string, string, string][] = [
+  ["whisper.cpp", "Reconnaissance vocale", "MIT", "https://github.com/ggml-org/whisper.cpp"],
+  ["Silero VAD", "Fin de phrase", "MIT", "https://github.com/snakers4/silero-vad"],
+  ["openWakeWord", "Mot d'éveil « Hey Aris »", "Apache 2.0", "https://github.com/dscripka/openWakeWord"],
+  ["Piper", "Voix locale", "MIT", "https://github.com/rhasspy/piper"],
+  ["Ollama", "Modèles de langue locaux", "MIT", "https://ollama.com"],
+];

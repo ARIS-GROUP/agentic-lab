@@ -28,6 +28,8 @@ export function FloatPanel({
   onClose,
   className = "",
   actions,
+  minW = MIN_W,
+  minH = MIN_H,
   children,
 }: {
   id: string;
@@ -37,6 +39,9 @@ export function FloatPanel({
   className?: string;
   /** Extra buttons in the header, left of the size and close buttons. */
   actions?: React.ReactNode;
+  /** Smallest size by hand (pixels); the window may still shrink it when it is smaller. */
+  minW?: number;
+  minH?: number;
   /** Kept for older callers: every panel can be resized now. */
   resizable?: boolean;
   children: React.ReactNode;
@@ -130,8 +135,8 @@ export function FloatPanel({
       e,
       (dx, dy) =>
         setSize({
-          w: ex ? Math.max(MIN_W, Math.min(parent.clientWidth - left - EDGE, w0 + dx)) : w0,
-          h: ey ? Math.max(MIN_H, Math.min(parent.clientHeight - DOCK - top - EDGE, h0 + dy)) : h0,
+          w: ex ? Math.max(minW, Math.min(parent.clientWidth - left - EDGE, w0 + dx)) : w0,
+          h: ey ? Math.max(minH, Math.min(parent.clientHeight - DOCK - top - EDGE, h0 + dy)) : h0,
         }),
       () => {
         setSize((s) => (s && localStorage.setItem(sizeKey, JSON.stringify(s)), s));
