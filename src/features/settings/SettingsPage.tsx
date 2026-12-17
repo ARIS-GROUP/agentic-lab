@@ -836,6 +836,10 @@ function AboutPage() {
           <span>MIT</span>
         </Row>
         <Row title="Fonctionne en local" subtitle="Reconnaissance vocale et modèle de langue sur cette machine" />
+        <Row
+          title="Crédits"
+          subtitle="Police Orbitron (SIL Open Font License), icônes Font Awesome (CC BY 4.0), PixiJS, React, Tauri, whisper.cpp, Silero, openWakeWord, Piper, Ollama. Détail dans docs/credits.md."
+        />
       </Group>
       <Group title="Moteurs">
         <Row title="Reconnaissance vocale" subtitle="whisper.cpp">

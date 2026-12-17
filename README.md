@@ -75,6 +75,7 @@ Full instructions: [Getting started](docs/getting-started.md).
 | [Architecture](docs/architecture.md)       | How the pieces fit together, module map             |
 | [Data sources](docs/data-sources.md)       | What is read from Claude Code and what is not       |
 | [Changelog](docs/changelog.md)             | What changed, version by version                    |
+| [Credits](docs/credits.md)                 | Contributors, fonts, icons and third-party licences |
 | [Security](.github/SECURITY.md)            | What the app touches on your machine                |
 
 ## 🧩 How it works
