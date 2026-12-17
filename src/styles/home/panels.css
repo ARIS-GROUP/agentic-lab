@@ -158,27 +158,27 @@
   cursor: nwse-resize;
 }
 
-/* The bottom right bracket is the resize handle: short arms that thicken and light up under the pointer. */
+/* The resize handle: a small triangle in the bottom right corner, brighter under the pointer. */
 .float-grip.corner::after {
   content: "";
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 12px;
-  height: 12px;
-  border-right: 1.5px solid transparent;
-  border-bottom: 1.5px solid transparent;
-  border-bottom-right-radius: 5px;
+  right: 3px;
+  bottom: 3px;
+  width: 9px;
+  height: 9px;
+  background: rgb(var(--a-ink) / 0.22);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  border-bottom-right-radius: 2px;
   transition:
-    border-width 0.12s ease,
-    border-color 0.12s ease;
+    background-color 0.12s ease,
+    transform 0.12s ease;
 }
 
 .float-grip.corner:hover::after,
 .float-grip.corner:active::after {
-  border-right-width: 2.5px;
-  border-bottom-width: 2.5px;
-  border-color: var(--a-accent);
+  background: var(--a-accent);
+  transform: scale(1.25);
+  transform-origin: bottom right;
 }
 
 .panel-fill {
