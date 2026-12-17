@@ -379,7 +379,7 @@
   box-shadow: inset 0 0 0 1.5px var(--a-accent);
 }
 
-.settings-search svg {
+.settings-search > svg {
   position: absolute;
   right: 12px;
   font-size: 13px;
@@ -532,8 +532,12 @@
   cursor: pointer;
 }
 
+.settings-search-clear svg {
+  display: block;
+}
+
 .settings-search-clear:hover {
-  background: var(--a-danger);
+  background: rgb(var(--a-ink) / 0.22);
   color: #fff;
 }
 
