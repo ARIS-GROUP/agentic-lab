@@ -10,7 +10,6 @@ import {
   faThumbtack,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { appConfig } from "../core/config";
 import { brandName, useBrand } from "../core/brand";
 import type { AgentView } from "../core/types";
 import { clock } from "../lib/format";
@@ -88,11 +87,6 @@ export function TitleBar({
         <span className="brand-name" data-tauri-drag-region>
           {brandName(brand)}
         </span>
-        {appConfig.brand.by && (
-          <span className="brand-by" data-tauri-drag-region>
-            {appConfig.brand.by}
-          </span>
-        )}
       </div>
       <nav className="tb-switch" role="tablist" aria-label="Sections">
         {sections.map((it) => (

@@ -1,3 +1,4 @@
+import { appConfig } from "../core/config";
 import type { AgentView, Snapshot, SystemSample } from "../core/types";
 import { fmtBytes } from "../core/agents";
 import type { Task } from "../features/tasks/Tasks";
@@ -53,6 +54,7 @@ export function StatusBar({
       <span className="status-item muted" title="Mémoire privée et CPU d'AgenticLab (app + WebView2)">
         APP {sys ? `${fmtBytes(sys.appPrivateBytes)} · ${sys.appCpuPct.toFixed(1)} %` : "-"}
       </span>
+      {appConfig.brand.by && <span className="status-item status-by">{appConfig.brand.by}</span>}
     </footer>
   );
 }

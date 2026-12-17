@@ -483,3 +483,10 @@
   border-radius: 5px;
   background: rgb(var(--a-ink) / 0.05);
 }
+
+.about-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}

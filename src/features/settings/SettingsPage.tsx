@@ -748,6 +748,9 @@ function CustomPage() {
   );
 }
 
+/** People who worked on AgenticLab (GitHub accounts). */
+const CONTRIBUTORS = ["Kobunix", "vanatorr"];
+
 function AboutPage() {
   const [engines, setEngines] = useState<Record<string, unknown> | null>(null);
   const [version, setVersion] = useState<{ current: string; latest: string | null } | null>(null);
@@ -778,10 +781,53 @@ function AboutPage() {
       <div className="about-card">
         <div className="about-name brand-name">AgenticLab</div>
         <p className="about-text">
-          Un campus vivant pour tes sessions Claude Code : chaque session est un agent à son bureau, rangé dans son lab.
-          Aris, l'assistant vocal local, te dit ce qu'ils font et leur transmet tes demandes.
+          Un campus vivant pour tes sessions Claude Code. Chaque session est un agent assis à son bureau, rangé dans son
+          lab : tu vois d'un coup d'œil qui travaille, qui attend une réponse et qui est libre.
         </p>
       </div>
+      <Group title="Ce que fait AgenticLab">
+        <Row
+          title="Suivre tes agents"
+          subtitle="La ville, la console et l'activité montrent en direct ce que fait chaque session"
+        />
+        <Row
+          title="Leur parler à la voix"
+          subtitle="Aris, l'assistant vocal local, te répond, cherche pour toi et transmet tes demandes aux agents"
+        />
+        <Row title="Garder la main" subtitle="Tâches, mémoire commune et journaux de reprise, sur ta machine" />
+      </Group>
+      <Group title="Pour qui">
+        <Row
+          title="Studios, labs et développeurs"
+          subtitle="Tous ceux qui font travailler plusieurs agents Claude Code en même temps et veulent les piloter sans changer de fenêtre"
+        />
+      </Group>
+      <Group title="Fait par">
+        <Row title="ARIS GROUP" subtitle="Conçu et dirigé par KobuDEV" />
+        <Row title="Contributeurs">
+          <span className="about-people">
+            {CONTRIBUTORS.map((c) => (
+              <button
+                key={c}
+                className="pref-button"
+                onClick={() => void invoke("open_web", { url: `https://github.com/${c}` }).catch(() => {})}
+              >
+                {c}
+              </button>
+            ))}
+          </span>
+        </Row>
+        <Row title="Code source" subtitle="github.com/ARIS-GROUP/agentic-lab, ouvert à toutes les contributions">
+          <button
+            className="pref-button"
+            onClick={() =>
+              void invoke("open_web", { url: "https://github.com/ARIS-GROUP/agentic-lab" }).catch(() => {})
+            }
+          >
+            Ouvrir
+          </button>
+        </Row>
+      </Group>
       <Group title="Application">
         <Row title="Version" subtitle={version ? `Dernière publiée : ${version.latest ?? "inconnue"}` : undefined}>
           <span className="mono">{version?.current ?? "-"}</span>
@@ -807,9 +853,6 @@ function AboutPage() {
         <Row title="Mot d'éveil" subtitle={e.listening?.wakeword ?? "openWakeWord"}>
           {state(!!e.listening?.wakeword, "Prêt", "Absent")}
         </Row>
-      </Group>
-      <Group title="Projet">
-        <Row title="Code source" subtitle="github.com/ARIS-GROUP/agentic-lab" />
       </Group>
     </>
   );

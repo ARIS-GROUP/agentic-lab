@@ -98,3 +98,9 @@
     radial-gradient(var(--a-bg-grid) 1px, transparent 1px) 0 0 / 24px 24px,
     var(--a-bg);
 }
+
+/* "By …" of the configuration, at the right end of the status bar. */
+.status-by {
+  color: var(--a-faint);
+  letter-spacing: 0.04em;
+}
